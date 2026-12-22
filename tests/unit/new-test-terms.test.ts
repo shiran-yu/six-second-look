@@ -33,6 +33,12 @@ test("placeTerms leaves the box out for decoys, unknown places and pasted text",
   assert.deepEqual(placeTerms([target], null, page), [target]);
 });
 
+test("an untested term from the page gets a box too", () => {
+  const [placed] = placeTerms([{ ...target, kind: "extra", asked: false }], lines, page);
+  assert.equal(placed?.kind, "extra");
+  assert.ok(placed?.box !== undefined);
+});
+
 test("neverSaid finds a term that wraps over two lines", () => {
   assert.deepEqual(neverSaid(["Rota planning", "Triage"], "I do the rota\nplanning"), ["Triage"]);
 });

@@ -84,7 +84,7 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples }: Answer
         </table>
       </div>
       <p className="muted results-note">
-        Hits are terms from the page that were remembered. Guesses are terms that were tapped but
+        Hits are tested terms that were remembered. Guesses are terms that were tapped or named but
         were never on the page.
         {rows.some((answer) => answer.words !== null) &&
           " A quote is what the person typed or said before seeing any terms."}

@@ -1,15 +1,16 @@
 // Turns the counts of a results query into rankings and sentences. No React, no Convex.
 
-import type { Summary } from "../../shared/score.ts";
+import type { Summary, TermKind } from "../../shared/score.ts";
 
 export type TermCounts = {
   label: string;
-  kind: "target" | "decoy";
+  kind: TermKind;
   asked: boolean; // the job posting asks for it
   shown: number;
   tapped: number;
   recalled: number;
   remembered: number; // tapped, named, or both
+  notReached: number; // not remembered, and never on screen
   sampleShown: number;
   sampleTapped: number;
 };
@@ -52,13 +53,20 @@ export function rankedTargets<Term extends TermCounts>(terms: readonly Term[]): 
     );
 }
 
-/** Terms that were never on the page, most tapped first. */
+/** Terms on the page that were not tested and that somebody named, most named first. */
+export function namedExtras<Term extends TermCounts>(terms: readonly Term[]): Term[] {
+  return terms
+    .filter((term) => term.kind === "extra" && term.recalled > 0)
+    .sort((first, second) => second.recalled - first.recalled);
+}
+
+/** Terms that were never on the page, most often tapped or named first. */
 export function rankedDecoys<Term extends TermCounts>(terms: readonly Term[]): Term[] {
   return terms
     .filter((term) => term.kind === "decoy")
     .sort(
       (first, second) =>
-        share(second.tapped, second.shown) - share(first.tapped, first.shown) ||
+        rememberedShare(second) - rememberedShare(first) ||
         share(second.sampleTapped, second.sampleShown) -
           share(first.sampleTapped, first.sampleShown),
     );
@@ -160,7 +168,7 @@ export function scoreSentence(totals: Totals): string | null {
   const percent = Math.round(score * 100);
   return percent > 0
     ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
-    : "The taps were no better than guessing.";
+    : "The answers were no better than guessing.";
 }
 
 export function lookingNowSentence(count: number): string {
@@ -170,8 +178,22 @@ export function lookingNowSentence(count: number): string {
 /** One term's numbers, for the line under the page and for the mark's accessible name. */
 export function termReadout(term: TermCounts): string {
   if (term.shown === 0) return `${term.label}: no answers yet.`;
+  if (term.kind === "extra") {
+    return `${term.label}: named without help by ${term.recalled} of ${term.shown}. Not part of the score.`;
+  }
+  const sentences = [`${term.label}: remembered by ${term.remembered} of ${term.shown}.`];
+  if (term.recalled > 0) sentences.push(`${term.recalled} named it before seeing the list.`);
+  if (term.notReached > 0) {
+    sentences.push(`${term.notReached} of ${term.shown} never scrolled this far.`);
+  }
+  return sentences.join(" ");
+}
 
-  const remembered = `${term.label}: remembered by ${term.remembered} of ${term.shown}.`;
-  if (term.recalled === 0) return remembered;
-  return `${remembered} ${term.recalled} named it before seeing the list.`;
+/** The small text beside a term in the lists. */
+export function termNote(term: TermCounts): string | undefined {
+  const notes: string[] = [];
+  if (term.asked) notes.push("the posting asks for this");
+  if (term.recalled > 0) notes.push(`named from memory by ${term.recalled}`);
+  if (term.notReached > 0) notes.push(`${term.notReached} of ${term.shown} never scrolled this far`);
+  return notes.length === 0 ? undefined : notes.join(", ");
 }

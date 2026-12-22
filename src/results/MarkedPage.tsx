@@ -3,7 +3,7 @@ import { GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.t
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
 import { Switch } from "./Switch.tsx";
 import type { Results } from "./types.ts";
-import { termReadout } from "./words.ts";
+import { namedExtras, termReadout } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -28,9 +28,10 @@ export function MarkedPage({
   const [imageFailed, setImageFailed] = useState(imageUrl === null);
 
   const targets = results.terms.filter((term) => term.kind === "target");
-  const placed = targets.flatMap((term) => (term.box === null ? [] : [{ term, box: term.box }]));
-  const unplacedCount = targets.length - placed.length;
-  const linkedTerm = targets.find((term) => term.termId === linkedTermId);
+  const listed = [...targets, ...namedExtras(results.terms)];
+  const placed = listed.flatMap((term) => (term.box === null ? [] : [{ term, box: term.box }]));
+  const unplacedCount = listed.length - placed.length;
+  const linkedTerm = listed.find((term) => term.termId === linkedTermId);
 
   const marks: HighlightBox[] = placed.map(({ term, box }) => ({
     id: term.termId,

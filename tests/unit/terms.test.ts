@@ -348,6 +348,92 @@ test("pickDecoys never returns a term the page says or nearly says", () => {
   assert.ok(labels.length > 10);
 });
 
+function isFairDecoy(term: string, pageText: string): boolean {
+  const input = { pageText, missingTerms: [term], occupation: "none", avoid: [], count: 1, seed: 1 };
+  return pickDecoys(input).length === 1;
+}
+
+test("a term the page says in other words is not a decoy", () => {
+  const cases: [string, string[]][] = [
+    ["Moved the codebase to TS", ["TypeScript"]],
+    ["Built REST endpoints for billing", ["RESTful API", "REST APIs"]],
+    ["Electronic charting in Epic", ["EMR", "Electronic Health Records"]],
+    ["Wound dressing and drain care", ["Wound care"]],
+    ["Led a team of five", ["People management", "Team leadership"]],
+    ["Ran A/B tests on the checkout", ["Experimentation"]],
+    ["Google Ads and Meta", ["Paid social", "PPC"]],
+    ["Staff nurse, ICU", ["Critical care", "Nursing"]],
+    ["Ran email campaigns", ["Email marketing"]],
+    ["Hired twelve engineers", ["Recruitment", "Interviewing"]],
+    ["Fixed boilers and radiators", ["Boiler repairs", "Central heating"]],
+    ["Balanced the till each night", ["Cash handling", "Cashing up"]],
+    ["Chased overdue invoices", ["Credit control", "Accounts receivable"]],
+    ["Drew house extensions in Revit", ["CAD", "BIM"]],
+    ["Drafted contracts for a law firm", ["Contract drafting", "Legal drafting"]],
+    ["Cooked for ninety covers", ["Food preparation"]],
+    ["Patrolled the site and watched the cameras", ["Security patrols", "CCTV"]],
+    ["Planned routes for eight vans", ["Route planning"]],
+    ["Cut and coloured hair", ["Hair cutting", "Hair colouring"]],
+    ["Milked 200 cows", ["Milking", "Livestock"]],
+    ["Coached two\njunior analysts", ["Mentoring"]],
+    ["Teaching Assistant", ["Level 2 Teaching Assistant"]],
+  ];
+  for (const [page, terms] of cases) {
+    for (const term of terms) assert.ok(!isFairDecoy(term, page), `${term} beside "${page}"`);
+  }
+});
+
+test("a term the page only comes near to is still a decoy", () => {
+  const cases: [string, string[]][] = [
+    ["Kept electronic health records", ["Epic", "Cerner"]],
+    ["MIG welding", ["TIG Welding"]],
+    ["React developer. Polish (native)", ["GraphQL", "Angular"]],
+    ["Lean workshops", ["Six Sigma"]],
+    ["Food hygiene rating of 5", ["HACCP", "Silver Service"]],
+    ["Excel", ["Power BI", "Pivot Tables"]],
+    ["Staff nurse on a ward", ["Palliative Care", "Telemetry"]],
+    ["Phone: 555 0100. Email: jo@example.com. I will start soon", ["Telephone Handling", "Email Management", "Probate"]],
+    ["Full time since 2019. Worked with people", ["People Management", "Time Management"]],
+  ];
+  for (const [page, terms] of cases) {
+    for (const term of terms) assert.ok(isFairDecoy(term, page), `${term} beside "${page}"`);
+  }
+});
+
+test("missingTerms leaves out what the page suggests and keeps what it lacks", () => {
+  const nurse = fixtures[0]!;
+  const missing = (resumeText: string, terms: string[]): string[] =>
+    passed(buildTest({ resumeText, posting: { title: nurse.role, terms }, roleTitle: null, seed: 1 })).missingTerms;
+  const resume = `${nurse.resume}\n\nLast year: ICU, led a team of five`;
+  assert.deepEqual(
+    missing(resume, ["Critical care", "People management", "EMR", "Cerner", "Oncology"]),
+    ["Cerner", "Oncology"],
+  );
+});
+
+test("extras are on the page and overlap nothing that is tested", () => {
+  for (const fixture of fixtures) {
+    const posting = { title: fixture.role, terms: fixture.postingTerms };
+    const built = passed(buildTest({ resumeText: fixture.resume, posting, roleTitle: null, seed: 4 }));
+    assert.ok(built.extras.length > 0 && built.extras.length <= 12, fixture.occupation);
+    const tested = [...built.terms.map((term) => term.label), ...built.roleOptions];
+    built.extras.forEach((extra, index) => {
+      assert.ok(fixture.resume.includes(extra), `not on the page: ${extra}`);
+      for (const other of [...tested, ...built.extras.slice(0, index)]) {
+        assert.ok(!saysInARow(other, extra) && !saysInARow(extra, other), `${extra} / ${other}`);
+      }
+    });
+  }
+});
+
+test("extras begin with what the posting asks for", () => {
+  const fixture = fixtures[6]!;
+  const asked = ["Python", "AWS", "React", "Node.js", "Redis", "Docker", "Java", "Unit Testing", "CI/CD"];
+  const posting = { title: fixture.role, terms: asked };
+  const built = passed(buildTest({ resumeText: fixture.resume, posting, roleTitle: null, seed: 1 }));
+  assert.deepEqual(built.extras.slice(0, 2), ["unit testing", "CI/CD"]);
+});
+
 // Small generator for the invariant test below. Mulberry32, seeded per case.
 function generator(seed: number): () => number {
   let state = seed;

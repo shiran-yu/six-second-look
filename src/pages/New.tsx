@@ -74,7 +74,10 @@ function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
         <h3>What is sent when you create the test</h3>
         <ul>
           <li>The covered picture of page one, and a tiny blurred copy of it</li>
-          <li>The four job titles and the terms above, and where each term is on the page</li>
+          <li>
+            The four job titles and every term above, tested or not, and where each term is on the
+            page
+          </li>
           <li>What the posting asks for and your page does not say</li>
           <li>The posting was already sent in step 3, to read what the job asks for</li>
         </ul>
@@ -209,7 +212,8 @@ export default function New() {
 
   const terms = useMemo(() => {
     if (built === null || !built.ok || read === null) return [];
-    const kept = built.terms.filter((term) => !removed.includes(term.label));
+    const extras = built.extras.map((label) => ({ label, kind: "extra" as const, asked: false }));
+    const kept = [...built.terms, ...extras].filter((term) => !removed.includes(term.label));
     return placeTerms(kept, coveredLines, read.picture);
   }, [built, removed, read, coveredLines]);
 

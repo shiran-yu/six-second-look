@@ -15,6 +15,7 @@ import type * as looks from "../looks.js";
 import type * as postings from "../postings.js";
 import type * as results from "../results.js";
 import type * as resumes from "../resumes.js";
+import type * as robot from "../robot.js";
 import type * as seed from "../seed.js";
 import type * as speech from "../speech.js";
 import type * as verdicts from "../verdicts.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   postings: typeof postings;
   results: typeof results;
   resumes: typeof resumes;
+  robot: typeof robot;
   seed: typeof seed;
   speech: typeof speech;
   verdicts: typeof verdicts;

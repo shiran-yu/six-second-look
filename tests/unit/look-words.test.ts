@@ -1,50 +1,120 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
+import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
 import {
   blankPath,
+  extrasWords,
   moveMarker,
+  notReachedWords,
   pageWords,
   placeOnPage,
   rememberedWords,
 } from "../../src/look/words.ts";
 import { boxesOverlap } from "../../src/new/boxes.ts";
 
-test("the words count the tested terms only, and the terms tapped by mistake", () => {
+test("the words count the tested terms only, and the absent terms tapped or named", () => {
   assert.equal(
     rememberedWords({ hits: 4, targets: 7, falseAlarms: 1 }),
-    "You caught 4 of the 7 terms we tested. You also tapped 1 that was never there.",
+    "You caught 4 of the 7 terms we tested. You also named or tapped 1 that was never there.",
   );
   assert.equal(
     rememberedWords({ hits: 3, targets: 7, falseAlarms: 2 }),
-    "You caught 3 of the 7 terms we tested. You also tapped 2 that were never there.",
+    "You caught 3 of the 7 terms we tested. You also named or tapped 2 that were never there.",
   );
   assert.equal(
     rememberedWords({ hits: 0, targets: 7, falseAlarms: 2 }),
-    "You caught none of the 7 terms we tested. You tapped 2 that were never there.",
+    "You caught none of the 7 terms we tested. You named or tapped 2 that were never there.",
   );
   assert.equal(
     rememberedWords({ hits: 7, targets: 7, falseAlarms: 0 }),
-    "You caught all 7 terms we tested. You tapped none that were never there.",
+    "You caught all 7 terms we tested. You named or tapped none that were never there.",
   );
 });
 
 test("the line under the page is true for none, some and all of the terms", () => {
+  const counts = { hits: 0, targets: 7, extras: 0, notReached: 0 };
   assert.equal(
-    pageWords({ hits: 0, targets: 7 }, false),
+    pageWords(counts, false),
     "None of the 7 terms we tested stuck, so the page is blank.",
   );
   assert.equal(
-    pageWords({ hits: 3, targets: 7 }, false),
+    pageWords({ ...counts, hits: 3 }, false),
     "What stuck: 3 of the 7 terms we tested. The rest is left blank.",
   );
   assert.equal(
-    pageWords({ hits: 7, targets: 7 }, false),
+    pageWords({ ...counts, hits: 7 }, false),
     "What stuck: all 7 terms we tested. The rest is left blank.",
   );
-  assert.doesNotMatch(pageWords({ hits: 0, targets: 7 }, true), /[Yy]ellow/);
-  assert.match(pageWords({ hits: 3, targets: 7 }, true), /Yellow.*thin outline/);
-  assert.doesNotMatch(pageWords({ hits: 7, targets: 7 }, true), /outline/);
+  assert.doesNotMatch(pageWords(counts, true), /[Yy]ellow/);
+  assert.match(pageWords({ ...counts, hits: 3 }, true), /Yellow.*thin outline/);
+  assert.doesNotMatch(pageWords({ ...counts, hits: 7 }, true), /outline/);
+});
+
+test("the line under the page is true when an untested term was named", () => {
+  const counts = { hits: 0, targets: 7, extras: 1, notReached: 0 };
+  assert.equal(
+    pageWords(counts, false),
+    "None of the 7 terms we tested stuck. The page shows only what you named without help.",
+  );
+  assert.equal(
+    pageWords({ ...counts, hits: 3 }, false),
+    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help. The rest is left blank.",
+  );
+  assert.match(pageWords(counts, true), /^Yellow/);
+});
+
+test("a term that was never on screen is not called missed", () => {
+  const counts = { hits: 3, targets: 7, extras: 0, notReached: 1 };
+  assert.equal(
+    pageWords(counts, true),
+    "Yellow is what you remembered. A thin outline is what you missed or what was never on your screen.",
+  );
+  assert.equal(
+    pageWords({ ...counts, notReached: 4 }, true),
+    "Yellow is what you remembered. A thin outline is what was never on your screen.",
+  );
+  assert.equal(notReachedWords(0), null);
+  assert.equal(
+    notReachedWords(1),
+    "1 tested term was never on your screen. That does not change the score.",
+  );
+  assert.match(notReachedWords(2) ?? "", /^2 tested terms were/);
+});
+
+test("untested terms are listed as not part of the score", () => {
+  assert.equal(
+    extrasWords(["Xero", "Sage"]),
+    "Also on the page, and named without help: Xero, Sage. Not part of the score.",
+  );
+});
+
+test("the part of the page on screen, before and after scrolling", () => {
+  const screen = { top: 0, height: 800 };
+  const atStart = visibleStretch({ top: 100, height: 1400 }, screen);
+  const scrolled = visibleStretch({ top: -200, height: 1400 }, screen);
+  assert.deepEqual(atStart, { top: 0, bottom: 0.5 });
+  assert.deepEqual(scrolled, { top: 200 / 1400, bottom: 1000 / 1400 });
+  assert.deepEqual(joinStretches(atStart, scrolled), { top: 0, bottom: 1000 / 1400 });
+  assert.deepEqual(visibleStretch({ top: 10, height: 700 }, screen), { top: 0, bottom: 1 });
+});
+
+test("a page outside the window adds nothing to what was on screen", () => {
+  const screen = { top: 0, height: 800 };
+  const seen = { top: 0.1, bottom: 0.4 };
+  assert.equal(visibleStretch({ top: 900, height: 1400 }, screen), null);
+  assert.equal(visibleStretch({ top: 0, height: 0 }, screen), null);
+  assert.deepEqual(joinStretches(null, seen), seen);
+  assert.deepEqual(joinStretches(seen, null), seen);
+  assert.equal(joinStretches(null, null), null);
+});
+
+// Zoomed in, the window shows a part of the layout that starts further down.
+test("a zoomed-in screen counts only what it shows", () => {
+  assert.deepEqual(visibleStretch({ top: 0, height: 1000 }, { top: 250, height: 250 }), {
+    top: 0.25,
+    bottom: 0.5,
+  });
 });
 
 test("the blank page has one hole for each remembered term", () => {

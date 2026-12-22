@@ -396,6 +396,11 @@ test("words about filling the vacancy are not terms, unless the job is in recrui
   assert.deepEqual(recruiter, ["Talent acquisition", "headhunting"]);
 });
 
+test("a line of offers under the requirements asks for nothing", () => {
+  const lines = ["Requirements:", "- Stock control and cash handling", "We offer free tutoring and a home office budget", "Perks: First Aid training, pilates"];
+  assert.deepEqual(termsAsked("Shop Manager", ...lines), ["Stock control", "cash handling"]);
+});
+
 test("other people's titles and teams are not terms, but a registration is", () => {
   const terms = termsAsked(
     "Ward Clerk",

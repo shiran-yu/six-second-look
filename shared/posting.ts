@@ -246,6 +246,9 @@ const ABOUT_A_NAME = /^About (?!You\b|The\b|This\b|Your\b)\p{Lu}[^.:]{1,40}:?$/u
 const ABOUT_THE_JOB =
   /\b(?:(?:job|role) (?:description|summary|details|overview|purpose)|overview|summary|the (?:job|team|position|opportunity))\b|^description:?$/;
 
+// "Perks: free tutoring, a learning budget": one line of offers under any heading.
+const OFFERS = /^(?:perks|benefits(?: include)?|we (?:also )?offer|what you(?:'ll| will)? get)\b/;
+
 // A check is needed for the job even when it is listed as something the employer pays for.
 const CHECK_NEEDED = /\b(?:enhanced )?dbs\b/;
 
@@ -334,7 +337,9 @@ function splitByHeading(lines: readonly PostingLine[]): Sections {
       parts.employer.push(line.text);
       continue;
     }
-    parts[current !== "asked" && CHECK_NEEDED.test(lower) ? "rest" : current].push(line.text);
+    const isOffer = !line.heading && OFFERS.test(lower);
+    if (CHECK_NEEDED.test(lower)) parts[current === "asked" ? "asked" : "rest"].push(line.text);
+    else parts[isOffer ? "unrelated" : current].push(line.text);
   }
   return {
     asked: parts.asked.join("\n"),

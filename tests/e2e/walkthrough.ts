@@ -1,9 +1,11 @@
 // Walks the deployed app in a real browser: node tests/e2e/walkthrough.ts <site address> [folder for pictures]
-// Creates one page with an invented resume and deletes it at the end.
+// Creates one page with an invented resume and deletes it at the end. On the example pages it answers
+// with the test robot's key, so its answers never appear among those of visitors.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
+import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
 
 const site = process.argv[2];
 if (site === undefined) throw new Error("Give the site address as the first argument.");
@@ -102,6 +104,11 @@ const browser = await chromium.launch({
 
 async function demo(): Promise<void> {
   const page = await open(browser, "demo");
+  // The name under which src/session.ts keeps the reviewer's key.
+  await page.addInitScript(
+    (key) => window.localStorage.setItem("six-second-look:reviewer", key),
+    ROBOT_REVIEWER_KEY,
+  );
   await page.goto(site as string);
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(page, "demo-start");
@@ -126,7 +133,19 @@ async function demo(): Promise<void> {
   await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
   await noSidewaysScroll(page, "the reveal");
+  const ownRow = page.locator(".results-answers .is-own");
+  assert.equal(await ownRow.count(), 0, "the robot's answer is not among those of visitors");
   console.log(`demo: on screen for ${seconds.toFixed(1)} s, came back blank, then whole`);
+
+  // A low window that is never scrolled, and one tap: some of the missed terms were never on screen.
+  await page.setViewportSize({ width: 1440, height: 400 });
+  // By way of another page, because a reload of this one returns to the finished look.
+  await page.goto(`${site}/how`);
+  await page.goto(site as string);
+  await look(page, "demo-low", "Excel", 1);
+  await page.getByText("Never on your screen, so not missed").waitFor();
+  await picture(page, "demo-low-reveal", true);
+  console.log("demo: terms below the window are shown as not reached");
 }
 
 async function ownPage(): Promise<void> {
@@ -145,7 +164,7 @@ async function ownPage(): Promise<void> {
   assert.match(await postingText.inputValue(), /^Management Accountant/);
   await owner.getByRole("button", { name: "Use this text" }).click();
   await builtTest.waitFor();
-  assert.equal(await owner.locator(".test-terms__row").count(), 12, "7 terms on the page, 5 not");
+  assert.equal(await owner.locator(".split .test-terms__row").count(), 12, "7 terms on the page, 5 not");
   await picture(owner, "example-test", true);
 
   // A file of one's own takes the place of the example, and its posting goes too.
@@ -163,6 +182,13 @@ async function ownPage(): Promise<void> {
   await owner.getByRole("button", { name: "Use this text" }).click();
   await builtTest.waitFor();
   await picture(owner, "owner-test", true);
+  // On the page and not tested. The friend names it, and the owner takes another one out.
+  const untested = owner.getByRole("list", { name: "Also on your page, not tested" });
+  const named = (await untested.locator("li > span").first().textContent())?.trim() ?? "";
+  assert.notEqual(named, "", "a term that is not tested is listed before it is sent");
+  const untestedCount = await untested.getByRole("listitem").count();
+  await untested.getByRole("button", { name: /^Remove/ }).last().click();
+  assert.equal(await untested.getByRole("listitem").count(), untestedCount - 1);
   await owner.getByRole("button", { name: "Create the test" }).click();
   await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
   await picture(owner, "owner-links");
@@ -187,12 +213,15 @@ async function ownPage(): Promise<void> {
   await friend.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(friend, "friend-start");
   await noSidewaysScroll(friend, "the friend's start");
-  await look(friend, "friend", "Something with month-end and Xero", 4);
+  const words = `Something with month-end and ${named}`;
+  await look(friend, "friend", words, 4);
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
+  await friend.getByText("named without help:").waitFor();
   await picture(friend, "friend-thanks", true);
 
   // No reload: the answer has to arrive by itself.
-  await owner.getByText("Something with month-end and Xero").waitFor();
+  await owner.getByText(words).waitFor();
+  await owner.getByRole("heading", { name: "Named without help" }).waitFor();
   await picture(owner, "owner-results", true);
 
   await friend.goto(reviewLink);

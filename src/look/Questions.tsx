@@ -9,6 +9,7 @@ import { Button, Chip, Choice, Notice, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
 import { closeWords, forgetClosedWords, readClosedWords } from "./memory.ts";
+import type { Stretch } from "./onScreen.ts";
 import { VoiceNote } from "./VoiceNote.tsx";
 import type { QuestionSet } from "./types.ts";
 import type { Point } from "./words.ts";
@@ -25,11 +26,13 @@ export interface QuestionsProps {
   ticket: string;
   questions: QuestionSet;
   leftTab: boolean;
+  /** The part of the page that was on screen. Null when it is not known. */
+  onScreen: Stretch | null;
   /** True on a real person's page, whose owner is shown the first answer. */
   ownerReads: boolean;
 }
 
-export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsProps) {
+export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: QuestionsProps) {
   // Set when the first question was left before a reload. It stays closed.
   const [closedWords] = useState(() => readClosedWords(ticket));
   const [stepIndex, setStepIndex] = useState(closedWords === null ? 0 : 1);
@@ -90,6 +93,7 @@ export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsP
         roleChoice: Number(roleChoice),
         ...(words === "" ? {} : { remembered: words }),
         tappedTermIds: [...tappedTermIds],
+        ...(onScreen === null ? {} : { onScreen }),
         glance,
         call,
       });

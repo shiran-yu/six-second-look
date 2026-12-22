@@ -5,7 +5,12 @@ import type { Id } from "./_generated/dataModel";
 import { httpAction } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { checkImageType, IMAGE_TOO_LARGE, MOST_IMAGE_BYTES } from "./resumes.ts";
+import {
+  checkImageBytes,
+  checkImageType,
+  IMAGE_TOO_LARGE,
+  MOST_IMAGE_BYTES,
+} from "./resumes.ts";
 import { checkAudioType, MOST_NOTE_BYTES, NOTE_TOO_LONG } from "./speech.ts";
 
 // convex.config.ts mounts these routes under /api.
@@ -126,6 +131,7 @@ acceptUpload("/upload", async (ctx, request, parameters) => {
   checkImageType(typeOf(request));
   await enforceLimit(ctx, "uploadPage", parameters.get("guestKey") ?? "");
   const page = await bodyOf(request, MOST_IMAGE_BYTES, IMAGE_TOO_LARGE);
+  checkImageBytes(new Uint8Array(await page.arrayBuffer()));
   return { storageId: await ctx.storage.store(page) };
 });
 

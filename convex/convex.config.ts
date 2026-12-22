@@ -17,7 +17,7 @@ const app = defineApp({
 
 app.use(staticHosting, { httpPrefix: "/" });
 app.use(rateLimiter);
-app.use(aggregate); // looks finished per resume and site-wide
+app.use(aggregate); // looks finished per resume
 app.use(workpool, { name: "postingPool" }); // Firecrawl free plan: two scrapes at a time
 
 export default app;

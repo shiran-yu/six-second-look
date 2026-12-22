@@ -6,9 +6,11 @@ import {
   callSentence,
   headline,
   lookingNowSentence,
+  namedExtras,
   rankedDecoys,
   rankedTargets,
   scoreSentence,
+  termNote,
   termReadout,
 } from "../../src/results/words.ts";
 import type { TermCounts, Totals } from "../../src/results/words.ts";
@@ -22,6 +24,7 @@ function target(label: string, shown: number, remembered: number, recalled = 0):
     tapped: remembered - recalled,
     recalled,
     remembered,
+    notReached: 0,
     sampleShown: 0,
     sampleTapped: 0,
   };
@@ -36,6 +39,7 @@ function decoy(label: string, shown: number, tapped: number): TermCounts {
     tapped,
     recalled: 0,
     remembered: tapped,
+    notReached: 0,
     sampleShown: 0,
     sampleTapped: 0,
   };
@@ -126,6 +130,45 @@ test("a term seen by fewer people is ranked by share, not by count", () => {
   );
 });
 
+test("a decoy named from memory counts like one that was tapped", () => {
+  const named = { ...decoy("Go", 4, 0), recalled: 2, remembered: 2 };
+  assert.deepEqual(
+    rankedDecoys([decoy("Rust", 4, 1), named]).map((term) => term.label),
+    ["Go", "Rust"],
+  );
+});
+
+test("untested terms appear only when somebody named them, and never in the headline", () => {
+  const extra = (label: string, recalled: number): TermCounts => ({
+    ...target(label, 4, recalled, recalled),
+    kind: "extra",
+  });
+  const terms = [extra("Sage", 0), extra("Excel", 1), extra("Xero", 4), target("SQL", 4, 2)];
+  assert.deepEqual(
+    namedExtras(terms).map((term) => term.label),
+    ["Xero", "Excel"],
+  );
+  assert.deepEqual(
+    rankedTargets(terms).map((term) => term.label),
+    ["SQL"],
+  );
+  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people could name the job.");
+  assert.equal(
+    termReadout(extra("Xero", 1)),
+    "Xero: named without help by 1 of 4. Not part of the score.",
+  );
+});
+
+test("people who never scrolled to a term are counted beside it", () => {
+  const term = { ...target("ACCA", 5, 1), asked: true, notReached: 2 };
+  assert.equal(
+    termReadout(term),
+    "ACCA: remembered by 1 of 5. 2 of 5 never scrolled this far.",
+  );
+  assert.equal(termNote(term), "the posting asks for this, 2 of 5 never scrolled this far");
+  assert.equal(termNote(target("SQL", 5, 1)), undefined);
+});
+
 test("decoys are ranked by taps", () => {
   const ranked = rankedDecoys([decoy("Go", 4, 1), target("Python", 4, 4), decoy("Rust", 4, 3)]);
   assert.deepEqual(
@@ -200,7 +243,7 @@ test("the score sentence from five answers on", () => {
     scoreSentence(totals(5, 3, 1, 0.424, [])),
     "With guesses taken out, 42 percent of the tested terms stuck.",
   );
-  assert.equal(scoreSentence(totals(5, 3, 1, -0.1, [])), "The taps were no better than guessing.");
+  assert.equal(scoreSentence(totals(5, 3, 1, -0.1, [])), "The answers were no better than guessing.");
 });
 
 test("the call sentence", () => {

@@ -18,26 +18,53 @@ function amountOf(hits: number, targets: number): string {
   return hits === targets ? `all ${targets}` : `${hits} of the ${targets}`;
 }
 
-/** What one person remembered of the tested terms, then the terms they tapped by mistake. */
+/** What one person remembered of the tested terms, then the absent terms they tapped or named. */
 export function rememberedWords({ hits, targets, falseAlarms }: OwnNumbers): string {
   const remembered = `You caught ${amountOf(hits, targets)} terms we tested.`;
-  if (falseAlarms === 0) return `${remembered} You tapped none that were never there.`;
-  const tapped = hits === 0 ? "You tapped" : "You also tapped";
-  return `${remembered} ${tapped} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
+  if (falseAlarms === 0) return `${remembered} You named or tapped none that were never there.`;
+  const claimed = hits === 0 ? "You named or tapped" : "You also named or tapped";
+  return `${remembered} ${claimed} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
+}
+
+export interface PageCounts {
+  hits: number;
+  targets: number;
+  /** Terms named without help that were not among the tested ones. */
+  extras: number;
+  /** Tested terms that were not remembered and never on screen. */
+  notReached: number;
 }
 
 /** The line under the page when it comes back, blank except for what stuck, or whole. */
-export function pageWords(
-  { hits, targets }: Pick<OwnNumbers, "hits" | "targets">,
-  isWhole: boolean,
-): string {
+export function pageWords(counts: PageCounts, isWhole: boolean): string {
+  const { hits, targets, extras, notReached } = counts;
   if (!isWhole) {
-    if (hits === 0) return `None of the ${targets} terms we tested stuck, so the page is blank.`;
-    return `What stuck: ${amountOf(hits, targets)} terms we tested. The rest is left blank.`;
+    if (hits > 0) {
+      const named = extras === 0 ? "" : `, and ${extras} more you named without help`;
+      return `What stuck: ${amountOf(hits, targets)} terms we tested${named}. The rest is left blank.`;
+    }
+    const none = `None of the ${targets} terms we tested stuck`;
+    if (extras === 0) return `${none}, so the page is blank.`;
+    return `${none}. The page shows only what you named without help.`;
   }
-  if (hits === 0) return "Each thin outline is a term you missed.";
-  if (hits === targets) return "Yellow is what you remembered. You missed none of the terms.";
-  return "Yellow is what you remembered. A thin outline is what you missed.";
+  const yellow = hits + extras > 0 ? "Yellow is what you remembered. " : "";
+  const missed = targets - hits - notReached;
+  if (missed + notReached === 0) return `${yellow}You missed none of the terms.`;
+  if (notReached === 0) return `${yellow}A thin outline is what you missed.`;
+  const outline = missed === 0 ? "" : "what you missed or ";
+  return `${yellow}A thin outline is ${outline}what was never on your screen.`;
+}
+
+/** What a reviewer named that is on the page and was not tested. */
+export function extrasWords(labels: readonly string[]): string {
+  return `Also on the page, and named without help: ${labels.join(", ")}. Not part of the score.`;
+}
+
+/** How many tested terms a reviewer never had on screen. Null for none. */
+export function notReachedWords(count: number): string | null {
+  if (count === 0) return null;
+  const terms = count === 1 ? "1 tested term was" : `${count} tested terms were`;
+  return `${terms} never on your screen. That does not change the score.`;
 }
 
 // Shares of the page. The next word and line stay covered, and holes on two lines do not touch.

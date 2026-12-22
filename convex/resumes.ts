@@ -6,8 +6,8 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, deleteLook, randomKey } from "./looks.ts";
-import { MOST_TERMS, uncountFinishedLook } from "./results.ts";
-import { boxValidator } from "./schema.ts";
+import { MOST_EXTRAS, MOST_TERMS, MOST_TESTED_TERMS, uncountFinishedLook } from "./results.ts";
+import { boxValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 
 const HOUR = 60 * 60_000;
@@ -32,7 +32,7 @@ const SWEEP_FROM_MS = 3 * DAY;
 const SWEEP_UNTIL_MS = 2 * HOUR;
 const FILE_BATCH = 200;
 
-const MOST_DEMOS = 20;
+export const MOST_DEMOS = 20;
 const EXPIRED_BATCH = 20;
 const LOOK_BATCH = 50;
 const ANSWER_BATCH = 25;
@@ -41,15 +41,29 @@ const POSTING_BATCH = 100;
 
 const termValidator = v.object({
   label: v.string(),
-  kind: v.union(v.literal("target"), v.literal("decoy")),
+  kind: termKindValidator,
   asked: v.boolean(),
   box: v.optional(boxValidator),
 });
 
+const NOT_AN_IMAGE = "The page must be a WebP, PNG or JPEG image.";
+
 /** Throws unless the file is one of the photo formats a page may have. */
 export function checkImageType(type: string | undefined): void {
-  if (!IMAGE_TYPES.includes(type ?? "")) {
-    throw new ConvexError("The page must be a WebP, PNG or JPEG image.");
+  if (!IMAGE_TYPES.includes(type ?? "")) throw new ConvexError(NOT_AN_IMAGE);
+}
+
+const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPEG_START = [0xff, 0xd8, 0xff];
+const RIFF = [0x52, 0x49, 0x46, 0x46];
+const WEBP = [0x57, 0x45, 0x42, 0x50]; // after RIFF and four bytes of length
+
+/** Throws unless the file starts like one of those formats, whatever its label says. */
+export function checkImageBytes(bytes: Uint8Array): void {
+  const has = (expected: readonly number[], from = 0) =>
+    expected.every((byte, index) => bytes[from + index] === byte);
+  if (!has(PNG_START) && !has(JPEG_START) && !(has(RIFF) && has(WEBP, 8))) {
+    throw new ConvexError(NOT_AN_IMAGE);
   }
 }
 
@@ -120,8 +134,10 @@ export const create = mutation({
     if (page.missingTerms.length > MOST_MISSING_TERMS || !areLabels(page.missingTerms)) {
       throw new ConvexError("The list of missing terms could not be read.");
     }
+    const extraCount = terms.filter((term) => term.kind === "extra").length;
     if (
-      terms.length > MOST_TERMS ||
+      extraCount > MOST_EXTRAS ||
+      terms.length - extraCount > MOST_TESTED_TERMS ||
       !areLabels(terms.map((term) => term.label)) ||
       !terms.some((term) => term.kind === "target") ||
       !terms.some((term) => term.kind === "decoy")

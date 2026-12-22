@@ -1,8 +1,6 @@
 import { Meter } from "../ui/index.ts";
-import type { Results, TermResult } from "./types.ts";
-import { rankedDecoys, rankedTargets } from "./words.ts";
-
-const ASKED_NOTE = "the posting asks for this";
+import type { Results } from "./types.ts";
+import { namedExtras, rankedDecoys, rankedTargets, termNote } from "./words.ts";
 
 interface TermMetersProps {
   label: string;
@@ -42,14 +40,6 @@ function TermMeters({
   );
 }
 
-function targetNote(term: TermResult): string | undefined {
-  const notes = [
-    term.asked ? ASKED_NOTE : null,
-    term.recalled > 0 ? `named from memory by ${term.recalled}` : null,
-  ].filter((note) => note !== null);
-  return notes.length === 0 ? undefined : notes.join(", ");
-}
-
 // Only a link a browser opens as a web page is shown as a link.
 function webAddress(url: string | null | undefined): string | null {
   return url != null && /^https?:\/\//i.test(url) ? url : null;
@@ -65,6 +55,8 @@ export interface TermListsProps {
 export function TermLists({ results, showSamples, linkedTermId, onLink }: TermListsProps) {
   const targets = rankedTargets(results.terms);
   const decoys = rankedDecoys(results.terms);
+  const extras = namedExtras(results.terms);
+  const someNotReached = targets.some((term) => term.notReached > 0);
   const page = results.kind === "demo" ? "this page" : "your page";
   const posting = results.posting;
   const postingName =
@@ -103,6 +95,8 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         <p className="muted">
           Terms from {page}, most remembered first. A term counts when it was named from memory or
           picked from a list afterwards.
+          {someNotReached &&
+            " A term someone never scrolled to is not one they missed, but the score stays the same."}
         </p>
         <ol className="results-terms" role="list">
           {targets.map((term) => (
@@ -117,7 +111,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
                 tone="remembered"
                 count={term.remembered}
                 total={term.shown}
-                note={targetNote(term)}
+                note={termNote(term)}
                 sampleCount={term.sampleTapped}
                 sampleTotal={term.sampleShown}
                 showSamples={showSamples}
@@ -127,12 +121,34 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         </ol>
       </section>
 
+      {extras.length > 0 && (
+        <section className="stack">
+          <h3>Named without help</h3>
+          <p className="muted">
+            Also on {page}, but not among the terms we tested. These were named from memory. They are
+            not part of the score.
+          </p>
+          <ul className="results-terms" role="list">
+            {extras.map((term) => (
+              <li
+                key={term.termId}
+                className={term.termId === linkedTermId ? "results-term is-linked" : "results-term"}
+                onPointerEnter={() => onLink(term.termId)}
+                onPointerLeave={() => onLink(null)}
+              >
+                <Meter label={term.label} count={term.recalled} total={term.shown} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {decoys.length > 0 && (
         <section className="stack">
           <h3>Never on the page</h3>
           <p className="muted">
-            These terms were mixed into the list, and {page} does not say them. A tap here is a
-            guess. Few taps mean the counts above can be trusted.
+            These terms were mixed into the list, and {page} does not say them. Tapping or naming one
+            is a guess. Few guesses mean the counts above can be trusted.
           </p>
           <ul className="results-terms" role="list">
             {decoys.map((term) => (
@@ -140,9 +156,9 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
                 <TermMeters
                   label={term.label}
                   tone="decoy"
-                  count={term.tapped}
+                  count={term.remembered}
                   total={term.shown}
-                  note={term.asked ? ASKED_NOTE : undefined}
+                  note={termNote(term)}
                   sampleCount={term.sampleTapped}
                   sampleTotal={term.sampleShown}
                   showSamples={showSamples}

@@ -1,7 +1,7 @@
 // The design system. Everything a page needs is exported from this file.
 //
 // Colour rules: the highlighter means "remembered" and nothing else. A dashed
-// outline means "tapped but was never there". Samples are grey and labelled.
+// outline means "tapped or named but never there". Samples are grey and labelled.
 //
 // Layout classes from src/styles (plain class names, no component needed):
 //   display, title, lede, eyebrow, muted, figure (tabular figures)

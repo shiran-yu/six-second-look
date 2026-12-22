@@ -30,11 +30,25 @@ test("scoreAnswer is hit rate minus false alarm rate", () => {
   );
 });
 
-test("scoreAnswer counts a target once, tapped or recalled", () => {
-  const answer = scoreAnswer({ terms, tappedIds: ["t1", "t1"], recalledIds: ["t1", "t2", "d1", "unknown"] });
-  assert.equal(answer.hits, 2);
-  assert.equal(answer.falseAlarms, 0, "a recalled id never counts as a false alarm");
-  assert.equal(answer.score, 0.5);
+test("scoreAnswer counts a term once, tapped, recalled or both", () => {
+  const target = scoreAnswer({ terms, tappedIds: ["t1", "t1"], recalledIds: ["t1", "t2", "unknown"] });
+  assert.equal(target.hits, 2);
+  assert.equal(target.score, 0.5);
+
+  const named = scoreAnswer({ terms, tappedIds: ["t1", "t2"], recalledIds: ["d1"] });
+  assert.equal(named.falseAlarms, 1, "a decoy named from memory is a false alarm");
+  assert.equal(named.score, 0);
+  const both = scoreAnswer({ terms, tappedIds: ["d1"], recalledIds: ["d1"] });
+  assert.equal(both.falseAlarms, 1, "a decoy named and tapped is one false alarm");
+});
+
+test("scoreAnswer ignores extras", () => {
+  const withExtras = [...terms, { id: "e1", kind: "extra" as const }];
+  const input = { tappedIds: ["t1"], recalledIds: ["t2"] };
+  assert.deepEqual(
+    scoreAnswer({ terms: withExtras, tappedIds: ["t1", "e1"], recalledIds: ["t2", "e1"] }),
+    scoreAnswer({ terms, ...input }),
+  );
 });
 
 test("scoreAnswer does not divide by zero", () => {
@@ -69,6 +83,39 @@ test("recalledTerms finds the targets named in free text", () => {
   assert.deepEqual(recalledTerms("worked at the infirmary on harbour street", targets), ["d"]);
   assert.deepEqual(recalledTerms("", targets), []);
   assert.deepEqual(recalledTerms("nothing I can remember", targets), []);
+});
+
+test("recalledTerms does not credit what a reviewer says was not there", () => {
+  const labels = ["Excel", "ACCA", "Word", "Kotlin", "Kafka", "Node.js", "Registered Nurse", "Acute Care"];
+  const terms = labels.map((label) => ({ id: label, label }));
+  const cases: [string, string[]][] = [
+    ["no Excel, did not see ACCA", []],
+    ["No Excel, Word or ACCA. Kotlin", ["Kotlin"]],
+    ["didn\u2019t see any Excel, but ACCA was there", ["ACCA"]],
+    ["never saw Kafka; Kotlin", ["Kotlin"]],
+    ["neither Excel nor Word", []],
+    ["a registered nurse without ACCA, uses Word", ["Word", "Registered Nurse"]],
+    ["dont think it said Excel", []],
+    ["Excel wasn't there but Word was", ["Word"]],
+    ["I saw Kotlin and Excel was missing", ["Kotlin"]],
+    ["Excel and Word were missing, Kafka", ["Kafka"]],
+    ["Node.js was not mentioned, Kafka", ["Kafka"]],
+    ["Kotlin and Kafka, not much else", ["Kotlin", "Kafka"]],
+    ["can't remember the rest. Kafka", ["Kafka"]],
+    ["nothing except Kotlin", ["Kotlin"]],
+    ["not just Excel, also Word", ["Excel", "Word"]],
+    ["no Excel\nKotlin", ["Kotlin"]],
+    ["did not see ACCA - Kotlin", ["Kotlin"]],
+    ["no Kafka. Then I did see Kafka", ["Kafka"]],
+    ["acute medicine, personal care", []],
+  ];
+  for (const [text, expected] of cases) assert.deepEqual(recalledTerms(text, terms), expected, text);
+
+  const started = performance.now();
+  for (const text of ["no ".repeat(13_000), "was not ".repeat(5_000), "no a,".repeat(8_000), "x ".repeat(20_000)]) {
+    recalledTerms(text, terms);
+  }
+  assert.ok(performance.now() - started < 5000, "took too long");
 });
 
 function answer(roleCorrect: boolean, call: AnswerForSummary["call"], score: number, isSample = false): AnswerForSummary {
@@ -144,7 +191,7 @@ test("verdictScript gets singulars, plurals and extremes right", () => {
 
   const none = verdictScript(summaryOf(5, 0, 0, -0.1), ["Epic"], [])!;
   assert.match(none, /Nobody picked the right job\. Nobody would call you\./);
-  assert.match(none, /Their taps were no better than guessing\.$/);
+  assert.match(none, /Their answers were no better than guessing\.$/);
   assert.doesNotMatch(none, /percent|Least noticed/);
 });
 

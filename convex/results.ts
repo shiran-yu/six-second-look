@@ -5,15 +5,18 @@ import { components } from "./_generated/api";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { boxValidator, callValidator } from "./schema.ts";
+import { ROBOT_REVIEWER_KEY } from "./robot.ts";
+import { boxValidator, callValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import { scoreAnswer, summarise } from "../shared/score.ts";
 
-export const MOST_TERMS = 24;
+export const MOST_TESTED_TERMS = 24;
+export const MOST_EXTRAS = 12;
+export const MOST_TERMS = MOST_TESTED_TERMS + MOST_EXTRAS; // stored with one page
 const NEWEST_ANSWERS = 100;
 const MOST_LOOKING_NOW = 20;
 
-// Both count real answers only. Sample answers never reach them.
+// Counts real answers only: no samples, and no test robot.
 const finishedByPage = new TableAggregate<{
   Namespace: Id<"resumes">;
   Key: null;
@@ -25,27 +28,27 @@ const finishedByPage = new TableAggregate<{
   sortKey: () => null,
 });
 
-const finishedEverywhere = new TableAggregate<{
-  Key: null;
-  DataModel: DataModel;
-  TableName: "answers";
-}>(components.aggregate, {
-  name: "finishedEverywhere",
-  sortKey: () => null,
-});
-
 export async function countFinishedLook(ctx: MutationCtx, answerId: Id<"answers">): Promise<void> {
   const answer = await ctx.db.get("answers", answerId);
-  if (answer === null || answer.isSample) return;
+  if (answer === null || answer.isSample || answer.byRobot === true) return;
   await finishedByPage.insert(ctx, answer);
-  await finishedEverywhere.insert(ctx, answer);
 }
 
 /** Tolerates a missing entry, so a page can always be deleted. */
 export async function uncountFinishedLook(ctx: MutationCtx, answer: Doc<"answers">): Promise<void> {
   if (answer.isSample) return;
   await finishedByPage.deleteIfExists(ctx, answer);
-  await finishedEverywhere.deleteIfExists(ctx, answer);
+}
+
+/**
+ * Whether any of a term was on the reviewer's screen. Yes when either place is unknown, so that
+ * nothing is called out of reach without proof.
+ */
+export function wasReached(term: Doc<"terms">, answer: Doc<"answers">): boolean {
+  const { box } = term;
+  const { onScreen } = answer;
+  if (box === undefined || onScreen === undefined) return true;
+  return box.y < onScreen.bottom && box.y + box.height > onScreen.top;
 }
 
 const resultsValidator = v.object({
@@ -72,13 +75,14 @@ const resultsValidator = v.object({
     v.object({
       termId: v.id("terms"),
       label: v.string(),
-      kind: v.union(v.literal("target"), v.literal("decoy")),
+      kind: termKindValidator,
       asked: v.boolean(),
       box: v.union(boxValidator, v.null()),
       shown: v.number(),
       tapped: v.number(),
       recalled: v.number(),
       remembered: v.number(), // people who tapped it, named it, or both
+      notReached: v.number(), // people who missed it and never had it on screen
       sampleShown: v.number(),
       sampleTapped: v.number(),
     }),
@@ -161,15 +165,20 @@ async function resultsOf(
   reader: "owner" | "anyone",
 ): Promise<Infer<typeof resultsValidator>> {
   const terms = await termsOf(ctx, resume._id);
-  const answers = await ctx.db
-    .query("answers")
-    .withIndex("by_resumeId", (q) => q.eq("resumeId", resume._id))
-    .order("desc")
-    .take(NEWEST_ANSWERS);
-  const open = await ctx.db
-    .query("looks")
-    .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
-    .take(MOST_LOOKING_NOW);
+  // The robot has one answer per page at most, because each new one replaces the last.
+  const answers = (
+    await ctx.db
+      .query("answers")
+      .withIndex("by_resumeId", (q) => q.eq("resumeId", resume._id))
+      .order("desc")
+      .take(NEWEST_ANSWERS)
+  ).filter((answer) => answer.byRobot !== true);
+  const open = (
+    await ctx.db
+      .query("looks")
+      .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
+      .take(MOST_LOOKING_NOW)
+  ).filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY);
 
   const scorable = terms.map((term) => ({ id: term._id, kind: term.kind }));
   const rows = answers.map((answer) => {
@@ -213,13 +222,11 @@ async function resultsOf(
       kind: term.kind,
       asked: term.asked,
       box: term.box ?? null,
-      shown: real.length, // every reviewer is shown every term
+      shown: real.length, // every reviewer is shown every tested term
       tapped: real.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
       recalled: real.filter((answer) => answer.recalledTermIds.includes(term._id)).length,
-      remembered: real.filter(
-        (answer) =>
-          answer.tappedTermIds.includes(term._id) || answer.recalledTermIds.includes(term._id),
-      ).length,
+      remembered: real.filter((answer) => cameUp(term, answer)).length,
+      notReached: real.filter((answer) => !cameUp(term, answer) && !wasReached(term, answer)).length,
       sampleShown: samples.length,
       sampleTapped: samples.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
     })),
@@ -228,9 +235,7 @@ async function resultsOf(
   };
 }
 
-/** Looks finished by real people, on every page that still exists. */
-export const siteTotal = query({
-  args: {},
-  returns: v.number(),
-  handler: async (ctx) => await finishedEverywhere.count(ctx),
-});
+// Tapped, named from memory, or both.
+function cameUp(term: Doc<"terms">, answer: Doc<"answers">): boolean {
+  return answer.tappedTermIds.includes(term._id) || answer.recalledTermIds.includes(term._id);
+}

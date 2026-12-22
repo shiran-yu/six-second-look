@@ -10,6 +10,7 @@ import { LONGEST_WAIT_MS, fetchPage } from "./fetchPage.ts";
 import type { FetchedPage } from "./fetchPage.ts";
 import { Glimpse } from "./Glimpse.tsx";
 import type { LookMemory } from "./memory.ts";
+import type { Stretch } from "./onScreen.ts";
 import { Questions } from "./Questions.tsx";
 import { SlowNote } from "./SlowNote.tsx";
 import { Thanks } from "./Thanks.tsx";
@@ -65,6 +66,8 @@ export function LookFlow({
     ticket === null ? { name: "opening", problem: null } : { name: "over" },
   );
   const [leftTab, setLeftTab] = useState(false);
+  // The part of the page that was on screen. A reload forgets it, and the answer goes without it.
+  const [onScreen, setOnScreen] = useState<Stretch | null>(null);
   const begin = useMutation(api.looks.begin);
 
   const forTicket = ticket === null ? "skip" : { ticket };
@@ -93,6 +96,7 @@ export function LookFlow({
     const thisRequest = new AbortController();
     request.current = thisRequest;
     setLeftTab(false);
+    setOnScreen(null);
     setPhase({ name: "looking", page: null });
     window.scrollTo(0, 0);
     try {
@@ -121,8 +125,9 @@ export function LookFlow({
     setPhase({ name: "opening", problem: NO_PAGE });
   };
 
-  const endLook = () => {
+  const endLook = (seen: Stretch | null) => {
     dropImage();
+    setOnScreen(seen);
     setPhase({ name: "over" });
   };
 
@@ -176,6 +181,7 @@ export function LookFlow({
           ticket={ticket}
           questions={questions}
           leftTab={leftTab}
+          onScreen={onScreen}
           ownerReads={kind === "user"}
         />
       </Page>

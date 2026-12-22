@@ -23,7 +23,7 @@ interface TermListProps {
   terms: PlacedTerm[];
   canRemove: boolean;
   /** Shown in place of the buttons when no more can be removed. */
-  limit: string;
+  limit?: string;
   onRemove: (label: string) => void;
 }
 
@@ -107,8 +107,8 @@ export function TestStep({
           </div>
           {textWasPasted && (
             <Notice title="Remove any term that you covered on the page">
-              The text you pasted is not compared with the black boxes, and people will see every
-              term below. If a term cannot be removed here, take it out of the text in step 2.
+              The text you pasted is not compared with the black boxes, and people will see the
+              tested terms. If a term cannot be removed here, take it out of the text in step 2.
             </Notice>
           )}
           <div className="split">
@@ -129,6 +129,15 @@ export function TestStep({
               onRemove={onRemove}
             />
           </div>
+          {built.extras.length > 0 && (
+            <TermList
+              heading="Also on your page, not tested"
+              note="Sent too, so that your results can show it when someone names one from memory. Nobody is asked about these, and they do not count in the score."
+              terms={terms.filter((term) => term.kind === "extra")}
+              canRemove
+              onRemove={onRemove}
+            />
+          )}
           {removedCount > 0 && (
             <p>
               <button type="button" className="test-terms__remove" onClick={onRestore}>

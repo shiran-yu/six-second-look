@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Button } from "../ui/index.ts";
+import { isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { rememberedWords } from "./words.ts";
+import { extrasWords, notReachedWords, rememberedWords } from "./words.ts";
 
 /** After a look at a real person's page: numbers only, the page does not come back. */
 export function Thanks({ reveal }: { reveal: Reveal }) {
@@ -12,6 +13,9 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
     heading.current?.focus({ preventScroll: true });
   }, []);
 
+  const extras = reveal.terms.filter((term) => term.kind === "extra");
+  const notReached = notReachedWords(reveal.terms.filter(isNotReached).length);
+
   return (
     <div className="stack stack--loose">
       <section className="stack">
@@ -20,6 +24,8 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
           Thank you. That helps them.
         </h1>
         <p className="lede">{rememberedWords(reveal)}</p>
+        {notReached !== null && <p>{notReached}</p>}
+        {extras.length > 0 && <p>{extrasWords(extras.map((term) => term.label))}</p>}
         <p className="muted">Other things you wrote are not scored.</p>
         <p>
           {reveal.roleCorrect

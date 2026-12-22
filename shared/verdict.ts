@@ -1,11 +1,11 @@
 // Picks what the spoken summary names. The browser reads it aloud and the film speaks it.
 
 import { verdictScript } from "./score.ts";
-import type { Summary } from "./score.ts";
+import type { Summary, TermKind } from "./score.ts";
 
 export type VerdictTerm = {
   label: string;
-  kind: "target" | "decoy";
+  kind: TermKind;
   shown: number;
   recalled: number;
   remembered: number; // people who tapped it, named it, or both

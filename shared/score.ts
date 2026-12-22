@@ -4,9 +4,12 @@ import { namedTerms } from "./terms.ts";
 
 export type Call = "yes" | "maybe" | "no";
 
+// Targets and decoys are tested. An extra is a term the page says that is not among them.
+export type TermKind = "target" | "decoy" | "extra";
+
 export type AnswerScore = {
   hits: number; // targets tapped or named from memory
-  falseAlarms: number; // decoys tapped
+  falseAlarms: number; // decoys tapped or named from memory
   targets: number;
   decoys: number;
   score: number; // hit rate minus false alarm rate, -1 to 1
@@ -33,15 +36,13 @@ const FEWEST_ANSWERS_FOR_PERCENTAGE = 5;
 const MOST_WORDS_IN_VERDICT = 59;
 const LONGEST_SPOKEN_WORD = 12; // a longer run of letters takes the time of two words or more
 
-// A target counts once, whether it was tapped, named from memory, or both. Naming a decoy from
-// memory is not counted: free recall is matched against targets only.
+// A term counts once, whether it was tapped, named from memory, or both. Extras do not count.
 export function scoreAnswer(input: {
-  terms: readonly { id: string; kind: "target" | "decoy" }[];
+  terms: readonly { id: string; kind: TermKind }[];
   tappedIds: readonly string[];
   recalledIds: readonly string[];
 }): AnswerScore {
-  const tapped = new Set(input.tappedIds);
-  const recalled = new Set(input.recalledIds);
+  const remembered = new Set([...input.tappedIds, ...input.recalledIds]);
   const seen = new Set<string>();
   let hits = 0;
   let falseAlarms = 0;
@@ -52,10 +53,10 @@ export function scoreAnswer(input: {
     seen.add(term.id);
     if (term.kind === "target") {
       targets++;
-      if (tapped.has(term.id) || recalled.has(term.id)) hits++;
-    } else {
+      if (remembered.has(term.id)) hits++;
+    } else if (term.kind === "decoy") {
       decoys++;
-      if (tapped.has(term.id)) falseAlarms++;
+      if (remembered.has(term.id)) falseAlarms++;
     }
   }
   const hitRate = targets === 0 ? 0 : hits / targets;
@@ -63,18 +64,18 @@ export function scoreAnswer(input: {
   return { hits, falseAlarms, targets, decoys, score: hitRate - falseAlarmRate };
 }
 
-// The targets a reviewer named in what they typed or said before any term was shown.
+// The terms, of any kind, that a reviewer named in what they typed or said before any was shown.
 export function recalledTerms(
   text: string,
-  targets: readonly { id: string; label: string }[],
+  terms: readonly { id: string; label: string }[],
 ): string[] {
   const named = new Set(
     namedTerms(
-      targets.map((target) => target.label),
+      terms.map((term) => term.label),
       text,
     ),
   );
-  return targets.filter((target) => named.has(target.label)).map((target) => target.id);
+  return terms.filter((term) => named.has(term.label)).map((term) => term.id);
 }
 
 // Sample answers are shown but never counted.
@@ -129,7 +130,7 @@ export function verdictScript(
   const score =
     percent > 0
       ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
-      : "Their taps were no better than guessing.";
+      : "Their answers were no better than guessing.";
   const closing = people < FEWEST_ANSWERS_FOR_PERCENTAGE ? [] : [score];
   // Fewer terms are named when long labels would push the paragraph past its length.
   for (const limit of [2, 1]) {

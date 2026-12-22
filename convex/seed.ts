@@ -7,11 +7,15 @@ import { internalAction, internalMutation, internalQuery } from "./_generated/se
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
+import type { TermKind } from "../shared/score.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import type { DemoPage } from "../shared/demo/types.ts";
-import { deleteFile, randomKey } from "./looks.ts";
+import { deleteFile, deleteLook, randomKey } from "./looks.ts";
+import { MOST_DEMOS } from "./resumes.ts";
+import { uncountFinishedLook } from "./results.ts";
 
 const NEVER_EXPIRES = Date.UTC(9999, 0, 1);
+const ANSWER_BATCH = 25;
 
 // Demo pages have no guest, so this field records which version of the page is stored.
 function versionKey(page: DemoPage): string {
@@ -87,12 +91,45 @@ export const putPage = internalMutation({
       missingTerms: page.missingTerms,
       expiresAt: NEVER_EXPIRES,
     });
-    const terms: { id: Id<"terms">; label: string; kind: "target" | "decoy" }[] = [];
+    const terms: { id: Id<"terms">; label: string; kind: TermKind }[] = [];
     for (const term of page.terms) {
       const id = await ctx.db.insert("terms", { resumeId, ...term });
       terms.push({ id, label: term.label, kind: term.kind });
     }
     await putSampleAnswers(ctx, resumeId, page, terms);
+    return null;
+  },
+});
+
+/**
+ * Deletes every real answer on the example pages, a batch at a time. The samples stay.
+ * For the owner to run by hand: npx convex run seed:clearRealAnswers
+ */
+export const clearRealAnswers = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx): Promise<null> => {
+    const pages = await ctx.db
+      .query("resumes")
+      .withIndex("by_kind", (q) => q.eq("kind", "demo"))
+      .take(MOST_DEMOS);
+    let mayHaveMore = false;
+    for (const page of pages) {
+      // Samples are stored together with their page, so every real answer is newer.
+      const newest = await ctx.db
+        .query("answers")
+        .withIndex("by_resumeId", (q) => q.eq("resumeId", page._id))
+        .order("desc")
+        .take(ANSWER_BATCH);
+      const real = newest.filter((answer) => !answer.isSample);
+      for (const answer of real) {
+        await uncountFinishedLook(ctx, answer);
+        await ctx.db.delete("answers", answer._id);
+        if (answer.lookId !== undefined) await deleteLook(ctx, answer.lookId);
+      }
+      if (real.length === ANSWER_BATCH) mayHaveMore = true;
+    }
+    if (mayHaveMore) await ctx.scheduler.runAfter(0, internal.seed.clearRealAnswers, {});
     return null;
   },
 });
@@ -119,12 +156,11 @@ async function putSampleAnswers(
   ctx: MutationCtx,
   resumeId: Id<"resumes">,
   page: DemoPage,
-  terms: readonly { id: Id<"terms">; label: string; kind: "target" | "decoy" }[],
+  terms: readonly { id: Id<"terms">; label: string; kind: TermKind }[],
 ): Promise<void> {
-  const targets = terms.filter((term) => term.kind === "target");
   for (const { roleChoice, remembered, tapped, glance, call } of page.samples) {
-    const recalled = new Set(remembered === undefined ? [] : recalledTerms(remembered, targets));
-    const recalledTermIds = targets.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
+    const recalled = new Set(remembered === undefined ? [] : recalledTerms(remembered, terms));
+    const recalledTermIds = terms.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
     const tappedTermIds = terms.filter((_, index) => tapped.includes(index)).map(({ id }) => id);
     const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
     await ctx.db.insert("answers", {

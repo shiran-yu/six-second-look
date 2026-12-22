@@ -4,8 +4,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { countFinishedLook, termsOf, uncountFinishedLook } from "./results.ts";
-import { boxValidator, callValidator } from "./schema.ts";
+import { countFinishedLook, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
+import { ROBOT_REVIEWER_KEY } from "./robot.ts";
+import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 
 const MINUTE = 60_000;
@@ -60,14 +61,14 @@ export const begin = mutation({
       if (previous.state !== "answered") await deleteLook(ctx, previous._id);
     }
 
-    const terms = await termsOf(ctx, resume._id);
+    const tested = (await termsOf(ctx, resume._id)).filter((term) => term.kind !== "extra");
     const ticket = randomKey(32);
     await ctx.db.insert("looks", {
       resumeId: resume._id,
       ticket,
       reviewerKey,
       state: "ready",
-      chipOrder: shuffled(terms.map((term) => term._id)),
+      chipOrder: shuffled(tested.map((term) => term._id)),
       isRetry: previous?.closesAt !== undefined || previous?.isRetry === true,
     });
     return { ticket };
@@ -163,6 +164,7 @@ export const answer = mutation({
     roleChoice: v.number(),
     remembered: v.optional(v.string()),
     tappedTermIds: v.array(v.id("terms")),
+    onScreen: v.optional(stretchValidator), // absent after a reload, which forgets it
     glance: v.object({ x: v.number(), y: v.number() }),
     call: callValidator,
   },
@@ -188,6 +190,13 @@ export const answer = mutation({
     if (!isFraction(args.glance.x) || !isFraction(args.glance.y)) {
       throw new ConvexError("Tap a spot on the page.");
     }
+    const { onScreen } = args;
+    if (
+      onScreen !== undefined &&
+      !(isFraction(onScreen.top) && isFraction(onScreen.bottom) && onScreen.top < onScreen.bottom)
+    ) {
+      throw new ConvexError("We lost track of how far you scrolled. Reload and answer again.");
+    }
     const shown = new Set(look.chipOrder);
     const tappedTermIds = [...new Set(args.tappedTermIds)];
     if (tappedTermIds.some((termId) => !shown.has(termId))) {
@@ -203,11 +212,11 @@ export const answer = mutation({
       label: term.label,
       kind: term.kind,
     }));
-    const targets = terms.filter((term) => term.kind === "target");
-    const recalled = new Set(remembered === "" ? [] : recalledTerms(remembered, targets));
-    const recalledTermIds = targets.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
+    const recalled = new Set(remembered === "" ? [] : recalledTerms(remembered, terms));
+    const recalledTermIds = terms.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
     const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
 
+    const isByRobot = resume.kind === "demo" && look.reviewerKey === ROBOT_REVIEWER_KEY;
     if (resume.kind === "demo") await deleteEarlierAnswer(ctx, look);
     await deleteVoiceNotes(ctx, look._id);
     const answerId = await ctx.db.insert("answers", {
@@ -219,6 +228,8 @@ export const answer = mutation({
       ...(remembered === "" || resume.kind === "demo" ? {} : { remembered }),
       recalledTermIds,
       tappedTermIds,
+      ...(onScreen === undefined ? {} : { onScreen }),
+      ...(isByRobot ? { byRobot: true } : {}),
       glance: args.glance,
       call: args.call,
       score,
@@ -247,11 +258,12 @@ export const reveal = query({
         v.object({
           termId: v.id("terms"),
           label: v.string(),
-          kind: v.union(v.literal("target"), v.literal("decoy")),
+          kind: termKindValidator, // an extra only when it was named
           asked: v.boolean(),
           box: v.union(boxValidator, v.null()),
           tapped: v.boolean(),
           recalled: v.boolean(),
+          reached: v.boolean(), // false when its place was never on screen
         }),
       ),
       pageWidth: v.number(),
@@ -268,9 +280,11 @@ export const reveal = query({
       .unique();
     if (resume === null || given === null) return null;
 
-    const terms = await termsOf(ctx, resume._id);
     const tapped = new Set(given.tappedTermIds);
     const recalled = new Set(given.recalledTermIds);
+    const terms = (await termsOf(ctx, resume._id)).filter(
+      (term) => term.kind !== "extra" || recalled.has(term._id),
+    );
     const { targets, hits, falseAlarms } = scoreAnswer({
       terms: terms.map((term) => ({ id: term._id, kind: term.kind })),
       tappedIds: given.tappedTermIds,
@@ -294,6 +308,7 @@ export const reveal = query({
         box: term.box ?? null,
         tapped: tapped.has(term._id),
         recalled: recalled.has(term._id),
+        reached: wasReached(term, given),
       })),
       pageWidth: resume.pageWidth,
       pageHeight: resume.pageHeight,

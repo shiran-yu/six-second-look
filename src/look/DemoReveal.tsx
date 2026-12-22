@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
+import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
 import { blankPath, pageWords, placeOnPage, rememberedWords } from "./words.ts";
 
@@ -31,20 +32,22 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   }, []);
 
   const targets = reveal.terms.filter((term) => term.kind === "target");
-  const remembered = targets.filter((term) => term.tapped || term.recalled);
-  const missed = targets.filter((term) => !term.tapped && !term.recalled);
+  const remembered = targets.filter(cameUp);
+  const notReached = targets.filter(isNotReached);
+  const missed = targets.filter((term) => !cameUp(term) && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
   const missedOther = missed.filter((term) => !term.asked);
+  const extras = reveal.terms.filter((term) => term.kind === "extra");
   const ownGlance = results?.answers.find((row) => row.answerId === reveal.answerId)?.glance;
-  const imagined = reveal.terms.filter((term) => term.kind === "decoy" && term.tapped);
-  const marks = targets.flatMap((term) =>
+  const imagined = reveal.terms.filter((term) => term.kind === "decoy" && cameUp(term));
+  const marks = [...targets, ...extras].flatMap((term) =>
     term.box === null
       ? []
-      : [{ id: term.termId, box: term.box, strength: term.tapped || term.recalled ? 1 : 0 }],
+      : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0 }],
   );
   const stuck = marks.filter((mark) => mark.strength > 0);
   // A remembered term without a place would be missing from the blank page, so none is shown.
-  const canBlank = image !== "failed" && stuck.length === remembered.length;
+  const canBlank = image !== "failed" && stuck.length === remembered.length + extras.length;
   const isWhole = showsWhole || !canBlank;
   const shownMarks = isWhole ? marks : stuck;
   const isFirstAnswer =
@@ -81,7 +84,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 boxes={shownMarks}
                 description={
                   isWhole
-                    ? "Yellow marks on what you remembered, thin outlines on what you missed. The lists on this page name each one."
+                    ? "Yellow marks on what you remembered, thin outlines on the other terms we tested. The lists on this page name each one."
                     : "Yellow marks on what you remembered, on a page that is otherwise blank. The lists on this page name each one."
                 }
               />
@@ -99,7 +102,15 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           <figcaption className="muted look-result__caption">
             {image === "failed"
               ? "The page image did not load. The marks still show where each thing was."
-              : pageWords(reveal, isWhole)}
+              : pageWords(
+                  {
+                    hits: reveal.hits,
+                    targets: reveal.targets,
+                    extras: extras.length,
+                    notReached: notReached.length,
+                  },
+                  isWhole,
+                )}
             {isWhole &&
               ownGlance !== undefined &&
               " The ringed dot is where you said your eye went first."}
@@ -140,6 +151,24 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               <div>
                 <dt>Also on the page, and you missed it</dt>
                 <dd>{missedOther.map((term) => term.label).join(", ")}</dd>
+              </div>
+            )}
+            {extras.length > 0 && (
+              <div>
+                <dt>Named without help. On the page, and not part of the score</dt>
+                <dd className="cluster">
+                  {extras.map((term) => (
+                    <Mark key={term.termId} tone="remembered">
+                      {term.label}
+                    </Mark>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {notReached.length > 0 && (
+              <div>
+                <dt>Never on your screen, so not missed. That does not change the score</dt>
+                <dd>{notReached.map((term) => term.label).join(", ")}</dd>
               </div>
             )}
             {imagined.length > 0 && (

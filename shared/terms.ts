@@ -23,6 +23,7 @@ import {
   unchangedPlurals,
   writtenWithCapitals,
 } from "./lexicon.ts";
+import { closeTerms, everydayWords, irregularForms, looseWords, suggestions } from "./related.ts";
 
 export type TermCategory =
   | "title"
@@ -57,7 +58,8 @@ export type BuiltTest =
       roleOptions: string[];
       roleAnswer: number; // index into roleOptions
       terms: TestTerm[]; // targets first, then decoys
-      missingTerms: string[]; // the posting asks, the page never says
+      missingTerms: string[]; // the posting asks, the page neither says nor suggests
+      extras: string[]; // on the page but not tested, best evidence first
     }
   | { ok: false; error: string };
 
@@ -72,6 +74,8 @@ const TEST_SIZE = 12;
 const TARGETS_WANTED = 7;
 const FEWEST_TARGETS = 4;
 const FEWEST_DECOYS = 3;
+const MOST_EXTRAS = 12;
+const NEARBY_WORDS = 8; // how far apart the words of one idea may stand
 
 // How far the capital-letter rule reaches, by the length of the matched word.
 const GUARD_ALL = Number.POSITIVE_INFINITY;
@@ -758,16 +762,67 @@ export function withoutRepeats(terms: readonly string[]): string[] {
     .map(({ term }) => term);
 }
 
+// "no Excel", "didn't see ACCA", but not "no-code", "no 1", "not only" or "no doubt"
+const NEGATION =
+  /\b(?:no(?![-\u2010\u2011]| ?\d| doubt\b)|not(?![-\u2010\u2011]| (?:only|just|bad)\b)|never|without|none|nothing|neither|nor|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b/gi;
+
+// Where a negation stops: "no Excel, but Word", "didn't see much and she was a nurse".
+const NEGATION_ENDS =
+  /[,;:!?\n]|\.(?!\w)|\s[-\u2013\u2014]\s|\b(?:but|though|although|however|except|besides|apart from|other than|instead|only|just|because|maybe|perhaps|i (?:saw|remember|recall|think|noticed|got)|and (?:i|it|he|she|they|there|this|was|had|an?|the|lots|some|many|also|then))\b/gi;
+
+// "no Excel, Word or ACCA": the comma does not end this one.
+const LIST_WITH_OR = /^(?:(?: ?[^\s,.;!?]+){1,3},){0,6}(?: ?[^\s,.;!?]+){0,3} (?:or|nor) /i;
+
+const LONGEST_NEGATION = 100;
+
+// "Excel wasn't there", "ACCA was missing". After "were", the words before an "and" count too.
+const NOT_THERE = "(?:there|mentioned|listed|shown|seen|included|present|anywhere|on (?:it|the page))";
+const NAMED_AS_ABSENT = [
+  { verbs: "(?:was|is)", ends: "but|though|although|however|while|and" },
+  { verbs: "(?:were|are)", ends: "but|though|although|however|while" },
+].map(
+  ({ verbs, ends }) =>
+    new RegExp(
+      `(?:(?!\\b(?:${ends})\\b)(?:[^,.;:!?\\n]|\\.(?=\\w))){1,80}?\\b(?:${verbs}(?:n't|nt| not) ${NOT_THERE}|${verbs} (?:missing|absent))\\b`,
+      "gi",
+    ),
+);
+
+// What a person wrote, without the things they say were not on the page.
+function withoutDenied(text: string): string {
+  let rest = text.replaceAll("\u2019", "'");
+  for (const pattern of NAMED_AS_ABSENT) rest = rest.replace(pattern, ";");
+  let kept = "";
+  let from = 0;
+  for (const { 0: word, index } of rest.matchAll(NEGATION)) {
+    if (index < from) continue;
+    const start = index + word.length;
+    const after = rest.slice(start, start + LONGEST_NEGATION);
+    let length = after.length;
+    for (const { 0: end, index: at } of after.matchAll(NEGATION_ENDS)) {
+      if (end === "," && LIST_WITH_OR.test(after.slice(at + 1))) continue;
+      length = at;
+      break;
+    }
+    kept += `${rest.slice(from, index)};`;
+    from = start + length;
+  }
+  return kept + rest.slice(from);
+}
+
 // Which of these terms a person named in their own words. Lower case counts, and so does
-// naming every word of a term in another order.
+// naming every word of a term in another order. What they say was not there is not named.
 export function namedTerms(terms: readonly string[], text: string): string[] {
-  const page = readPage(text);
+  const page = readPage(withoutDenied(text));
+  const phrases = new Map<number, Set<string>>();
+  for (const { segment, word } of page.running?.tokens ?? page.tokens) {
+    phrases.set(segment, (phrases.get(segment) ?? new Set<string>()).add(word));
+  }
   return terms.filter((term) => {
     if (pageSays(page, keysOfTerm(term), GUARD_SHORT)) return true;
     const words = contentWords(term);
-    return (
-      words.length >= 2 && words.every((word) => word.length >= 3 && page.words.has(word))
-    );
+    if (words.length < 2 || words.some((word) => word.length < 3)) return false;
+    return [...phrases.values()].some((phrase) => words.every((word) => phrase.has(word)));
   });
 }
 
@@ -789,13 +844,107 @@ function mightBeOnPage(page: Page, term: string): boolean {
   if (pageSays(page, keys, GUARD_NONE)) return true;
   const words = contentWords(term);
   return words.every((word) => {
-    // "NVQ Level 2" is no fair decoy beside "NVQ Level 3".
-    if (/^\d+$/.test(word)) return true;
+    // "NVQ Level 2" is no fair decoy beside "NVQ Level 3", nor "Level 2 Teaching Assistant"
+    // beside "Teaching Assistant".
+    if (/^(?:\d+|level)$/.test(word)) return true;
     for (const pageWord of page.words) {
       if (sameWordFamily(word, pageWord)) return true;
     }
     return false;
   });
+}
+
+// "wiring" and "wired" have one stem, and so have "lead" and "led".
+function stemOf(word: string): string {
+  let stem = irregularForms.get(word) ?? word;
+  for (;;) {
+    const shorter = stem
+      .replace(
+        /^(?:(.{4,}?)(?:ation|ment|ion|or|ist|ant|ance|ate|at|ive|al|ly|ship|ness)|(.{3,}?)(?:ing|ed|er|e|y|i))$/,
+        "$1$2",
+      )
+      .replace(/([b-df-hj-np-tv-z])\1$/, "$1");
+    if (shorter === stem) return stem;
+    stem = shorter;
+  }
+}
+
+function stemsOf(term: string): string[] {
+  return contentWords(term).map(stemOf);
+}
+
+type Sign = {
+  keys: string[];
+  stems: string[]; // empty when only the exact words count
+};
+
+// `anyForm`: the words also count in another order or form.
+function signOf(phrase: string, anyForm: boolean): Sign {
+  const keys = keysOfTerm(phrase);
+  return { keys, stems: anyForm && !keys.some((key) => capitalFirstWords.has(key)) ? stemsOf(phrase) : [] };
+}
+
+// A term under any of its names, and in any order and form of its words.
+function namesOfIdea(term: string): string[] {
+  return [`${identityOf(term)}`, `~${stemsOf(term).sort().join(" ")}`];
+}
+
+const ideas: { signs: Sign[]; covers: string[] }[] = [
+  ...closeTerms.map((terms) => ({
+    signs: terms.map((term) => signOf(term, true)),
+    covers: terms.flatMap(namesOfIdea),
+  })),
+  ...suggestions.map(({ seen, suggests }) => ({
+    signs: seen.map((phrase) =>
+      signOf(phrase, !/\p{Lu}/u.test(phrase) && !phrase.split(" ").some((word) => smallWords.has(word))),
+    ),
+    covers: suggests.flatMap(namesOfIdea),
+  })),
+];
+const looseStems = new Set(looseWords.flatMap(stemsOf));
+const everydayStems = new Set(everydayWords.flatMap(stemsOf));
+
+// Tests whether the page says or suggests a term in other words, so that calling it absent could
+// be wrong. Meant to say yes too often: a missing decoy costs less than an unfair one.
+function suggestedBy(page: Page): (term: string) => boolean {
+  const readings = [page, ...(page.running === null ? [] : [page.running])].map(({ tokens }) => {
+    const stems = tokens.map((token) => stemOf(token.word));
+    const places = new Map<string, number[]>();
+    stems.forEach((stem, index) => {
+      const list = places.get(stem);
+      if (list === undefined) places.set(stem, [index]);
+      else list.push(index);
+    });
+    return { tokens, stems, places };
+  });
+  const saysTogether = (wanted: readonly string[]): boolean => {
+    const [first, ...others] = wanted;
+    if (first === undefined) return false;
+    return readings.some(({ tokens, stems, places }) =>
+      (places.get(first) ?? []).some((at) =>
+        others.every((other) => {
+          for (let index = Math.max(0, at - NEARBY_WORDS); index <= at + NEARBY_WORDS; index++) {
+            if (stems[index] === other && tokens[index]!.segment === tokens[at]!.segment) return true;
+          }
+          return false;
+        }),
+      ),
+    );
+  };
+  const covered = new Set<string>();
+  for (const { signs, covers } of ideas) {
+    if (signs.some(({ keys, stems }) => pageSays(page, keys, GUARD_ALL) || saysTogether(stems))) {
+      for (const name of covers) covered.add(name);
+    }
+  }
+  return (term) => {
+    if (namesOfIdea(term).some((name) => covered.has(name))) return true;
+    const { stems } = signOf(term, true);
+    if (saysTogether(stems)) return true;
+    const telling = stems.filter((stem) => !looseStems.has(stem));
+    if (telling.length === stems.length || (telling.length === 1 && everydayStems.has(telling[0]!))) return false;
+    return saysTogether(telling);
+  };
 }
 
 // One term says the other, in either direction.
@@ -847,8 +996,8 @@ function fitsAsLabel(label: string): boolean {
   );
 }
 
-// Terms shown beside the targets that the page does not say. Terms the posting asks for and the
-// page lacks come first, then skills and certificates from the same line of work.
+// Terms shown beside the targets that the page neither says nor suggests. Terms the posting asks
+// for and the page lacks come first, then skills and certificates from the same line of work.
 export function pickDecoys(input: {
   pageText: string;
   missingTerms: readonly string[];
@@ -861,10 +1010,11 @@ export function pickDecoys(input: {
   // Past the limit the page is not fully read, so no term can be called absent.
   if (input.pageText.length > MAX_TEXT_LENGTH) return chosen;
   const page = readPage(input.pageText);
+  const isSuggested = suggestedBy(page);
   const consider = (term: string, asked: boolean): void => {
     const label = tidyLabel(term);
     if (chosen.length >= input.count || !fitsAsLabel(label)) return;
-    if (mightBeOnPage(page, label) || overlaps(label, input.avoid)) return;
+    if (mightBeOnPage(page, label) || isSuggested(label) || overlaps(label, input.avoid)) return;
     const others = chosen.map((decoy) => decoy.label);
     if (others.length > 0 && mightBeOnPage(readPage(others.join("; ")), label)) return;
     chosen.push({ label, kind: "decoy", asked });
@@ -1042,6 +1192,8 @@ export function buildTest(input: {
     targets.push({ label, kind: "target", asked });
   };
 
+  const isSuggested = suggestedBy(page);
+  const askedOnPage: string[] = [];
   const seenPostingTerms = new Set<string>();
   for (const term of postingTerms) {
     const identity = identityOf(term);
@@ -1049,9 +1201,13 @@ export function buildTest(input: {
     seenPostingTerms.add(identity);
     const keys = keysOfTerm(term);
     const span = findOnPage(page, keys, GUARD_ALL);
-    if (span !== null) addTarget(span, true);
-    // A term broken over two lines is on the page, but it has no one place to mark.
-    else if (!pageSays(page, keys, GUARD_ALL)) missingTerms.push(term);
+    if (span !== null) {
+      addTarget(span, true);
+      askedOnPage.push(labelOf(page, span));
+    } else if (pageSays(page, keys, GUARD_ALL)) {
+      // A term broken over two lines is on the page, but it has no one place to mark.
+      askedOnPage.push(term);
+    } else if (!isSuggested(term)) missingTerms.push(term);
   }
 
   // The page's own terms, one category at a time so the test is not all skills.
@@ -1098,11 +1254,21 @@ export function buildTest(input: {
     return failure("We could not build a fair set of terms for this page. Add the job posting and try again.");
   }
 
+  // What the posting asks for says most about a page, then its clear terms, then its general ones.
+  const taken = [...targets, ...decoys].map((term) => term.label).concat(roleOptions);
+  const extras: string[] = [];
+  const pageTerms = [...strong, ...candidates.filter(isWeak)].map((candidate) => candidate.label);
+  for (const label of [...askedOnPage, ...pageTerms]) {
+    if (extras.length >= MOST_EXTRAS) break;
+    if (fitsAsLabel(label) && !overlaps(label, [...taken, ...extras])) extras.push(label);
+  }
+
   return {
     ok: true,
     roleOptions,
     roleAnswer: roleOptions.indexOf(trueRole),
     terms: [...targets, ...decoys],
     missingTerms,
+    extras,
   };
 }

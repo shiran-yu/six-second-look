@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sheet, StopwatchRing } from "../ui/index.ts";
 import type { FetchedPage } from "./fetchPage.ts";
+import { joinStretches, visibleStretch } from "./onScreen.ts";
+import type { Stretch } from "./onScreen.ts";
 import { SlowNote } from "./SlowNote.tsx";
 
 const LOOK_MS = 6000;
@@ -8,7 +10,8 @@ const LOOK_MS = 6000;
 export interface GlimpseProps {
   /** Null while the page is on its way. */
   page: FetchedPage | null;
-  onDone: () => void;
+  /** Gets the part of the page that was on screen, or null when it is not known. */
+  onDone: (onScreen: Stretch | null) => void;
   onImageError: () => void;
   onTabHidden: () => void;
 }
@@ -19,6 +22,26 @@ export interface GlimpseProps {
  */
 export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProps) {
   const [deadline, setDeadline] = useState<number | null>(null);
+  const pageArea = useRef<HTMLDivElement>(null);
+  const onScreen = useRef<Stretch | null>(null);
+
+  // Looked up on every frame, which covers scrolling, zooming and a turned phone. No frames run
+  // while the tab is hidden. The clock covers a strip of the page, and that is ignored.
+  useEffect(() => {
+    if (deadline === null) return;
+    let frame = 0;
+    const note = () => {
+      if (pageArea.current !== null) {
+        const view = window.visualViewport;
+        const screen = { top: view?.offsetTop ?? 0, height: view?.height ?? window.innerHeight };
+        const visible = visibleStretch(pageArea.current.getBoundingClientRect(), screen);
+        onScreen.current = joinStretches(onScreen.current, visible);
+      }
+      frame = requestAnimationFrame(note);
+    };
+    frame = requestAnimationFrame(note);
+    return () => cancelAnimationFrame(frame);
+  }, [deadline]);
 
   useEffect(() => {
     if (deadline === null) return;
@@ -33,9 +56,14 @@ export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProp
   return (
     <div className="look-glimpse">
       <div className="look-glimpse__clock">
-        <StopwatchRing deadline={deadline} durationMs={LOOK_MS} onDone={onDone} size="small" />
+        <StopwatchRing
+          deadline={deadline}
+          durationMs={LOOK_MS}
+          onDone={() => onDone(onScreen.current)}
+          size="small"
+        />
       </div>
-      <div className="look-glimpse__page">
+      <div ref={pageArea} className="look-glimpse__page">
         <Sheet
           pageWidth={page?.width ?? 210}
           pageHeight={page?.height ?? 297}

@@ -9,6 +9,17 @@ export const boxValidator = v.object({
   height: v.number(),
 });
 
+// Targets are on the page and tested. Decoys are tested and not on the page. Extras are on the page
+// and not tested: they are only recognised when a reviewer names one from memory.
+export const termKindValidator = v.union(
+  v.literal("target"),
+  v.literal("decoy"),
+  v.literal("extra"),
+);
+
+// A stretch of the page from top to bottom, as fractions of its height.
+export const stretchValidator = v.object({ top: v.number(), bottom: v.number() });
+
 export const callValidator = v.union(
   v.literal("yes"),
   v.literal("maybe"),
@@ -39,11 +50,11 @@ export default defineSchema({
     .index("by_postingId", ["postingId"])
     .index("by_expiresAt", ["expiresAt"]),
 
-  // What a reviewer can tap afterwards. Decoys are not on the page: they measure guessing.
+  // What a reviewer can tap or name afterwards. Decoys measure guessing.
   terms: defineTable({
     resumeId: v.id("resumes"),
     label: v.string(),
-    kind: v.union(v.literal("target"), v.literal("decoy")),
+    kind: termKindValidator,
     asked: v.boolean(), // the job posting asks for it
     box: v.optional(boxValidator),
   }).index("by_resumeId", ["resumeId"]),
@@ -74,8 +85,10 @@ export default defineSchema({
     isSample: v.boolean(),
     roleChoice: v.number(),
     remembered: v.optional(v.string()), // the reviewer's own words, kept for user pages only
-    recalledTermIds: v.array(v.id("terms")), // targets named in `remembered`
+    recalledTermIds: v.array(v.id("terms")), // terms of any kind named in `remembered`
     tappedTermIds: v.array(v.id("terms")),
+    onScreen: v.optional(stretchValidator), // the part of the page the reviewer had on screen
+    byRobot: v.optional(v.boolean()), // the test robot's answer on an example, see robot.ts
     glance: v.object({ x: v.number(), y: v.number() }),
     call: callValidator,
     score: v.number(), // hit rate minus false alarm rate, -1 to 1
