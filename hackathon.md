@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T22:53:38Z
+- **Last updated:** 2026-12-22T23:34:02Z
 
 ## Partner evidence
 
@@ -148,3 +148,12 @@ are read (`shared/posting.ts`). A safety job listed "Suicide" among its
 requirements; what a job protects people from is no longer a term
 (`shared/grammar.ts`). "I saw food, hygiene" is credited, and "not sure about
 Excel" does not name Excel (`shared/terms.ts`).
+
+### 2026-12-22 - an interface review
+The reveal has a one-line headline with the next step under it, and a phone
+shows the lists before the page (`src/look/DemoReveal.tsx`). Results say a term
+was not named or picked, where they said it was not remembered, and report a
+"maybe" as a maybe (`src/results/words.ts`, `shared/score.ts`). Terms that are
+sent but not tested are folded away with their count (`src/new/TestStep.tsx`).
+The posting reader drops words about the vacancy itself, such as bonuses and
+section headings (`shared/phrases.ts`).
