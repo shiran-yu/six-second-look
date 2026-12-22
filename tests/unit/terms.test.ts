@@ -6,8 +6,10 @@ import {
   candidateTerms,
   matchTerms,
   namedTerms,
+  oneOf,
   pickDecoys,
   termsFromText,
+  withoutRepeats,
 } from "../../shared/terms.ts";
 import type { BuiltTest } from "../../shared/terms.ts";
 import { fixtures } from "./fixtures.ts";
@@ -479,6 +481,30 @@ test("half of a term broken over two lines is not a target", () => {
   assert.ok(!labels(top).includes("Administrator"));
   assert.ok(labels(`${top}\n\nAdministrator, Lumen Labs`).includes("Administrator"));
   assert.ok(labels(fixture.resume).includes("Software Engineer"));
+});
+
+test("a persona is not personas, and a team that works is not teamwork", () => {
+  assert.deepEqual(termsFromText("A warm and friendly persona. This is how the team works"), []);
+  assert.deepEqual(termsFromText("Built personas for the app; good team work"), ["personas", "team work"]);
+});
+
+test("a certificate whose name is too long for a label is not cut short", () => {
+  const terms = termsFromText("Holds a Certificate in Marine Engine Repair and a Diploma in Boat Building");
+  assert.deepEqual(terms, ["Engine Repair", "Diploma in Boat Building"]);
+});
+
+test("withoutRepeats drops what a longer term already says, but keeps tools", () => {
+  assert.deepEqual(
+    withoutRepeats(["reporting", "financial reporting", "SQL", "SQL Server", "AI", "Generative AI", "Xero"]),
+    ["financial reporting", "SQL", "SQL Server", "Generative AI", "Xero"],
+  );
+});
+
+test("oneOf knows a term under any of its names", () => {
+  const isListed = oneOf(["Time Management", "KPIs"]);
+  assert.ok(isListed("time-management skills"));
+  assert.ok(isListed("Key Performance Indicators"));
+  assert.ok(!isListed("Management"));
 });
 
 test("a decoy never differs from the page by a number alone", () => {

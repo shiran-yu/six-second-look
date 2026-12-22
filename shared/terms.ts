@@ -176,8 +176,10 @@ function tokenise(text: string): Token[] {
       const raw = text.slice(index, end);
       const word = normaliseWord(raw);
       const previous = tokens[tokens.length - 1];
+      // "how our team works" is not teamwork.
+      const isVerb = raw.toLowerCase() === "works";
       const joined =
-        previous !== undefined && previous.segment === segment
+        previous !== undefined && previous.segment === segment && !isVerb
           ? compounds.get(`${previous.word} ${word}`)
           : undefined;
       if (previous !== undefined && joined !== undefined) {
@@ -589,9 +591,10 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
     }
     const next = tokens[index + 1];
     if (studyWords.has(token.word) && next?.word === "in" && next.segment === token.segment) {
-      const names = namesAfter(tokens, index + 2, 2);
+      const names = namesAfter(tokens, index + 2, 3);
       const isDegree = token.word === "degree" || token.word === "diploma";
-      if (names > 0) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
+      // A longer name would be cut short: "Certificate in Special Care".
+      if (names === 1 || names === 2) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
     }
     // "ISO 27001", "SOC 2"
     if (standardsBodies.has(token.raw) && next !== undefined && next.segment === token.segment) {
@@ -723,6 +726,33 @@ function contentWords(term: string): string[] {
   return tokenise(tidy(term, MAX_TERM_LENGTH))
     .map((token) => token.word)
     .filter((word) => !smallWords.has(word));
+}
+
+// Tests whether a term is in this list, under any of its names.
+export function oneOf(list: readonly string[]): (term: string) => boolean {
+  const identities = new Set(list.map(identityOf));
+  return (term) => identities.has(identityOf(term));
+}
+
+export function inWordLists(term: string): boolean {
+  return ownKeys(term).some((key) => lexicon.has(key));
+}
+
+// Leaves out a term that a longer one already says: "marketing" beside "digital marketing".
+// The name of a tool stays: "SQL" and "SQL Server" are two things. "AI" and "APIs" are not tools.
+export function withoutRepeats(terms: readonly string[]): string[] {
+  const read = terms.map((term) => {
+    const key = ownKeys(term)[0] ?? "";
+    const isTool =
+      /^\p{Lu}/u.test(term) && !/^(?:ai|api)$/.test(key) && lexicon.get(key)?.occupations.includes("software") === true;
+    return { term, isTool, words: ` ${contentWords(term).join(" ")} ` };
+  });
+  return read
+    .filter(
+      ({ isTool, words }) =>
+        isTool || !read.some((other) => other.words.length > words.length && other.words.includes(words)),
+    )
+    .map(({ term }) => term);
 }
 
 // Which of these terms a person named in their own words. Lower case counts, and so does

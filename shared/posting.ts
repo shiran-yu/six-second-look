@@ -2,7 +2,8 @@
 // The input comes from the open web or a paste box: every length is capped, markup is
 // stripped, and every regular expression here runs in time proportional to its input.
 
-import { candidateTerms, matchTerms } from "./terms.ts";
+import { fieldsOfStudy, hiringWords, neverAskedFor, registeredTitles, softSkills } from "./lexicon.ts";
+import { candidateTerms, inWordLists, matchTerms, oneOf, withoutRepeats } from "./terms.ts";
 import type { CandidateTerm } from "./terms.ts";
 
 export type PostingSource = "jsonld" | "markdown" | "pasted";
@@ -23,6 +24,10 @@ const MAX_LIST_ITEMS = 200;
 const MAX_TITLE_LENGTH = 120;
 const MAX_EMPLOYER_LENGTH = 80;
 const MAX_TERMS = 24;
+const MAX_SOFT_SKILLS = 2;
+const ENOUGH_TERMS = 6; // with this many requirements, single words from the rest are left out
+const FILL_UP_TO = 10; // terms from the rest are added up to this many
+const FEW_TERMS = 5; // with fewer than this, what the employer says of itself is read too
 
 type PostingLine = {
   text: string;
@@ -223,16 +228,26 @@ function sameAddress(one: string, other: string): boolean {
 }
 
 const ASKS =
-  /\b(requirements?|required(?! field)|qualifications?|skills|experience|knowledge|what you(?:'ll| will)? (?:need|bring|have)|what we(?:'d| would|'re| are)? (?:need|require|value|want|expect|love|look|looking)|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring|also have)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred(?! (?:first|last|name))|responsibilit(?:y|ies)|duties|what (?:will )?you(?:'ll| will)? (?:be )?(?:do|doing|spend your time)|the role|person specification|criteria|your profile|competenc(?:y|ies)|key tasks)\b/;
+  /\b(requirements?|required(?! field)|qualifications?|skills|experience|knowledge|what (?:will |do )?you(?:'ll| will)? (?:need|bring|have)|what we(?:'d| would|'re| are)? (?:need|require|value|want|expect|love|look|looking)|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring|also have)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred(?! (?:first|last|name))|responsibilit(?:y|ies)|duties|what (?:will )?you(?:'ll| will)? (?:be )?(?:do|doing|spend your time)|(?:the|your) role|role involve|person specification|criteria|your profile|competenc(?:y|ies)|key tasks|need to (?:have|do)|tech(?:nology)? stack|your expertise|difference you(?:'ll| will) make|success in (?:this|the) role|typical day|day[- ]to[- ]day|hear from you if|you(?:'ll| will) play)\b|^profile:?$|^the .{3,60} role:?$/;
 
 const DOES_NOT_ASK =
-  /\b(about us|about the company|who we are|our (?:story|mission|values|culture|commitment)|benefits|perks|rewards|what we offer|we offer|what you(?:'ll| will)? get|what's in it for you|in return|compensation|salary|pay|equal (?:employment )?opportunit(?:y|ies)|diversity|how to apply|apply (?:now|today|here)|why (?:join|work|you'll love)|life at|location|contact|privacy|cookies?|share this|(?:other|legal) notices?|disclosure|sponsorship|employer details|support(?:ing)? (?:documents|links)|referral)\b/;
+  /\b(our (?:values|culture|commitment)|benefits|perks|rewards|what we offer|we offer|job offer|what you(?:'ll| will)? get|what(?:'s| is) in it for you|in return|compensation|salary|pay|equal (?:employment )?opportunit(?:y|ies)|diversity|how to apply|apply (?:now|today|here)|why (?:join|work|apply|should you|consider|choose)|(?:why|what|everything) you(?:'ll| will) love|training (?:and|&) development|life at|location|contact|privacy|cookies?|share this|(?:other|legal) notices?|disclosure|sponsorship|employer details|support(?:ing)? (?:documents|links)|referral)\b/;
 
 // "Salary: 30,000" is one fact, not the start of a section to leave out.
 const ONE_FACT =
-  /^(?:job )?(?:locations?|salary|pay|contact|contract|hours|working pattern|closing date|reference)(?: (?:type|details|number))?(?::|$)/;
+  /^(?:job )?(?:locations?|salary|pay|contact|contract|hours|working pattern|closing date|reference)(?: (?:type|details|number))? ?(?::|$)/;
 
-const ABOUT_THE_JOB = /\b(?:job (?:description|summary|details|overview)|overview|summary|about the (?:job|team|position))\b/;
+const ABOUT_THE_EMPLOYER =
+  /\b(?:about us|about the (?:company|organi[sz]ation|employer|client|school|practice)|(?:company|organi[sz]ation) (?:overview|details)|client details|your company|who we are|our (?:story|mission))\b/;
+
+// "About Acme", but not "About the role" or "About you"
+const ABOUT_A_NAME = /^About (?!You\b|The\b|This\b|Your\b)\p{Lu}[^.:]{1,40}:?$/u;
+
+const ABOUT_THE_JOB =
+  /\b(?:(?:job|role) (?:description|summary|details|overview|purpose)|overview|summary|the (?:job|team|position|opportunity))\b|^description:?$/;
+
+// A check is needed for the job even when it is listed as something the employer pays for.
+const CHECK_NEEDED = /\b(?:enhanced )?dbs\b/;
 
 // The application form and the list of other jobs come after the posting.
 const POSTING_ENDS =
@@ -248,7 +263,10 @@ function lowerCase(line: string): string {
   return line.toLowerCase().replace(/[\u2018\u2019]/g, "'");
 }
 
-function looksLikeHeading(line: string): boolean {
+function looksLikeHeading(written: string): boolean {
+  // A leading emoji is decoration, and "We'd love to hear from you if..." leads into a list.
+  const line = written.replace(/^\p{Extended_Pictographic}[\ufe0f\s]*/u, "").replace(/(?:\.{3}|\u2026)$/, ":");
+  if (/^(?:what(?:['\u2019]s| is) in it for you|what we offer|benefits|about (?:us|you))\.$/i.test(line)) return true;
   if (line.length > 80 || /^[-*\u2022\d]/.test(line) || /[.!]$/.test(line)) return false;
   const words = line.split(" ").length;
   if (line.endsWith(":")) return words <= 14;
@@ -286,28 +304,95 @@ function markdownLines(markdown: string): PostingLine[] {
 type Sections = {
   asked: string; // under a heading such as "Requirements"
   rest: string; // context
-  unrelated: string; // benefits, the employer, how to apply
+  employer: string; // what the employer says of itself
+  unrelated: string; // benefits, how to apply
 };
 
 function splitByHeading(lines: readonly PostingLine[]): Sections {
-  const parts = { asked: [] as string[], rest: [] as string[], unrelated: [] as string[] };
+  const parts: Record<keyof Sections, string[]> = { asked: [], rest: [], employer: [], unrelated: [] };
   let current: keyof Sections = "rest";
   for (const line of lines) {
     const lower = lowerCase(line.text);
     if (line.heading) {
       if (parts.asked.length > 0 && POSTING_ENDS.test(lower)) break;
       if (ONE_FACT.test(lower)) current = "rest";
+      else if (ABOUT_A_NAME.test(line.text)) current = "employer";
       else if (ASKS.test(lower)) current = "asked";
+      else if (ABOUT_THE_EMPLOYER.test(lower)) current = "employer";
       else if (DOES_NOT_ASK.test(lower)) current = "unrelated";
       else if (ABOUT_THE_JOB.test(lower)) current = "rest";
     }
-    if (!LEGAL_TEXT.test(lower)) parts[current].push(line.text);
+    if (LEGAL_TEXT.test(lower)) continue;
+    parts[current !== "asked" && CHECK_NEEDED.test(lower) ? "rest" : current].push(line.text);
   }
   return {
     asked: parts.asked.join("\n"),
     rest: parts.rest.join("\n"),
+    employer: parts.employer.join("\n"),
     unrelated: parts.unrelated.join("\n"),
   };
+}
+
+const isSoftSkill = oneOf(softSkills);
+const isHiringWord = oneOf(hiringWords);
+const isDutyInHiring = oneOf(["Recruitment", "Recruiting", "Interviewing"]);
+const isNeverAskedFor = oneOf(neverAskedFor);
+const isRegisteredTitle = oneOf(registeredTitles);
+const isFieldOfStudy = oneOf(fieldsOfStudy);
+
+const PEOPLE_JOB = /\b(?:HR|human resources|recruit\w{0,6}|talent|resourc\w{1,4}|people (?:partner|team|operations|manager|advis[eo]r))\b/i;
+
+// "our recruitment process", "we are recruiting": the vacancy itself, not the work.
+const HIRING_TALK =
+  /\b(?:(?:recruitment|recruiting|hiring|interview|application|selection|talent acquisition) (?:process(?:es)?|teams?|agency|agencies|business|consultanc(?:y|ies)|consultants?|specialists?|partners?|support|privacy|policy|journey|event|days?)|(?:is|are|we're|currently|now|actively) (?:currently |actively |now )?recruiting)\b/gi;
+
+// "You may use AI tools for your application": advice on applying, not a requirement.
+const ON_APPLYING = /\b(?:your application|their application|application form|applicants may)\b/i;
+
+// "Excel in this role", "Go above and beyond": an ordinary word that a sentence starts with.
+const WORD_AT_START =
+  /\b(?:Excel (?=in |at |as )|Go (?=to |above |the |beyond |further |home )|React (?=to |quickly )|Word (?=of )|Outreach (?=to )|Square (?=feet|foot|met)|[Pp]icking (?=the |a |up )|[Ss]orting (?=out ))/g;
+
+// "on a rota basis", "a 7-day roster": the hours, not the planning of them.
+const WORKING_HOURS = /\b(?:on an? (?:[\w-]{1,15} ){0,2}(?:rota|roster)|(?:rota'?d?|rostered|rota-based) (?:basis|shifts?|weekends?)|(?:day|week) (?:rota|roster))\b/gi;
+
+// Text with the phrases taken out that would be misread as requirements.
+function withoutTalk(text: string, isPeopleJob: boolean): string {
+  return tidyText(
+    (isPeopleJob ? text : text.replace(HIRING_TALK, ";"))
+      .replace(WORD_AT_START, "; ")
+      .replace(WORKING_HOURS, ";")
+      .replace(/[^.!?;\n]+/g, (sentence) => (ON_APPLYING.test(sentence) ? "" : sentence))
+      .replace(/\bA Level(?= \d)/g, "a level")
+      .replace(/\bable to drive(?=[.;,]?(?:\n|$))/gi, "driving licence")
+      .replace(/\bEnglish(?:,| and| &|\/) ?Math(?:s|ematics)?\b/gi, "Maths")
+      .replace(/\bB\.S\.? ?(?=\d{3,5}\b)/g, "BS ")
+      .replace(/\bBS (?=(?:EN|ISO)\b)/g, ""),
+  );
+}
+
+const DEGREE_NEARBY = /\b(?:degree|graduate|diploma|qualifi\w{1,8}|b\.?sc|b\.?a|m\.?sc|a[- ]levels?|gcses?|stud(?:y|ied|ying))\b/i;
+
+function lineAround(text: string, offset: number): string {
+  const end = text.indexOf("\n", offset);
+  return text.slice(text.lastIndexOf("\n", offset - 1) + 1, end < 0 ? text.length : end).slice(0, 2_000);
+}
+
+// Whether an unknown name reads as a tool or a qualification: "QuickSight", or an acronym that is
+// a list item of its own. "(MARS)", "the ICB" and "#MoreThanACareer" are something else.
+function standsAlone(text: string, term: CandidateTerm): boolean {
+  const before = text.slice(Math.max(0, term.offset - 24), term.offset);
+  if (before.endsWith("#")) return false;
+  if (/[a-z][A-Z]/.test(term.label)) return true;
+  const after = text.slice(term.offset + term.label.length, term.offset + term.label.length + 8);
+  const starts = /(?:^|[\n,;:/]|\b(?:and|or|using|including|(?:knowledge|experience|use) (?:of|in|with))) ?$/i.test(before);
+  return starts && /^ ?(?:$|[\n,;./)]|(?:and|or)\b)/i.test(after);
+}
+
+// "You will work with the Community Nursing and Marketing teams" asks for neither.
+function isOnlyATeam(text: string, label: string): boolean {
+  const parts = text.split(label).slice(1);
+  return parts.length > 0 && parts.every((after) => /^ (?:teams|departments|colleagues)\b/i.test(after));
 }
 
 function specificity(term: CandidateTerm): number {
@@ -322,11 +407,17 @@ function specificity(term: CandidateTerm): number {
 }
 
 // Terms from the asked text rank above terms from the rest, then by how specific they are.
-// The employer's name and the job named in the title are not requirements. Unrelated text is read
-// only when the posting would otherwise ask for nothing.
+// The employer's name and job titles are not requirements. What the employer says of itself is read
+// only when little else is found, and the unrelated text only when nothing is.
 function requirementTerms(sections: Sections, title: string | null, employer: string | null): string[] {
   const terms = termsAskedIn(sections.asked, sections.rest, title, employer);
-  return terms.length > 0 ? terms : termsAskedIn("", sections.unrelated, title, employer);
+  if (terms.length === 0) return termsAskedIn("", `${sections.employer}\n${sections.unrelated}`, title, employer);
+  const hard = terms.filter((term) => !isSoftSkill(term));
+  if (hard.length >= FEW_TERMS) return terms;
+  const more = termsAskedIn("", sections.employer, title, employer).filter(
+    (term) => term.includes(" ") && !isSoftSkill(term) && matchTerms([term], terms.join("; ")).length === 0,
+  );
+  return withoutRepeats([...hard, ...more.slice(0, FEW_TERMS - hard.length), ...terms.filter(isSoftSkill)]);
 }
 
 function termsAskedIn(
@@ -335,30 +426,52 @@ function termsAskedIn(
   title: string | null,
   employer: string | null,
 ): string[] {
-  const askedText = tidyText(asked);
-  const candidates = candidateTerms(`${askedText}\n\n${tidyText(rest)}`, "posting").filter(
-    // A job in lower case is a colleague: "you will work with a designer".
-    (term) => term.category !== "organisation" && !(term.category === "title" && /^\p{Ll}/u.test(term.label)),
-  );
-  const labels = candidates.map((term) => term.label);
-  const inTitle = new Set(matchTerms(labels, title ?? ""));
-  const inEmployer = new Set(matchTerms(labels, employer ?? ""));
-  const isAsked = (term: CandidateTerm): boolean => term.offset < askedText.length;
+  const isPeopleJob = PEOPLE_JOB.test(title ?? "");
+  const askedText = withoutTalk(asked, isPeopleJob);
+  const text = `${askedText}\n\n${withoutTalk(rest, isPeopleJob)}`;
+  const isAsked = (term: CandidateTerm): boolean => askedText === "" || term.offset < askedText.length;
+  const canBeAsked = (term: CandidateTerm): boolean => {
+    const { label, category } = term;
+    if (isNeverAskedFor(label) || isOnlyATeam(text, label)) return false;
+    if (isHiringWord(label) && !isPeopleJob) return isAsked(term) && isDutyInHiring(label);
+    if (isSoftSkill(label) || category === "language") return isAsked(term);
+    if (category === "organisation") return false;
+    // Other titles are colleagues, or another name for this job.
+    if (category === "title") return isAsked(term) && isRegisteredTitle(label);
+    if (category === "name") return isAsked(term) && standsAlone(text, term);
+    if (category === "certificate") return inWordLists(label) || !/^(?:Registered|Accredited|Work|Birth) /i.test(label);
+    // "Finance" and "Marketing" are departments unless a degree is asked for.
+    if (isFieldOfStudy(label) && !label.includes(" ")) return DEGREE_NEARBY.test(lineAround(text, term.offset));
+    return true;
+  };
+  const candidates = candidateTerms(text, "posting").filter(canBeAsked);
+  const inEmployer = new Set(matchTerms(candidates.map((term) => term.label), employer ?? ""));
+  const isEnough = candidates.filter((term) => isAsked(term) && !isSoftSkill(term.label)).length >= ENOUGH_TERMS;
   // Outside the requirements, one lower-case word is usually just a word:
   // "we are recruiting" does not ask for recruiting.
   const isJustAWord = (term: CandidateTerm): boolean =>
-    askedText !== "" && !isAsked(term) && !term.label.includes(" ") && !/^\p{Lu}/u.test(term.label);
-  return candidates
-    .filter((term) => !inEmployer.has(term.label) && !(term.category === "title" && inTitle.has(term.label)))
-    .filter((term) => !isJustAWord(term))
-    .map((term) => ({
-      label: term.label,
-      offset: term.offset,
-      rank: specificity(term) + (isAsked(term) ? 10 : 0),
-    }))
-    .sort((a, b) => b.rank - a.rank || a.offset - b.offset)
-    .slice(0, MAX_TERMS)
-    .map((term) => term.label);
+    !isAsked(term) && !term.label.includes(" ") && (isEnough || !/^\p{Lu}/u.test(term.label));
+  const labels = withoutRepeats(
+    candidates
+      .filter((term) => !inEmployer.has(term.label) && !isJustAWord(term))
+      .map((term) => ({
+        label: term.label,
+        offset: term.offset,
+        rank: specificity(term) + (isAsked(term) ? 10 : 0),
+      }))
+      .sort((a, b) => b.rank - a.rank || a.offset - b.offset)
+      .map((term) => term.label),
+  );
+  const soft = labels.filter(isSoftSkill).slice(0, MAX_SOFT_SKILLS);
+  // A licence or a registration counts wherever it is written.
+  const always = new Set(
+    candidates.filter((term) => isAsked(term) || term.category === "certificate").map((term) => term.label),
+  );
+  const hard = labels.filter((label, index) => !isSoftSkill(label) && (always.has(label) || index < FILL_UP_TO));
+  // When a list is too long, the named tools stay: "Xero" says more than "financial planning".
+  const namedFirst = new Set([...hard.filter((label) => /^\p{Lu}\S*$/u.test(label)), ...hard]);
+  const kept = new Set([...namedFirst].slice(0, MAX_TERMS - soft.length));
+  return [...hard.filter((label) => kept.has(label)), ...soft];
 }
 
 function fromJsonLd(html: string, url: string | null): ParsedPosting | null {
@@ -400,6 +513,13 @@ const POSTED_BY = /^(?:(?:Posted|Today|Yesterday|\d{1,2})\b.{0,30} )?by (\p{Lu}.
 // "What you'll do at Acme:", "Life at Acme"
 const HEADING_WITH_EMPLOYER =
   /^(?:life|careers|jobs|your role|what you['\u2019]ll (?:do|be doing)) at (\p{Lu}[^:?]{1,40}?):?$/iu;
+
+// "<title>Job Application for Analyst at Acme</title>"
+const PAGE_TITLE = /<title\b[^>]{0,200}>([^<]{1,300})/i;
+const PAGE_TITLE_EMPLOYER = /\bat (\p{Lu}[^|\u2013\u2014]{1,60}?)(?: [-|\u2013\u2014] .{0,100})?$/u;
+
+// "As a Senior Analyst at Acme, you will ..."
+const ROLE_AT_EMPLOYER = /\bAs an? [\p{L} ,/&-]{3,60} at (\p{Lu}[\p{L}\p{N}&' -]{1,40}), you/u;
 
 const NOT_A_TITLE =
   /^(?:(?:full )?job (?:advert|ad|description|posting|details|summary)|vacancy(?: details)?|careers?|jobs?|menu|search|sign in|log in|session expired|(?:back|skip) to .*|apply.*|cookies.*|about .*)$/i;
@@ -471,7 +591,9 @@ function headOf(lines: readonly PostingLine[], firstHeading: string | null): {
     employer ??= placed[2] ?? null;
   }
   for (const line of employer === null ? lines : []) {
-    const named = POSTED_BY.exec(line.text) ?? (line.heading ? HEADING_WITH_EMPLOYER.exec(line.text) : null);
+    const named =
+      POSTED_BY.exec(line.text) ??
+      (line.heading ? HEADING_WITH_EMPLOYER.exec(line.text) : ROLE_AT_EMPLOYER.exec(line.text.slice(0, 300)));
     if (named === null) continue;
     employer = named[1] ?? null;
     break;
@@ -487,8 +609,12 @@ function fromLines(
   lines: readonly PostingLine[],
   firstHeading: string | null,
   source: PostingSource,
+  html = "",
 ): ParsedPosting {
-  const { title, employer, start } = headOf(lines, firstHeading);
+  const head = headOf(lines, firstHeading);
+  const { title, start } = head;
+  const pageTitle = tidyLine(PAGE_TITLE.exec(html)?.[1] ?? "", 300);
+  const employer = head.employer ?? PAGE_TITLE_EMPLOYER.exec(pageTitle)?.[1] ?? null;
   const sections = splitByHeading(lines.slice(start));
   return { title, employer, terms: requirementTerms(sections, title, employer), source };
 }
@@ -508,7 +634,7 @@ export function parsePosting(input: {
   const markdown = (input.markdown ?? "").slice(0, MAX_TEXT_LENGTH);
   const topHeading = /^[ \t]{0,3}#[ \t]{1,5}(\S.{0,200})$/m.exec(markdown)?.[1] ?? null;
   const lines = markdown.trim() === "" ? plainLines(plainText(html)) : markdownLines(tidyText(markdown));
-  const byRule = fromLines(lines, topHeading, "markdown");
+  const byRule = fromLines(lines, topHeading, "markdown", html);
   if (structured === null) return byRule;
   return {
     ...byRule,

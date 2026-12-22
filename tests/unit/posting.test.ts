@@ -379,6 +379,113 @@ test("parsePastedPosting finds the title in a whole copied page", () => {
   assert.deepEqual(posting.terms, ["Menu planning"]);
 });
 
+function termsAsked(...lines: string[]): string[] {
+  return parsePastedPosting(lines.join("\n")).terms;
+}
+
+test("words about filling the vacancy are not terms, unless the job is in recruitment", () => {
+  const lines = [
+    "Requirements:",
+    "- Stock control and cash handling",
+    "- We are recruiting now, and our recruitment process has two interviews",
+    "- Our Talent Acquisition team is committed to diversity and inclusion",
+    "- You may use AI tools to write your application",
+  ];
+  assert.deepEqual(termsAsked("Shop Manager", ...lines), ["Stock control", "cash handling"]);
+  const recruiter = termsAsked("Recruitment Consultant", "Requirements:", "- Talent acquisition and headhunting");
+  assert.deepEqual(recruiter, ["Talent acquisition", "headhunting"]);
+});
+
+test("other people's titles and teams are not terms, but a registration is", () => {
+  const terms = termsAsked(
+    "Ward Clerk",
+    "Requirements:",
+    "- Work with Site Managers, Nurses and the Headteacher",
+    "- Help the Community Nursing teams",
+    "- Diary management",
+  );
+  assert.deepEqual(terms, ["Diary management"]);
+  assert.deepEqual(termsAsked("Ward Lead", "Requirements:", "- RN with triage experience"), ["triage", "RN"]);
+});
+
+test("an unknown acronym counts only as a list item of its own", () => {
+  const terms = termsAsked(
+    "Analyst",
+    "Requirements:",
+    "- Xero, QXTR and SQL",
+    "- Leaving under the Friendly Exit Scheme (FEXS)",
+    "- Reports to the ZBCD each month across EMEA",
+    "- #LoveYourWork with PlanGrid at NatWest or the NHS",
+  );
+  assert.deepEqual(terms, ["Xero", "QXTR", "SQL", "PlanGrid"]);
+});
+
+test("soft skills come last, two at most, and near repeats are dropped", () => {
+  const terms = termsAsked(
+    "Marketing Assistant",
+    "Requirements:",
+    "- Communication, teamwork, punctuality and attention to detail",
+    "- Good communication skills",
+    "- Digital marketing and email marketing with the Marketing department",
+  );
+  assert.deepEqual(terms, ["Digital marketing", "email marketing", "Communication", "teamwork"]);
+});
+
+test("ordinary words at the start of a sentence are not tools", () => {
+  const terms = termsAsked(
+    "Clerk",
+    "Requirements:",
+    "- Excel in a busy office",
+    "- Go above and beyond for visitors",
+    "- Picking the right words",
+    "- Outlook and typing",
+    "- GCSE English and Maths",
+  );
+  assert.deepEqual(terms, ["Outlook", "typing", "GCSE"]);
+});
+
+test("working hours are not rota planning", () => {
+  assert.deepEqual(termsAsked("Porter", "Requirements:", "- Shifts on a rota basis", "- Manual handling"), ["Manual handling"]);
+  assert.deepEqual(termsAsked("Bar Manager", "Requirements:", "- Writing staff rotas"), ["staff rotas"]);
+});
+
+test("a wiring standard is not a science degree", () => {
+  const terms = termsAsked("Electrician", "Requirements:", "- B.S. 7671 and BS EN ISO 9606", "- Must be able to drive");
+  assert.deepEqual([...terms].sort(), ["BS 7671", "ISO 9606", "driving licence"]);
+});
+
+test("what the employer says of itself is read only when little else is found", () => {
+  const employer = ["About Tidewell", "Tidewell is known for charity fundraising and Python."];
+  const short = termsAsked("Fundraiser", "Your role:", "Resilience is a must.", ...employer);
+  assert.deepEqual(short, ["charity fundraising", "Resilience"]);
+  const long = termsAsked("Clerk", "Your role:", "Typing, filing, data entry, scanning and photocopying.", ...employer);
+  assert.ok(!long.includes("charity fundraising"), long.join(" | "));
+});
+
+test("a check paid for by the employer is still needed", () => {
+  const terms = termsAsked("Carer", "Requirements:", "- Personal care", "Benefits", "- We pay for your DBS check and dental care");
+  assert.deepEqual(terms, ["Personal care", "DBS check"]);
+});
+
+test("headings that end in dots or start with an emoji still open a section", () => {
+  const terms = termsAsked(
+    "Designer",
+    "We\u2019d love to hear from you if you know\u2026",
+    "- Prototyping",
+    "\ud83c\udf81 What\u2019s in it for you",
+    "- Mental health days",
+  );
+  assert.deepEqual(terms, ["Prototyping"]);
+});
+
+test("the employer comes from the page title or the opening sentence", () => {
+  const body = "<h1>Data Engineer</h1><h2>Requirements</h2><ul><li>Kafka</li></ul>";
+  const titled = parsePosting({ html: `<title>Job Application for Data Engineer at Corvane</title>${body}` });
+  assert.equal(titled.employer, "Corvane");
+  const sentence = parsePastedPosting("Data Engineer\nAs a Data Engineer at Corvane Labs, you will look after Kafka.");
+  assert.equal(sentence.employer, "Corvane Labs");
+});
+
 test("a fact line does not hide the text after it, and benefits are read when nothing else is there", () => {
   const facts = parsePastedPosting("Cashier\nSalary: 24,000\nLocation: Leeds\nCash handling on a busy till.");
   assert.deepEqual(facts.terms, ["Cash handling"]);
