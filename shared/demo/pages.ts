@@ -126,11 +126,6 @@ export const demoPages: DemoPage[] = [
         }
       },
       {
-        "label": "Epic",
-        "kind": "decoy",
-        "asked": true
-      },
-      {
         "label": "SystmOne",
         "kind": "decoy",
         "asked": true
@@ -141,12 +136,17 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
-        "label": "NEWS2",
+        "label": "Radiographer",
         "kind": "decoy",
-        "asked": true
+        "asked": false
       },
       {
-        "label": "RSCN",
+        "label": "Falls prevention",
+        "kind": "decoy",
+        "asked": false
+      },
+      {
+        "label": "Cedar Hollow Clinic",
         "kind": "decoy",
         "asked": false
       },
@@ -352,7 +352,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           5,
           6,
-          9
+          8
         ]
       },
       {
@@ -382,7 +382,7 @@ export const demoPages: DemoPage[] = [
           0,
           6,
           4,
-          7
+          10
         ]
       },
       {
@@ -400,7 +400,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "74501a2fd7e9f237"
+    "fingerprint": "9d2eaa5726c5b86d"
   },
   {
     "slug": "demo-2",
@@ -518,7 +518,7 @@ export const demoPages: DemoPage[] = [
         }
       },
       {
-        "label": "Spring Boot",
+        "label": "RabbitMQ",
         "kind": "decoy",
         "asked": true
       },
@@ -538,9 +538,9 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
-        "label": "RabbitMQ",
+        "label": "Software Architect",
         "kind": "decoy",
-        "asked": true
+        "asked": false
       },
       {
         "label": "reconciliation",
@@ -701,7 +701,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           4,
           5,
-          11
+          7
         ]
       },
       {
@@ -728,7 +728,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           0,
           3,
-          7
+          11
         ]
       },
       {
@@ -786,7 +786,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "3f8d902547cc1ab9"
+    "fingerprint": "24612135818ce6f9"
   },
   {
     "slug": "demo-3",
@@ -906,27 +906,27 @@ export const demoPages: DemoPage[] = [
         }
       },
       {
-        "label": "WSET Level 2",
-        "kind": "decoy",
-        "asked": true
-      },
-      {
         "label": "OpenTable",
         "kind": "decoy",
         "asked": true
       },
       {
-        "label": "HACCP",
+        "label": "WSET Level 2",
         "kind": "decoy",
         "asked": true
       },
       {
-        "label": "Cloudbeds",
+        "label": "Westerleigh Community School",
         "kind": "decoy",
         "asked": false
       },
       {
-        "label": "Resy",
+        "label": "wine knowledge",
+        "kind": "decoy",
+        "asked": false
+      },
+      {
+        "label": "Barista",
         "kind": "decoy",
         "asked": false
       },
@@ -1088,7 +1088,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           5,
           3,
-          7
+          8
         ]
       },
       {
@@ -1115,7 +1115,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           2,
           4,
-          9
+          10
         ]
       },
       {
@@ -1129,7 +1129,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           5,
           3,
-          8
+          7
         ]
       },
       {
@@ -1155,7 +1155,7 @@ export const demoPages: DemoPage[] = [
         "roleChoice": 2,
         "tapped": [
           6,
-          7
+          8
         ]
       },
       {
@@ -1174,6 +1174,6 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "cd04ae1b81aac0f8"
+    "fingerprint": "d41eac2cc1a74d2e"
   }
 ];

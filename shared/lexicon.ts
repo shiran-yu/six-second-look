@@ -1472,11 +1472,90 @@ export const hiringWords: readonly string[] = [
 export const vagueSkills: readonly string[] = [
   "Accounting", "Administration", "APIs", "Assembly", "Auditing", "B2B", "B2C", "Cleaning", "Cooking",
   "Correspondence", "CRM", "Customer Care", "Customer Support", "Dashboards", "Databases", "Decorating", "Editing",
+  "English",
   "Filing", "Finance", "Fintech", "FMCG", "Governance", "Hospitality", "Human Resources", "Information Technology",
   "Invoicing", "KPIs", "Law", "Layout", "Logistics", "Marketing", "Networking", "Newsletters", "Night Shifts",
   "Nursing", "Packing", "Painting", "Picking", "Pricing", "Purchasing", "Renewals", "Rendering", "Reporting", "ROI",
   "Rotas", "SaaS", "Scanning", "Scheduling", "Screening", "Social Media", "Sorting", "Sourcing", "Spreadsheets",
   "Typing", "UI", "UX",
+];
+
+// Skills that come with the job. A page that leaves one out still suggests it, so none is a fair decoy.
+export const impliedSkills: readonly string[] = [
+  "Health and Safety", "Risk Assessment", "Manual Handling", "Moving and Handling", "Quality Assurance",
+  "Quality Control", "Quality Checks", "Quality Monitoring", "Process Improvement", "Continuous Improvement",
+  "Cost Control", "Risk Management", "Regulatory Compliance", "Report Writing", "Record Keeping", "Confidentiality",
+  "Data Protection", "Customer Satisfaction", "Customer Experience", "Customer Enquiries", "Customer Queries",
+  "Customer Complaints", "Complaint Handling", "Complaint Resolution", "Query Resolution", "Commercial Awareness",
+  "Digital Literacy", "Troubleshooting", "Fault Finding",
+  "Patient Care", "Safeguarding", "Infection Control", "Medical Terminology", "Clinical Documentation",
+  "Multidisciplinary Team", "Evidence-Based Practice", "Health Promotion", "Health Education", "Patient Education",
+  "Clinical Advice", "Clinical Governance", "Information Governance", "Health Checks", "Vital Signs",
+  "Case Management", "Caseload Management", "Treatment Plans", "Long-Term Conditions",
+  "Long-Term Condition Management", "Quality Improvement", "Acute Care", "Rehabilitation", "Mental Health",
+  "Pain Management", "Blood Pressure Monitoring", "Blood Pressure Checks", "Medication Reviews",
+  "Personal Care", "Person-Centred Care", "Personalised Care", "Daily Living", "Daily Living Support",
+  "Companionship", "Care Planning", "Support Plans", "Meal Preparation", "Mobility Assistance", "Key Working",
+  "Product Knowledge", "Upselling", "Cash Handling", "POS Systems", "Point of Sale", "Stock Control",
+  "Stock Management", "Stock Rotation", "Stock Replenishment", "Stock Checks", "Stock Records", "Stock Planning",
+  "Stocktaking", "Replenishment", "Shelf Stocking", "Inventory Management", "Inventory Control", "Returns Processing",
+  "Refunds and Exchanges", "Retail Operations", "Retail Management", "Store Operations", "Store Standards",
+  "Shift Management",
+  "Lesson Planning", "Lesson Delivery", "Classroom Management", "Behaviour Management", "Curriculum Development",
+  "Curriculum Planning", "National Curriculum", "Schemes of Work", "Differentiation", "Differentiated Instruction",
+  "Marking", "Grading", "Student Assessment", "Pupil Assessment", "Pupil Progress", "Pupil Wellbeing",
+  "Formative Assessment", "Assessment for Learning", "Student Engagement", "Parent Communication",
+  "Parents' Evenings", "Pastoral Care", "Literacy", "Numeracy", "Small Group Work", "Small Group Support",
+  "Inclusive Practice", "Learning Resources", "Extracurricular Activities", "Practical Demonstrations",
+  "Power Tools", "Hand Tools", "Site Safety", "Snagging", "General Construction", "Working at Height",
+  "Technical Drawings", "Blueprint Reading", "Method Statements", "Planned Maintenance", "Preventive Maintenance",
+  "Reactive Maintenance", "Property Maintenance", "Toolbox Talks",
+  "Financial Analysis", "Reconciliations", "Financial Reconciliation", "Internal Controls", "Cash Flow",
+  "Financial Statements", "Accounting Software", "Cost Analysis", "Month-End", "Journals", "Journal Entries",
+  "Accruals", "Prepayments", "Balance Sheet", "Profit and Loss", "General Ledger", "Nominal Ledger", "Trial Balance",
+  "Cash Book", "Supplier Payments",
+  "Concept Development", "Visual Concepts", "Visual Hierarchy", "Colour Theory", "Colour Matching", "Typography",
+  "Mood Boards", "Design Thinking", "Design Critique",
+  "Agile", "Code Review", "Version Control", "System Design", "System Architecture", "Software Architecture",
+  "Backend Architecture", "Performance Tuning", "Performance Optimisation", "Algorithms", "Data Structures",
+  "Object-Oriented Programming", "Technical Support", "IT Support", "Ticketing Systems", "Integration Testing",
+  "Manual Testing", "Information Security", "Cybersecurity", "Relational Databases", "Database Design",
+  "Database Schema", "Cloud Computing", "Cloud Infrastructure", "Computer Networks", "Design Reviews",
+  "API Integration", "TCP/IP",
+  "Data Quality", "Data Analysis", "Data Management", "Data Analytics", "Data Integrity", "Data Validation",
+  "Data Extraction", "Management Information", "Requirements Gathering",
+  "Safety Requirements", "Safety Procedures", "Transport Safety", "Supply Chain Experience",
+  "Supply Chain Operations", "Supply Chain Management", "Logistics Planning", "Haulage", "Road Haulage",
+  "Road Transport", "Road Freight", "Delivery Schedules", "Transport Compliance", "Order Processing",
+  "Order Fulfilment", "Dispatch", "Defect Reporting", "Vehicle Inspections", "Vehicle Checks",
+  "Working Time Directive", "Hours of Service", "Retail Distribution", "Product Availability", "Cost Savings",
+  "Cost Reduction",
+  "Knife Skills", "Plating", "Fresh Produce", "Food Quality", "Food Storage", "Food Preparation",
+  "Food Safety Standards", "Dietary Requirements", "Allergen Awareness", "Kitchen Operations", "Kitchen Safety",
+  "Kitchen Cleanliness", "Kitchen Equipment", "Temperature Checks", "Mise en Place", "Guest Relations",
+  "Guest Services", "Guest Experience", "Guest Satisfaction", "Restaurant Operations", "Back of House",
+  "Deep Cleaning",
+  "Telephone Manner", "Telephone Enquiries", "Email Enquiries", "Email Management", "Inbox Management", "IT Systems",
+  "Photocopying", "Document Preparation", "Appointment Scheduling", "Booking Appointments",
+  "Brand Awareness", "Content Strategy", "Storytelling", "Campaign Management", "Campaign Planning",
+  "Campaign Strategy", "Customer Insight", "Tone of Voice", "Budget Management", "Budget Planning",
+  "Brand Management", "Digital Marketing",
+  "Relationship Building", "New Business", "Customer Retention", "Revenue Growth", "Objection Handling",
+  "Sales Targets",
+  "HR Policies", "Policy Development", "Employee Records", "Personnel Files", "Staff Files", "Staff Development",
+  "Talent Development", "Job Descriptions", "Person Specifications", "Wellbeing", "Staff Welfare", "Onboarding",
+  "Employee Relations", "Candidate Experience",
+  "Technical Reports", "Technical Specifications", "Engineering Drawings", "Design Calculations", "Detailed Design",
+  "Site Inspections", "Site Visits", "Site Supervision", "Quality Inspection", "Quality Inspections",
+  "Product Development", "Infrastructure Projects", "Environmental Compliance", "Research and Development",
+  "Design Development", "Construction Methods",
+  "Client Care", "Legal Research", "Legal Advice", "Document Review", "Time Recording", "Case Preparation",
+  "Property Administration", "Property Marketing", "Contractor Management", "Laboratory Skills",
+  "Laboratory Techniques", "Laboratory Safety", "Sample Preparation", "Research Skills", "House Style",
+  "Editorial Standards", "Proofreading", "Fact-Checking",
+  "Client Consultations", "Member Engagement", "Member Experience", "Security Procedures", "Security Checks",
+  "Security Records", "Incident Reporting", "Emergency Procedures", "Crime Prevention", "Cleaning Equipment",
+  "Cleaning Products", "Cleaning Standards", "Farm Work", "Accuracy Checking", "Clinical Checks",
 ];
 
 // Certificates and licences in plain words: a page can say these in other words.
@@ -1517,6 +1596,12 @@ export const degrees: readonly string[] = [
   "SVQ", "Foundation Degree", "BSN", "MSN", "MPhil", "LLB", "LLM", "Juris Doctor", "Doctor of Medicine",
   "Postgraduate Diploma", "Postgraduate Certificate", "First Class Honours", "Summa Cum Laude",
   "Magna Cum Laude",
+];
+
+// Degrees as a resume writes them, for a test that needs one the page does not name.
+export const shownDegrees: readonly string[] = [
+  "BSc", "BA", "MSc", "MA", "MBA", "PhD", "HND", "HNC", "BTEC", "GED", "Foundation Degree", "Associate Degree",
+  "Master's Degree", "Postgraduate Diploma", "Postgraduate Certificate",
 ];
 
 export const fieldsOfStudy: readonly string[] = [
@@ -1900,6 +1985,13 @@ export const britishNames: readonly string[] = [
   "ARLA Propertymark", "MRICS", "AssocRICS", "RIBA Plan of Work", "RIBA Part 1", "RIBA Part 2", "RIBA Part 3",
   "ARB Registration", "HTM 01-05", "GOC Registration", "NEBDN", "Dentally", "Software of Excellence", "Natasha's Law",
   "Red Tractor", "PA1", "PA2", "PA6", "NPTC", "Lantra", "BICSc", "NCTJ", "NCTJ Diploma", "NPLQ", "CIMSPA Membership",
+  "HND", "HNC", "BTEC", "Foundation Degree", "VAT", "VAT Returns", "CIS Returns", "MOT Testing", "EICR",
+  "CDM Regulations", "Care Act", "Care Act Assessments", "Children Act", "Mental Capacity Act", "EHCPs", "SEMH",
+  "Key Stage 1", "Key Stage 2", "Key Stage 3", "Key Stage 4", "Key Stage 5", "Radiographer", "Ward Sister",
+  "Healthcare Assistant", "Supply Teacher", "Pharmacy First", "Social Prescribing", "Accident and Emergency",
+  "Corporation Tax", "Making Tax Digital", "Self-Assessment Tax Returns", "Construction Industry Scheme",
+  "Domestic Reverse Charge", "Statutory Accounts", "Auto-Enrolment", "Unvented Hot Water", "Unvented Cylinders",
+  "Section 20 Consultations", "Section 38", "Section 104", "Section 278", "Tachograph",
 ];
 export const americanNames: readonly string[] = [
   "HIPAA", "NCLEX", "CCRN", "TNCC", "Pediatric Advanced Life Support", "PointClickCare", "Common Core", "NGSS",
@@ -1907,7 +1999,10 @@ export const americanNames: readonly string[] = [
   "Journeyman Licence", "Sarbanes-Oxley", "GAAP", "Certified Public Accountant", "Series 7", "Series 63",
   "Enrolled Agent", "CDL Class A", "Commercial Driver's License", "Hazmat Endorsement", "TWIC Card", "ServSafe",
   "Food Handler Card", "TIPS Certification", "FMLA", "SHRM-CP", "SHRM-SCP", "PHR", "SPHR", "Paycom", "PACER",
-  "Professional Engineer", "FE Exam", "NCIDQ", "Real Estate Licence",
+  "Professional Engineer", "FE Exam", "NCIDQ", "Real Estate Licence", "GED", "Associate Degree",
+  "DOT Regulations", "Individualized Education Programs", "Radiologic Technologist", "Patient Care Technician",
+  "Licensed Practical Nurse", "Licensed Vocational Nurse", "Speech-Language Pathologist", "Paraprofessional",
+  "Elementary Teacher", "Elementary School Teacher", "Guidance Counselor", "School Counselor",
 ];
 
 export const compoundWords: readonly (readonly [string, string])[] = [
@@ -2004,6 +2099,48 @@ export const notOrganisations: ReadonlySet<string> = new Set([
   "usa", "united", "kingdom", "state", "england", "scotland", "wale", "ireland", "senior", "junior", "lead",
   "principal", "intern", "trainee", "apprentice", "graduate",
 ]);
+
+// Invented employers and schools, for a test that needs one the page does not name: a first part and
+// an ending of the same kind as the real one, such as "Larkspur Infirmary". No real one is meant.
+export const inventedPlaces: readonly string[] = [
+  "Larkspur", "Ridgemont", "Fernhollow", "Stonebeck", "Cedar Hollow", "Thornbury Lane", "Ashcombe", "Millbrace",
+  "Juniper Row", "Westerleigh", "Alderwick", "Pinecrest", "Silverdale", "Orchard Hill", "Quarry Bank", "Elmstead",
+  "Kingsmere", "Brackenridge", "Foxglove", "Hartwell", "Redwood Park", "Saltmarsh", "Whitcombe", "Beacon Rise",
+];
+export const inventedBrands: readonly string[] = [
+  "Quillstone", "Northlight", "Fennimore", "Vantora", "Bluecrest", "Tallowby", "Corvane", "Merrivale", "Zephyrel",
+  "Harlow & Finch", "Copper Thistle", "Alder & Quince", "Juniper Row", "Silver Thicket", "Moss & Ember",
+  "Paper Heron", "Wilder Oak", "The Brass Otter", "Salt & Saffron", "The Quiet Fig",
+];
+// Each list holds endings of one kind. British and American spelling agree on all of them.
+export const employerEndings: readonly (readonly string[])[] = [
+  ["Infirmary", "General Hospital", "Clinic", "Medical Practice", "Hospice", "Acute Unit"],
+  ["Primary School", "High School", "Academy", "Infants", "Community School", "Grammar School"],
+  ["University", "College", "Institute", "Polytechnic", "Technical College", "College of Science", "Trades College"],
+  ["Nursery", "Preschool", "Early Learning", "Playcentre", "Kindergarten", "Childcare"],
+  ["Care Home", "Nursing Home", "Residential Home", "Home Care", "Supported Living"],
+  ["Pharmacy", "Chemist", "Opticians", "Dental Practice", "Dental Care"],
+  ["Salon", "Spa", "Barbers", "Hairdressing", "Beauty Rooms"],
+  ["Garage", "Motors", "Autos", "Vehicle Repairs"],
+  ["Library", "Museum", "Gallery", "Archive"],
+  ["Gym", "Fitness", "Leisure Club", "Sports Club"],
+  ["Security", "Guarding", "Cleaning Services", "Facilities"],
+  ["Hotel", "Lodge", "Guesthouse", "Inn", "Resort"],
+  ["Restaurant", "Bistro", "Kitchen", "Brasserie", "Tavern", "Cafe", "Coffee", "Tea Rooms", "Bakery", "Catering"],
+  ["Foods", "Dairies", "Produce", "Provisions", "Farms"],
+  ["Stores", "Homewares", "Sports", "Garden Supplies", "Outfitters", "Supermarket", "Furnishings"],
+  ["Logistics", "Haulage", "Freight", "Distribution", "Transport", "Couriers"],
+  ["Electrical", "Heating", "Plumbing", "Joinery", "Construction", "Building Services", "Fabrication", "Engineering"],
+  ["Homes", "Housing", "Lettings", "Properties", "Estates"],
+  ["Labs", "Tech", "Software", "Systems", "Digital", "Data"],
+  ["Studio", "Agency", "Media", "Print", "Creative", "Design"],
+  ["Courier", "Gazette", "Herald", "Chronicle", "Echo"],
+  ["Credit Union", "Bank", "Insurance", "Mutual", "Finance"],
+  ["Consulting", "Partners", "Associates", "Advisory", "Solicitors", "Recruitment"],
+  ["Council", "Trust", "Foundation", "Association", "Society"],
+];
+// Legal forms, which say nothing about the employer and are kept as they are.
+export const companyForms: readonly string[] = ["Ltd", "Limited", "LLP", "LLC", "Inc", "plc", "Group", "Corp", "Company", "Co"];
 
 // A level word in front of a job title. The other role options copy it.
 export const seniorityWords: readonly string[] = ["senior", "junior", "lead", "principal"];

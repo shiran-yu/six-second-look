@@ -6,7 +6,6 @@ import { demoResumes } from "../../scripts/demo/resumes.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 import type { DemoPage } from "../../shared/demo/types.ts";
 import { recalledTerms } from "../../shared/score.ts";
-import { isName } from "../../shared/terms.ts";
 
 // The thumbnail's bytes depend on the zlib inside Node, and the fingerprint covers them.
 function comparable({ blurDataUrl, fingerprint, ...page }: DemoPage): Omit<DemoPage, "blurDataUrl" | "fingerprint"> {
@@ -39,11 +38,10 @@ test("the page check notices a moved mark, a decoy on the page and a wrong missi
   assert.equal(problemsWith({ ...page, missingTerms: ["vital signs"] }).length, 1);
 });
 
-test("every demo page tests names it lacks and marks its extras", () => {
+test("every demo page has five decoys and marks its extras", () => {
   for (const { slug, terms } of demoPages) {
     const decoys = terms.filter((term) => term.kind === "decoy");
     assert.equal(decoys.length, 5, slug);
-    for (const decoy of decoys) assert.ok(isName(decoy.label), `${slug}: ${decoy.label}`);
     const extras = terms.filter((term) => term.kind === "extra");
     assert.ok(extras.length >= 8, `${slug}: ${extras.length} extras`);
     assert.ok(extras.every((term) => term.box !== undefined), slug);

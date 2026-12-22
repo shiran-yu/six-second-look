@@ -6,11 +6,16 @@ import {
   britishNames,
   certificateLeads,
   certificateWords,
+  companyForms,
   compoundWords,
   degrees,
+  employerEndings,
   fieldsOfStudy,
   generalSkills,
   ignoredAcronyms,
+  impliedSkills,
+  inventedBrands,
+  inventedPlaces,
   languages,
   nameConnectors,
   notOrganisations,
@@ -19,6 +24,7 @@ import {
   plainCertificates,
   sameThing,
   seniorityWords,
+  shownDegrees,
   smallWords,
   spellings,
   standardsBodies,
@@ -64,6 +70,9 @@ export type ExtraTerm = {
   asked: boolean; // the job posting asks for it
 };
 
+// A term on the page that a decoy should look like.
+export type TermToMatch = Pick<CandidateTerm, "label" | "category">;
+
 export type TestPosting = {
   title: string | null;
   terms: readonly string[];
@@ -93,6 +102,7 @@ const MOST_DECOYS = 5;
 const FEWEST_DECOYS = 3;
 export const MOST_EXTRAS = 12;
 const HEADER_LINES = 5; // where a resume gives its contact details
+const LENGTH_CHOICES = 10; // how many fair decoys to choose from when matching a target's length
 const NEARBY_WORDS = 8; // how far apart the words of one idea may stand
 
 // How far the capital-letter rule reaches, by the length of the matched word.
@@ -374,10 +384,12 @@ const nameKeys = new Set([
   ...keySet(languages.filter((language) => language !== "English")),
 ]);
 const languageKeys = keySet(languages);
+const isCompanyForm = oneOf(companyForms);
 const vagueKeys = keySet(vagueSkills);
+const isImplied = oneOf(impliedSkills);
 
 // Whether a term is a name: a product, a standard, a certificate or a language. A page says a
-// name or it does not. An ability can always be told in other words, so it is no fair decoy.
+// name or it does not, while an ability can be told in other words.
 // A name the word lists do not know is told by its capitals: "MarketMan", "OESC".
 export function isName(term: string): boolean {
   const keys = keysOfTerm(term);
@@ -602,7 +614,7 @@ const STUDIED_BEFORE =
 
 // "no downtime using Kubernetes" denies the downtime. "no experience with Kubernetes" is not praise.
 const PRAISE =
-  /\b(?:no|without|zero) (?!(?:\w+ )?(?:experience|knowledge|exposure|background|training)\b)[^\n.;,]{0,40}?\b(?:using|in|with|across|on|for|through|via|by|from)\b/gi;
+  /\b(?:no|without|zero|lack(?:s|ed|ing)?|hardly any|barely any) (?!(?:\w+ )?(?:experience|knowledge|exposure|background|training)\b)[^\n.;,]{0,40}?\b(?:using|in|with|across|on|for|through|via|by|from)\b/gi;
 
 // Which places on a resume claim what they name. "Not done any heat pump work" and "learning
 // English" do not, nor does "github:" or "Montreal QC" among the contact details.
@@ -895,11 +907,11 @@ const PIECE_END =
 
 // "no Excel", "didn't see ACCA", and the six words after it, but not "no-code" or "no 1"
 const DENIAL =
-  /\b(?:no(?!\.? ?\d| (?:more|less) than)|not|never|without|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
+  /\b(?:no(?!\.? ?\d| (?:more|less) than)|not|never|without|lack(?:s|ed|ing)?|hardly any|barely any|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
 
-// "Excel wasn't there", "ACCA was missing", "Forklift: no"
+// "Excel wasn't there", "ACCA not present", "ACCA was missing", "Forklift: no"
 const NAMED_AS_ABSENT =
-  /^(.*?)(?:\b(?:was|is|were|are)(?:(?:n't|nt| not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))| missing| absent)\b| missing\b|: ?no *$)/i;
+  /^(.*?)(?:\b(?:(?:was|is|were|are)(?:n't|nt| not)|not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))\b|(?: (?:was|is|were|are))? (?:missing|absent)\b|: ?no *$)/i;
 
 // The parts of a text that say something is not there, as pairs of start and end. A list goes on
 // only from one known term to the next: "no Python, SQL or Java", but not "no photo, SQL or Java".
@@ -1037,7 +1049,7 @@ const ideas: { signs: Sign[]; covers: string[] }[] = [
   })),
 ];
 const looseStems = new Set(looseWords.flatMap(stemsOf));
-const everydayStems = new Set(everydayWords.flatMap(stemsOf));
+const everydayStems = new Set([...everydayWords, ...companyForms].flatMap(stemsOf));
 
 // Tests whether the page says or suggests a term in other words, so that calling it absent could
 // be wrong. Meant to say yes too often: a missing decoy costs less than an unfair one.
@@ -1184,6 +1196,10 @@ const BRITISH = /£|\+44|\b(?:UK|England|Scotland|Wales|London|GCSEs?|A[- ]level
 const AMERICAN =
   /\b(?:USA|GPA)\b|, (?:A[KLRZ]|C[AOT]|DC|DE|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/;
 
+function isSpeltBritish(term: string): boolean {
+  return term.toLowerCase().split(/[ -]/).some((word) => /isation/.test(word) || spellings.has(word.replace(/s$/, "")));
+}
+
 // An American exam gives itself away beside a British registration, and the other way round.
 function namesFromElsewhere(page: Page): (term: string) => boolean {
   const says = (names: readonly string[]): boolean =>
@@ -1191,51 +1207,141 @@ function namesFromElsewhere(page: Page): (term: string) => boolean {
   const isBritish = BRITISH.test(page.text) || says(britishNames);
   const isAmerican = AMERICAN.test(page.text) || says(americanNames);
   if (isBritish === isAmerican) return () => false;
-  return oneOf(isBritish ? americanNames : britishNames);
+  const isListed = oneOf(isBritish ? americanNames : britishNames);
+  return (term) => isListed(term) || (isAmerican && isSpeltBritish(term));
 }
 
-// Terms shown beside the targets that the page neither says nor suggests: names the posting asks
-// for, then names from the same line of work. An ability is used only when a test would otherwise
-// have too few, and never a general one.
+// Tests whether a page leaves a term out altogether: not in these words, in close ones or in others.
+export function absentFrom(pageText: string): (term: string) => boolean {
+  const page = readPage(pageText);
+  const isSuggested = suggestedBy(page);
+  const isRelated = oneOf(
+    productFamilies.filter((names) => names.some((name) => pageSays(page, keysOfTerm(name), GUARD_ALL))).flat(),
+  );
+  return (term) => !resemblesPage(page, term) && !isRelated(term) && !isSuggested(term);
+}
+
+// The category of a term, with every tool under "name" and only abilities under "skill".
+function kindOf({ label, category }: TermToMatch): TermCategory {
+  return category === "skill" && isName(label) ? "name" : category;
+}
+
+// "Harbour Street Infirmary" gives "Larkspur Clinic", and "Acme Foods Ltd" gives "Ashcombe Dairies Ltd".
+function inventedEmployers(employer: string): string[] {
+  const words = employer.split(" ");
+  const last = words.at(-1)!;
+  const form = words.length > 1 && isCompanyForm(last) ? ` ${last}` : "";
+  const name = form === "" ? employer : words.slice(0, -1).join(" ");
+  const known = contentWords(name).reverse();
+  const endings =
+    employerEndings.find((list) => list.some((ending) => name.endsWith(` ${ending}`))) ??
+    known
+      .map((word) => employerEndings.find((list) => list.some((ending) => contentWords(ending).includes(word))))
+      .find((list) => list !== undefined);
+  if (endings !== undefined) {
+    return inventedPlaces.flatMap((place) => endings.map((ending) => `${place} ${ending}${form}`));
+  }
+  return inventedBrands.filter((brand) => brand.includes(" ") === known.length > 1).map((brand) => brand + form);
+}
+
+// "wound care", "Wound care", "Wound Care" or "WOUND CARE", whichever way the example is written.
+function writtenLike(example: string, term: string): string {
+  if (/\p{Lu}{5}/u.test(example)) return term.toUpperCase();
+  const startsLower = /^\p{Ll}/u.test(example);
+  const goesOnLower = startsLower || (example.includes(" ") && !/ \p{Lu}/u.test(example));
+  if (!goesOnLower || /\b(?:Act|Stages?|Form|Section|Swedish|Western)\b/.test(term)) return term;
+  return term
+    .split(" ")
+    .map((word, index) => {
+      const isPlain = /^\p{Lu}[^\p{Lu}]+(?:-\p{Lu}[^\p{Lu}]+)*$/u.test(word);
+      if (!isPlain) return word;
+      return index === 0 && !startsLower ? capitalise(word.toLowerCase()) : word.toLowerCase();
+    })
+    .join(" ");
+}
+
+// Terms shown beside the targets that the page neither says nor suggests. Each stands in for one
+// target, drawn by lot, and is of its kind, so that a kind says nothing about what is on the page.
 export function pickDecoys(input: {
   pageText: string;
   missingTerms: readonly string[];
+  targets: readonly TermToMatch[];
   occupation: string;
   avoid: readonly string[]; // labels a decoy must not repeat, such as the role options
   count: number;
   seed: string | number;
 }): TestTerm[] {
   const chosen: TestTerm[] = [];
+  const field = occupations.find((occupation) => occupation.id === input.occupation);
   // Past the limit the page is not fully read, so no term can be called absent.
-  if (input.pageText.length > MAX_TEXT_LENGTH) return chosen;
+  if (field === undefined || input.pageText.length > MAX_TEXT_LENGTH) return chosen;
   const page = readPage(input.pageText);
-  const isSuggested = suggestedBy(page);
-  const isRelated = oneOf(
-    productFamilies.filter((names) => names.some((name) => pageSays(page, keysOfTerm(name), GUARD_ALL))).flat(),
-  );
-  const add = (terms: readonly string[], asked: boolean, count: number): void => {
-    for (const term of terms) {
-      const label = tidyLabel(term);
-      if (chosen.length >= count) return;
-      if (!fitsAsLabel(label) || resemblesPage(page, label) || isRelated(label) || isSuggested(label)) continue;
-      const others = chosen.map((decoy) => decoy.label);
-      if (overlaps(label, input.avoid) || resemblesPage(readPage(others.join("; ")), label)) continue;
-      chosen.push({ label, kind: "decoy", asked });
+  // Who read "Warehouse Supervisor" could rightly name "Warehousing".
+  const isAbsent = absentFrom(`${input.avoid.join("\n")}\n\n${input.pageText}`);
+  const isForeign = namesFromElsewhere(page);
+  const random = seededRandom(`${input.seed}|decoys`);
+
+  const pageStems = new Set(page.tokens.map((token) => stemOf(token.word)));
+  const sharedWords = (term: string): number => stemsOf(term).filter((stem) => pageStems.has(stem)).length;
+  const missingNames = input.missingTerms
+    .filter(isName)
+    .map((label) => ({ label, category: lexicon.get(ownKeys(label)[0] ?? "")?.category ?? "name" }));
+
+  const termsLike = (kind: TermCategory, label: string): readonly string[] => {
+    switch (kind) {
+      case "title":
+        return field.titles.filter((group) => group.every(isAbsent)).flat();
+      case "organisation":
+        return inventedEmployers(label);
+      case "degree":
+        return shownDegrees;
+      case "language":
+        return languages.filter((language) => language !== "English");
+      case "certificate":
+        return field.certificates.filter(isName);
+      case "name":
+        return field.names;
+      case "skill":
+        return field.skills.filter((skill) => !isVague(skill) && !isImplied(skill));
     }
   };
-  const field = occupations.find((occupation) => occupation.id === input.occupation);
-  const random = seededRandom(`${input.seed}|decoys`);
-  const isForeign = namesFromElsewhere(page);
-  add(input.missingTerms.filter(isName), true, input.count);
-  if (field === undefined) return chosen;
-  const names = [...field.names, ...field.certificates].filter((name) => isName(name) && !isForeign(name));
-  add(shuffled(names, random), false, input.count);
 
-  const abilities = field.skills.filter((skill) => skill.includes(" ") && !isVague(skill));
-  const fewest = Math.min(input.count, FEWEST_DECOYS);
-  add(input.missingTerms.filter(oneOf(abilities)), true, fewest);
-  add(shuffled(abilities, random), false, fewest);
-  return chosen;
+  const addLike = (target: TermToMatch): void => {
+    const kind = kindOf(target);
+    const kinds: TermCategory[] =
+      kind === "name" ? ["name", "certificate"] : kind === "certificate" ? ["certificate", "name"] : [kind];
+    const tryTerms = (terms: readonly string[], asked: boolean): boolean => {
+      const others = readPage(chosen.map((decoy) => decoy.label).join("; "));
+      const fair: string[] = [];
+      for (const term of terms) {
+        const label = tidyLabel(term);
+        if (!fitsAsLabel(label) || resemblesPage(others, label) || !isAbsent(label)) continue;
+        if (fair.push(label) === LENGTH_CHOICES) break;
+      }
+      // One word more or less shows as much as five letters.
+      const distance = (label: string): number =>
+        Math.abs(label.length - target.label.length) +
+        5 * Math.abs(label.split(" ").length - target.label.split(" ").length);
+      const best = fair.sort((one, other) => distance(one) - distance(other))[0];
+      if (best === undefined) return false;
+      const isStyled = kind === "title" || kind === "organisation" || kind === "skill";
+      chosen.push({ label: isStyled ? writtenLike(target.label, best) : best, kind: "decoy", asked });
+      return true;
+    };
+    if (tryTerms(missingNames.filter((name) => kinds.includes(kindOf(name))).map(({ label }) => label), true)) return;
+    for (const other of kinds) {
+      const terms = shuffled(termsLike(other, target.label), random).filter((term) => !isForeign(term));
+      if (other === "skill") terms.sort((one, another) => sharedWords(one) - sharedWords(another));
+      if (tryTerms(terms, false)) return;
+    }
+  };
+
+  // A second round is needed only when some target had no fair match.
+  const inLots = shuffled(input.targets, random);
+  for (const target of [...inLots, ...inLots]) {
+    if (chosen.length < input.count) addLike(target);
+  }
+  return chosen.sort((one, other) => Number(other.asked) - Number(one.asked));
 }
 
 // The longest job title from the word lists inside this text, under every line of work that has it.
@@ -1456,9 +1562,14 @@ export function buildTest(input: {
     );
   }
 
+  const categoryOf = (label: string): TermCategory =>
+    candidates.find((candidate) => candidate.label === label)?.category ??
+    lexicon.get(ownKeys(label)[0] ?? "")?.category ??
+    "name";
   const decoys = pickDecoys({
     pageText: input.resumeText,
     missingTerms,
+    targets: targets.map(({ label }) => ({ label, category: categoryOf(label) })),
     occupation,
     avoid: roleOptions,
     count: MOST_DECOYS,

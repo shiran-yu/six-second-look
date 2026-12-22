@@ -4,14 +4,16 @@ import {
   degrees,
   fieldsOfStudy,
   generalSkills,
+  impliedSkills,
   languages,
   occupations,
   plainCertificates,
   sameThing,
   seniorityWords,
+  vagueSkills,
   writtenWithCapitals,
 } from "../../shared/lexicon.ts";
-import { isName, matchTerms } from "../../shared/terms.ts";
+import { isName, matchTerms, oneOf } from "../../shared/terms.ts";
 
 const required = [
   "healthcare", "retail", "teaching", "trades", "finance", "design", "software", "logistics", "hospitality",
@@ -31,13 +33,21 @@ test("the word lists cover the occupations the product promises", () => {
   }
 });
 
-test("every occupation has enough names for five decoys, and no ability is one", () => {
+test("every occupation has enough names and abilities to draw decoys from", () => {
+  const isCommon = oneOf([...impliedSkills, ...vagueSkills, ...generalSkills]);
   for (const { id, names, certificates, skills } of occupations) {
     const usable = [...names, ...certificates].filter(isName);
     assert.ok(usable.length >= 12, `${id}: ${usable.length} names`);
+    const telling = skills.filter((skill) => !isCommon(skill));
+    assert.ok(telling.length >= 25, `${id}: ${telling.length} abilities`);
     for (const name of names) assert.ok(isName(name), name);
     for (const skill of skills) assert.ok(!isName(skill), skill);
   }
+});
+
+test("every implied skill is in an occupation's list", () => {
+  const skills = new Set(occupations.flatMap((occupation) => occupation.skills));
+  assert.deepEqual(impliedSkills.filter((term) => !skills.has(term)), []);
 });
 
 test("every plain certificate is in an occupation's list", () => {

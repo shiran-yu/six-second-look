@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { occupations } from "../../shared/lexicon.ts";
 import {
+  absentFrom,
   buildTest,
   candidateTerms,
   isName,
@@ -12,7 +13,7 @@ import {
   termsFromText,
   withoutRepeats,
 } from "../../shared/terms.ts";
-import type { BuiltTest } from "../../shared/terms.ts";
+import type { BuiltTest, TermToMatch } from "../../shared/terms.ts";
 import { fixtures } from "./fixtures.ts";
 
 type PassedTest = Extract<BuiltTest, { ok: true }>;
@@ -55,7 +56,6 @@ function checkTest(resume: string, role: string | null, built: PassedTest): void
   assert.ok(built.terms.length <= 12);
   assert.ok(targets.length >= 4 && targets.length <= 7, `targets: ${targets.length}`);
   assert.ok(decoys.length >= 3 && decoys.length <= 5, `decoys: ${decoys.length}`);
-  assert.ok(decoys.length <= 3 || decoys.every((decoy) => isName(decoy.label)), "an ability only to reach three");
   assert.equal(new Set(built.terms.map((term) => term.label.toLowerCase())).size, built.terms.length);
 
   for (const term of built.terms) {
@@ -211,7 +211,7 @@ for (const fixture of fixtures) {
     for (const decoy of askedDecoys) assert.ok(fixture.notOnPage.includes(decoy.label));
     const firstDecoy = built.terms.findIndex((term) => term.kind === "decoy");
     assert.ok(built.terms.slice(firstDecoy).every((term) => term.kind === "decoy"), "targets, then decoys");
-    assert.ok(built.terms[firstDecoy]!.asked, "asked decoys come first");
+    assert.ok(built.terms.slice(firstDecoy, firstDecoy + askedDecoys.length).every((term) => term.asked), "asked decoys come first");
 
     const field = occupations.find((occupation) => occupation.id === fixture.occupation)!;
     const names = field.titles.flat();
@@ -324,9 +324,11 @@ test("buildTest survives hostile input", () => {
   }
 });
 
+const names: TermToMatch[] = Array.from({ length: 5 }, (_, index) => ({ label: `Tool ${index}`, category: "name" }));
+
 test("pickDecoys offers nothing for a page too long to read in full", () => {
   const pageText = `${"word ".repeat(9_000)} Upselling`;
-  const input = { missingTerms: ["Upselling"], occupation: "retail", avoid: [], count: 5, seed: 1 };
+  const input = { missingTerms: ["Upselling"], targets: names, occupation: "retail", avoid: [], count: 5, seed: 1 };
   assert.deepEqual(pickDecoys({ ...input, pageText }), []);
   assert.equal(pickDecoys({ ...input, pageText: "Cash handling" }).length, 5);
 });
@@ -336,6 +338,7 @@ test("pickDecoys never returns a term the page says or nearly says", () => {
   const decoys = pickDecoys({
     pageText: page,
     missingTerms: ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Upselling", "Stock", "Magento"],
+    targets: Array(8).fill(names).flat(),
     occupation: "retail",
     avoid: ["Cashier", "Store Manager"],
     count: 40,
@@ -360,25 +363,6 @@ test("a name is a product, a standard, a certificate or a language", () => {
   for (const term of others) assert.ok(!isName(term), term);
 });
 
-test("an ability is a decoy only when there are fewer than three names", () => {
-  const input = { pageText: "Payroll clerk", avoid: [], count: 5, seed: 1 };
-  const missingTerms = ["leadership", "Loss Prevention", "Spanish", "High school diploma"];
-  const inRetail = pickDecoys({ ...input, missingTerms, occupation: "retail" });
-  assert.deepEqual(inRetail.map((decoy) => decoy.asked), [true, false, false, false, false]);
-  assert.ok(inRetail.every((decoy) => isName(decoy.label)));
-
-  const retail = occupations.find((occupation) => occupation.id === "retail")!;
-  const allNames = [...retail.names, ...retail.certificates].join("; ");
-  const withoutNames = pickDecoys({ ...input, pageText: allNames, missingTerms, occupation: "retail" });
-  assert.equal(withoutNames.length, 3);
-  assert.deepEqual(withoutNames.slice(0, 2).map((decoy) => decoy.label), ["Spanish", "Loss Prevention"]);
-});
-
-function isFairDecoy(term: string, pageText: string): boolean {
-  const input = { pageText, missingTerms: [term], occupation: "none", avoid: [], count: 1, seed: 1 };
-  return pickDecoys(input).length === 1;
-}
-
 test("a name stays out beside its family, its full form, or a denial", () => {
   const cases: [string, string[]][] = [
     ["Reports in GA4", ["Google Analytics", "Looker Studio"]],
@@ -391,10 +375,10 @@ test("a name stays out beside its family, its full form, or a denial", () => {
     ["Shared notes in Google Docs", ["Google Ads"]],
   ];
   for (const [page, terms] of cases) {
-    for (const term of terms) assert.ok(!isFairDecoy(term, page), `${term} beside "${page}"`);
+    for (const term of terms) assert.ok(!absentFrom(page)(term), `${term} beside "${page}"`);
   }
   for (const [page, term] of [["Busy shop floor", "Shopify"], ["Then opened the tables", "OpenTable"]] as const) {
-    assert.ok(isFairDecoy(term, page), `${term} beside "${page}"`);
+    assert.ok(absentFrom(page)(term), `${term} beside "${page}"`);
   }
 });
 
@@ -424,7 +408,7 @@ test("a term the page says in other words is not a decoy", () => {
     ["Teaching Assistant", ["Level 2 Teaching Assistant"]],
   ];
   for (const [page, terms] of cases) {
-    for (const term of terms) assert.ok(!isFairDecoy(term, page), `${term} beside "${page}"`);
+    for (const term of terms) assert.ok(!absentFrom(page)(term), `${term} beside "${page}"`);
   }
 });
 
@@ -437,7 +421,7 @@ test("a name the page only comes near to is still a decoy", () => {
     ["Excel", ["Power BI"]],
   ];
   for (const [page, terms] of cases) {
-    for (const term of terms) assert.ok(isFairDecoy(term, page), `${term} beside "${page}"`);
+    for (const term of terms) assert.ok(absentFrom(page)(term), `${term} beside "${page}"`);
   }
 });
 
@@ -641,7 +625,7 @@ test("oneOf knows a term under any of its names", () => {
 });
 
 test("a decoy never differs from the page by a number alone", () => {
-  const input = { occupation: "care", avoid: [], count: 60, seed: 2 };
+  const input = { targets: Array(12).fill(names).flat(), occupation: "care", avoid: [], count: 60, seed: 2 };
   const decoys = pickDecoys({ ...input, pageText: "NVQ Level 3", missingTerms: ["NVQ Level 2", "Makaton"] });
   const labels = decoys.map((decoy) => decoy.label);
   assert.ok(labels.includes("Makaton"));
@@ -697,7 +681,7 @@ test("the verb go is not the language", () => {
 test("a decoy does not come from the other country", () => {
   const decoysFor = (pageText: string): string[] =>
     Array.from({ length: 30 }, (_, seed) =>
-      pickDecoys({ pageText, missingTerms: [], occupation: "healthcare", avoid: [], count: 5, seed }),
+      pickDecoys({ pageText, missingTerms: [], targets: names, occupation: "healthcare", avoid: [], count: 5, seed }),
     ).flatMap((decoys) => decoys.map(({ label }) => label));
   const british = decoysFor("Staff Nurse, Leeds. NMC Registration. IV therapy.");
   assert.ok(!british.includes("NCLEX") && !british.includes("CCRN"));

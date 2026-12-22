@@ -29,7 +29,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Staff Nurse",
-      tapped: ["Acute Medical Unit", "Triage", "Immediate Life Support", "Epic"],
+      tapped: ["Acute Medical Unit", "Triage", "Immediate Life Support", "SystmOne"],
       glance: { x: 0.27, y: 0.37 },
       call: "yes",
     },
@@ -55,7 +55,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Staff Nurse",
-      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Epic"],
+      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Falls prevention"],
       glance: { x: 0.22, y: 0.09 },
       call: "maybe",
     },
@@ -91,7 +91,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Senior Backend Engineer",
       remembered: "backend engineer, card payments",
-      tapped: ["PCI DSS", "Kafka", "Spring Boot"],
+      tapped: ["PCI DSS", "Kafka", "Software Architect"],
       glance: { x: 0.45, y: 0.04 },
       call: "yes",
     },
@@ -146,7 +146,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Restaurant Manager",
       remembered: "Runs a place with a team of 26",
-      tapped: ["rota planning", "food hygiene", "HACCP"],
+      tapped: ["rota planning", "food hygiene", "wine knowledge"],
       glance: { x: 0.42, y: 0.62 },
       call: "yes",
     },
