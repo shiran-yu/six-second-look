@@ -25,7 +25,7 @@ The app runs on a cloud development deployment. AssemblyAI is on there. Firecraw
 | AssemblyAI | Optional. Turns a spoken "what do you remember" into text | [`convex/speech.ts`](convex/speech.ts) |
 | Hedra | Optional, and off: the wallet is not funded, so it has made no film. Films a spoken summary of the results | [`convex/verdicts.ts`](convex/verdicts.ts) |
 
-The app works on Convex alone. Without a Firecrawl key, visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and from three answers on a button reads the summary in the device's own voice, where it has an English one.
+The app works on Convex alone. Without a Firecrawl key, the link field is hidden and visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and from three answers on a button reads the summary in the device's own voice, where it has an English one.
 
 Four Convex components, each with one job:
 
@@ -54,7 +54,7 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 
 ## The score
 
-Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). On 12 invented resumes 10 of 60 decoys were hinted at by the page, though none was on it. Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term gives little away. Names the posting asks for come first. The others come from lists for the job's own family ([`shared/jobs.ts`](shared/jobs.ts)). A new version keeps the decoys of the one before where they are still absent.
+Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). On 12 invented resumes 10 of 60 decoys were hinted at by the page, though none was on it. Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term gives little away. Names the posting asks for come first. The others come from lists for the job's own family ([`shared/jobs.ts`](shared/jobs.ts)). Where the family has no fitting term left, a short general list fills in, and such a term is easier to rule out. A new version keeps the decoys of the one before where they are still absent.
 
 ```
 score = targets remembered / targets shown - decoys tapped or named / decoys shown

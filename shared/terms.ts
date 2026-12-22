@@ -291,67 +291,23 @@ type LexiconEntry = {
 
 type RoleGroup = { occupation: string; names: readonly string[] };
 
-const lexicon = new Map<string, LexiconEntry>();
-const roleGroupsByKey = new Map<string, RoleGroup[]>();
-const titleSpellings = new Map<string, string>();
+// Built on first use: every server function loads this file, and few of them need the lists.
+function once<Value>(build: () => Value): () => Value {
+  let built: { value: Value } | null = null;
+  return () => (built ??= { value: build() }).value;
+}
+
 const equivalentKeys = new Map<string, string[]>();
 const sameThingKey = new Map<string, string>();
 const capitalFirstWords = new Map<string, string>();
-
-function addToLexicon(
-  term: string,
-  category: TermCategory,
-  occupation: string | null,
-  generic: boolean,
-): void {
-  for (const key of ownKeys(term)) {
-    const entry = lexicon.get(key);
-    if (entry === undefined) {
-      lexicon.set(key, { category, generic, occupations: occupation === null ? [] : [occupation] });
-    } else if (occupation !== null && !entry.occupations.includes(occupation)) {
-      entry.occupations.push(occupation);
-    }
-  }
-}
-
-// When two lists hold the same term, the first to add it wins: titles, then certificates,
-// then general skills, so that "Customer Service" stays general in every line of work.
-for (const occupation of occupations) {
-  for (const names of occupation.titles) {
-    const group: RoleGroup = { occupation: occupation.id, names };
-    for (const name of names) {
-      addToLexicon(name, "title", occupation.id, false);
-      for (const key of ownKeys(name)) {
-        const groups = roleGroupsByKey.get(key) ?? [];
-        groups.push(group);
-        roleGroupsByKey.set(key, groups);
-        if (!titleSpellings.has(key)) titleSpellings.set(key, name);
-      }
-    }
-  }
-}
-for (const occupation of occupations) {
-  for (const term of occupation.certificates) addToLexicon(term, "certificate", occupation.id, false);
-}
-for (const term of generalSkills) addToLexicon(term, "skill", null, true);
-for (const occupation of occupations) {
-  for (const term of [...occupation.skills, ...occupation.names]) {
-    addToLexicon(term, "skill", occupation.id, false);
-  }
-}
-for (const term of degrees) addToLexicon(term, "degree", null, false);
-for (const term of fieldsOfStudy) addToLexicon(term, "degree", null, false);
-for (const term of languages) addToLexicon(term, "language", null, false);
 
 for (const group of sameThing) {
   const keys = group.flatMap(ownKeys);
   const first = keys[0];
   if (first === undefined) continue;
-  const known = keys.map((key) => lexicon.get(key)).find((entry) => entry !== undefined);
   for (const key of keys) {
     equivalentKeys.set(key, keys);
     sameThingKey.set(key, first);
-    if (known !== undefined && !lexicon.has(key)) lexicon.set(key, known);
   }
 }
 
@@ -360,6 +316,67 @@ for (const term of writtenWithCapitals) {
   if (firstWord === undefined) continue;
   for (const key of ownKeys(term)) capitalFirstWords.set(key, firstWord);
 }
+
+const wordLists = once(() => {
+  const lexicon = new Map<string, LexiconEntry>();
+  const roleGroupsByKey = new Map<string, RoleGroup[]>();
+  const titleSpellings = new Map<string, string>();
+
+  const add = (
+    term: string,
+    category: TermCategory,
+    occupation: string | null,
+    generic: boolean,
+  ): void => {
+    for (const key of ownKeys(term)) {
+      const entry = lexicon.get(key);
+      if (entry === undefined) {
+        lexicon.set(key, { category, generic, occupations: occupation === null ? [] : [occupation] });
+      } else if (occupation !== null && !entry.occupations.includes(occupation)) {
+        entry.occupations.push(occupation);
+      }
+    }
+  };
+
+  // When two lists hold the same term, the first to add it wins: titles, then certificates,
+  // then general skills, so that "Customer Service" stays general in every line of work.
+  for (const occupation of occupations) {
+    for (const names of occupation.titles) {
+      const group: RoleGroup = { occupation: occupation.id, names };
+      for (const name of names) {
+        add(name, "title", occupation.id, false);
+        for (const key of ownKeys(name)) {
+          const groups = roleGroupsByKey.get(key) ?? [];
+          groups.push(group);
+          roleGroupsByKey.set(key, groups);
+          if (!titleSpellings.has(key)) titleSpellings.set(key, name);
+        }
+      }
+    }
+  }
+  for (const occupation of occupations) {
+    for (const term of occupation.certificates) add(term, "certificate", occupation.id, false);
+  }
+  for (const term of generalSkills) add(term, "skill", null, true);
+  for (const occupation of occupations) {
+    for (const term of [...occupation.skills, ...occupation.names]) {
+      add(term, "skill", occupation.id, false);
+    }
+  }
+  for (const term of degrees) add(term, "degree", null, false);
+  for (const term of fieldsOfStudy) add(term, "degree", null, false);
+  for (const term of languages) add(term, "language", null, false);
+
+  for (const group of sameThing) {
+    const keys = group.flatMap(ownKeys);
+    const known = keys.map((key) => lexicon.get(key)).find((entry) => entry !== undefined);
+    if (known === undefined) continue;
+    for (const key of keys) {
+      if (!lexicon.has(key)) lexicon.set(key, known);
+    }
+  }
+  return { lexicon, roleGroupsByKey, titleSpellings };
+});
 
 // Every key that means this term, short forms and full forms included.
 function keysOfTerm(term: string): string[] {
@@ -381,16 +398,16 @@ function keySet(terms: readonly string[]): Set<string> {
   return new Set(terms.flatMap(keysOfTerm));
 }
 
-const plainKeys = keySet(plainCertificates);
-const productKeys = keySet(occupations.flatMap((occupation) => occupation.names));
-const nameKeys = new Set([
-  ...productKeys,
+const plainKeys = once(() => keySet(plainCertificates));
+const productKeys = once(() => keySet(occupations.flatMap((occupation) => occupation.names)));
+const nameKeys = once(() => new Set([
+  ...productKeys(),
   ...keySet(occupations.flatMap((occupation) => occupation.certificates)),
   // The page is in English, whether it says so or not.
   ...keySet(languages.filter((language) => language !== "English")),
-]);
-const languageKeys = keySet(languages);
-const vagueKeys = keySet(vagueSkills);
+]));
+const languageKeys = once(() => keySet(languages));
+const vagueKeys = once(() => keySet(vagueSkills));
 const isImplied = oneOf(impliedSkills);
 
 // Whether a term is a name: a product, a standard, a certificate or a language. A page says a
@@ -398,13 +415,13 @@ const isImplied = oneOf(impliedSkills);
 // A name the word lists do not know is told by its capitals: "MarketMan", "OESC".
 export function isName(term: string): boolean {
   const keys = keysOfTerm(term);
-  if (keys.some((key) => plainKeys.has(key)) || /^level \d/i.test(term)) return false;
-  if (keys.some((key) => nameKeys.has(key))) return true;
-  return !keys.some((key) => lexicon.has(key)) && /^\S*(?:[a-z][A-Z]|[A-Z]{3})\S*$/.test(term);
+  if (keys.some((key) => plainKeys().has(key)) || /^level \d/i.test(term)) return false;
+  if (keys.some((key) => nameKeys().has(key))) return true;
+  return !keys.some((key) => wordLists().lexicon.has(key)) && /^\S*(?:[a-z][A-Z]|[A-Z]{3})\S*$/.test(term);
 }
 
 function isVague(term: string): boolean {
-  return ownKeys(term).some((key) => vagueKeys.has(key) || lexicon.get(key)?.generic === true);
+  return ownKeys(term).some((key) => vagueKeys().has(key) || wordLists().lexicon.get(key)?.generic === true);
 }
 
 // A blank line still ends a term. "front-" at the end of a line keeps its hyphen.
@@ -632,14 +649,14 @@ function claimsOn(page: Page): SpanTest {
   // The "BI" of "Power BI" is no state code.
   const inLongerTerm = new Set<number>();
   for (const [key, spans] of page.spans) {
-    if (!lexicon.has(key)) continue;
+    if (!wordLists().lexicon.has(key)) continue;
     for (const { start, length } of spans) {
       for (let offset = 0; length > 1 && offset < length; offset++) inLongerTerm.add(start + offset);
     }
   }
   const claimed = tokens.map((token, index) => {
     if (denied[token.start] === 1) return false;
-    if (languageKeys.has(token.word)) {
+    if (languageKeys().has(token.word)) {
       const before = text.slice(Math.max(0, token.start - 45), token.start);
       return !STUDIED_BEFORE.test(before.replace(/(,|:|\b(?:including|in|and|of))\n/g, "$1 "));
     }
@@ -651,7 +668,7 @@ function claimsOn(page: Page): SpanTest {
       !inLongerTerm.has(index) &&
       before?.segment === token.segment &&
       isCapitalised(before) &&
-      !lexicon.has(before.word);
+      !wordLists().lexicon.has(before.word);
     return !isPlaceCode;
   });
   return ({ start, length }) => claimed.slice(start, start + length).every(Boolean);
@@ -665,7 +682,7 @@ function candidatesOn(page: Page, claims: SpanTest | null): Candidate[] {
   const inProduct = new Array<boolean>(tokens.length).fill(false);
 
   for (const [key, spans] of page.spans) {
-    const entry = lexicon.get(key);
+    const entry = wordLists().lexicon.get(key);
     if (entry === undefined) continue;
     const firstWord = capitalFirstWords.get(key);
     for (const span of spans) {
@@ -681,7 +698,7 @@ function candidatesOn(page: Page, claims: SpanTest | null): Candidate[] {
       });
       for (let offset = 0; offset < span.length; offset++) {
         inLexicon[span.start + offset] = true;
-        if (productKeys.has(key)) inProduct[span.start + offset] = true;
+        if (productKeys().has(key)) inProduct[span.start + offset] = true;
       }
     }
   }
@@ -740,7 +757,7 @@ function candidatesOn(page: Page, claims: SpanTest | null): Candidate[] {
     // "AAT Level 3", "Level 3 Diploma"
     if (token.word === "level" && next !== undefined && next.segment === token.segment && /^\d$/.test(next.raw)) {
       const award = tokens[index - 1];
-      const known = award === undefined ? undefined : lexicon.get(award.word)?.category;
+      const known = award === undefined ? undefined : wordLists().lexicon.get(award.word)?.category;
       const isAward = known === "certificate" || known === "degree";
       if (isAward && award?.segment === token.segment) addByRule(index - 1, 3, "certificate");
       const kind = tokens[index + 2];
@@ -840,7 +857,7 @@ function withoutFragments(page: Page, candidates: Candidate[]): Candidate[] {
   const whole = new Set(running.map((candidate) => candidate.identity));
   const own = new Set(candidates.map((candidate) => candidate.identity));
   const broken = running
-    .filter(({ identity }) => lexicon.has(identity) && !own.has(identity))
+    .filter(({ identity }) => wordLists().lexicon.has(identity) && !own.has(identity))
     .map(({ label }) => readPage(label));
   return candidates.filter(
     ({ label, identity }) =>
@@ -885,7 +902,7 @@ export function oneOf(list: readonly string[]): (term: string) => boolean {
 }
 
 export function inWordLists(term: string): boolean {
-  return ownKeys(term).some((key) => lexicon.has(key));
+  return ownKeys(term).some((key) => wordLists().lexicon.has(key));
 }
 
 // Leaves out a term that a longer one already says: "marketing" beside "digital marketing".
@@ -894,7 +911,7 @@ export function withoutRepeats(terms: readonly string[]): string[] {
   const read = terms.map((term) => {
     const key = ownKeys(term)[0] ?? "";
     const isTool =
-      /^\p{Lu}/u.test(term) && !/^(?:ai|api)$/.test(key) && lexicon.get(key)?.occupations.includes("software") === true;
+      /^\p{Lu}/u.test(term) && !/^(?:ai|api)$/.test(key) && wordLists().lexicon.get(key)?.occupations.includes("software") === true;
     return { term, isTool, words: ` ${contentWords(term).join(" ")} ` };
   });
   return read
@@ -1041,7 +1058,7 @@ function namesOfIdea(term: string): string[] {
   return [`${identityOf(term)}`, `~${stemsOf(term).sort().join(" ")}`];
 }
 
-const ideas: { signs: Sign[]; covers: string[] }[] = [
+const ideas = once((): { signs: Sign[]; covers: string[] }[] => [
   ...closeTerms.map((terms) => ({
     signs: terms.map((term) => signOf(term, true)),
     covers: terms.flatMap(namesOfIdea),
@@ -1052,9 +1069,9 @@ const ideas: { signs: Sign[]; covers: string[] }[] = [
     ),
     covers: suggests.flatMap(namesOfIdea),
   })),
-];
-const looseStems = new Set(looseWords.flatMap(stemsOf));
-const everydayStems = new Set([...everydayWords, ...companyForms].flatMap(stemsOf));
+]);
+const looseStems = once(() => new Set(looseWords.flatMap(stemsOf)));
+const everydayStems = once(() => new Set([...everydayWords, ...companyForms].flatMap(stemsOf)));
 
 // Tests whether the page says or suggests a term in other words, so that calling it absent could
 // be wrong. Meant to say yes too often: a missing decoy costs less than an unfair one.
@@ -1084,7 +1101,7 @@ function suggestedBy(page: Page): (term: string) => boolean {
     );
   };
   const covered = new Set<string>();
-  for (const { signs, covers } of ideas) {
+  for (const { signs, covers } of ideas()) {
     if (signs.some(({ keys, stems }) => pageSays(page, keys, GUARD_ALL) || saysTogether(stems))) {
       for (const name of covers) covered.add(name);
     }
@@ -1095,8 +1112,8 @@ function suggestedBy(page: Page): (term: string) => boolean {
     if ([...namesOfIdea(term), ...parts].some((name) => covered.has(name))) return true;
     const { stems } = signOf(term, true);
     if (saysTogether(stems)) return true;
-    const telling = stems.filter((stem) => !looseStems.has(stem));
-    if (telling.length === stems.length || (telling.length === 1 && everydayStems.has(telling[0]!))) return false;
+    const telling = stems.filter((stem) => !looseStems().has(stem));
+    if (telling.length === stems.length || (telling.length === 1 && everydayStems().has(telling[0]!))) return false;
     return saysTogether(telling);
   };
 }
@@ -1177,9 +1194,9 @@ function resemblesPage(page: Page, term: string): boolean {
   const keys = keysOfTerm(term);
   if (keys.length === 0 || pageSays(page, keys, GUARD_NONE)) return true;
   const words = contentWords(term).filter((word) => !/^(?:\d+|level)$/.test(word));
-  const telling = words.filter((word) => !looseStems.has(stemOf(word)) && !everydayStems.has(stemOf(word)));
+  const telling = words.filter((word) => !looseStems().has(stemOf(word)) && !everydayStems().has(stemOf(word)));
   // Ordinary words do not come near a product: not "shop" to "Shopify". "mysql" does to "SQL".
-  const isProduct = /[a-z][A-Z]/.test(term) || keys.some((key) => productKeys.has(key));
+  const isProduct = /[a-z][A-Z]/.test(term) || keys.some((key) => productKeys().has(key));
   for (const word of telling.length > 0 ? telling : words) {
     for (const token of page.tokens) {
       if (!sameWordFamily(word, token.word)) continue;
@@ -1328,7 +1345,7 @@ export function pickDecoys(input: {
   // Only names: an ability the posting asks for is too often on the page in other words.
   const missing = input.missingTerms
     .filter(isName)
-    .map((label) => ({ label, category: lexicon.get(ownKeys(label)[0] ?? "")?.category ?? "name" }));
+    .map((label) => ({ label, category: wordLists().lexicon.get(ownKeys(label)[0] ?? "")?.category ?? "name" }));
 
   const { family } = input;
   const titles = (names: readonly string[]): string[] =>
@@ -1411,7 +1428,7 @@ function roleGroupsIn(text: string): RoleGroup[] {
   let longest = 0;
   for (const [key, spans] of readPage(text).spans) {
     const length = spans[0]?.length ?? 0;
-    const known = roleGroupsByKey.get(key);
+    const known = wordLists().roleGroupsByKey.get(key);
     if (known !== undefined && length > longest) {
       groups = known;
       longest = length;
@@ -1444,7 +1461,7 @@ function shownRole(role: string, seniority: string | null): string {
   if (role !== role.toLowerCase() && role !== role.toUpperCase()) return role;
   const rest = seniority === null ? role : role.slice(seniority.length + 1);
   const key = ownKeys(rest)[0];
-  const spelling = key === undefined ? undefined : titleSpellings.get(key);
+  const spelling = key === undefined ? undefined : wordLists().titleSpellings.get(key);
   const prefix = seniority === null ? "" : `${capitalise(seniority)} `;
   if (spelling !== undefined) return prefix + spelling;
   return role === role.toLowerCase() ? role.split(" ").map(capitalise).join(" ") : role;
@@ -1462,7 +1479,7 @@ function occupationFor(
   for (const candidate of candidates) vote(candidate.occupations, 1);
   for (const term of postingTerms) {
     const entry = ownKeys(term)
-      .map((key) => lexicon.get(key))
+      .map((key) => wordLists().lexicon.get(key))
       .find((known) => known !== undefined);
     if (entry !== undefined) vote(entry.occupations, 2);
   }
@@ -1670,7 +1687,7 @@ export function buildTest(input: {
 
   const categoryOf = (label: string): TermCategory =>
     candidates.find((candidate) => candidate.label === label)?.category ??
-    lexicon.get(ownKeys(label)[0] ?? "")?.category ??
+    wordLists().lexicon.get(ownKeys(label)[0] ?? "")?.category ??
     "name";
   const decoys = pickDecoys({
     pageText: input.resumeText,

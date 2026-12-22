@@ -92,6 +92,13 @@ export const read = internalAction({
   },
 });
 
+/** Whether links can be read here. Without a key only pasted text works. */
+export const enabled = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => Boolean(env.FIRECRAWL_API_KEY),
+});
+
 export const request = mutation({
   args: { guestKey: v.string(), url: v.string() },
   returns: v.object({ postingId: v.id("postings") }),

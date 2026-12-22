@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { problemSentence } from "../results/problem.ts";
@@ -28,6 +28,7 @@ function webAddress(written: string): string | null {
 export function PostingStep({ initialText, onPosting }: PostingStepProps) {
   const requestPosting = useMutation(api.postings.request);
   const pastePosting = useMutation(api.postings.paste);
+  const readsLinks = useQuery(api.postings.enabled, {}) === true;
   const [link, setLink] = useState("");
   const [text, setText] = useState(initialText);
   const [sending, setSending] = useState<"link" | "text" | null>(null);
@@ -90,20 +91,22 @@ export function PostingStep({ initialText, onPosting }: PostingStepProps) {
           Use this text
         </Button>
       </form>
-      <form className="stack" noValidate onSubmit={(event) => void sendLink(event)}>
-        <TextField
-          label="Or paste its link"
-          type="url"
-          value={link}
-          onChange={setLink}
-          autoComplete="off"
-          hint="Some sites, LinkedIn among them, do not let us read their pages."
-          error={linkProblem}
-        />
-        <Button type="submit" busy={sending === "link"}>
-          Read the link
-        </Button>
-      </form>
+      {readsLinks && (
+        <form className="stack" noValidate onSubmit={(event) => void sendLink(event)}>
+          <TextField
+            label="Or paste its link"
+            type="url"
+            value={link}
+            onChange={setLink}
+            autoComplete="off"
+            hint="Some sites, LinkedIn among them, do not let us read their pages."
+            error={linkProblem}
+          />
+          <Button type="submit" busy={sending === "link"}>
+            Read the link
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

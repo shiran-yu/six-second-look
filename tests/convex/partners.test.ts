@@ -168,6 +168,7 @@ describe("postings, with a stubbed Firecrawl", () => {
   test("without a key nothing is sent and the visitor is told to paste", async () => {
     vi.stubEnv("FIRECRAWL_API_KEY", undefined);
     const requests = stubFetch(stubPage);
+    expect(await t.query(api.postings.enabled, {})).toBe(false);
     await expect(requestLink(LINK)).rejects.toThrow(CANNOT_READ);
     expect(requests).toHaveLength(0);
   });

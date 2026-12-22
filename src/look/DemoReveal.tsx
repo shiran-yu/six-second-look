@@ -33,6 +33,8 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
 
   const targets = reveal.terms.filter((term) => term.kind === "target");
   const remembered = targets.filter(cameUp);
+  const fromMemory = remembered.filter((term) => term.recalled);
+  const fromList = remembered.filter((term) => !term.recalled);
   const notReached = targets.filter(isNotReached);
   const missed = targets.filter((term) => !cameUp(term) && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
@@ -135,11 +137,23 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 </dd>
               </div>
             )}
-            {remembered.length > 0 && (
+            {fromMemory.length > 0 && (
               <div>
-                <dt>You remembered</dt>
+                <dt>You wrote these before you saw the list</dt>
                 <dd className="cluster">
-                  {remembered.map((term) => (
+                  {fromMemory.map((term) => (
+                    <Mark key={term.termId} tone="remembered">
+                      {term.label}
+                    </Mark>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {fromList.length > 0 && (
+              <div>
+                <dt>You picked these from the list, which can be a good guess</dt>
+                <dd className="cluster">
+                  {fromList.map((term) => (
                     <Mark key={term.termId} tone="remembered">
                       {term.label}
                     </Mark>

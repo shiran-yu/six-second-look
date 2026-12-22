@@ -19,12 +19,12 @@
   color: var(--paper-ink);
 }
 
-/* Yellow on white is faint, so the ink tick at the end carries the value. */
+/* Yellow on white is faint, so the ink line under it carries the value. It never crosses the label. */
 .meter__fill {
   position: absolute;
   inset: 0 auto 0 0;
   min-width: 3px;
-  border-right: 3px solid var(--paper-ink);
+  border-bottom: 3px solid var(--paper-ink);
   background: var(--highlight);
   transition: width 300ms ease-out;
 }
@@ -60,7 +60,7 @@
 }
 
 .meter--decoy .meter__fill {
-  border-right-color: var(--edge);
+  border-bottom-color: var(--edge);
   background: var(--surface-shade);
 }
 
@@ -74,7 +74,7 @@
 }
 
 .meter--sample .meter__fill {
-  border-right-color: var(--paper-edge);
+  border-bottom-color: var(--paper-edge);
   background: var(--paper-shade);
 }
 

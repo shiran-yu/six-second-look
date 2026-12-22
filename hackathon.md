@@ -85,20 +85,20 @@ first real recording, 6 seconds of a synthetic voice, came back as text in about
 4 seconds (`convex/speech.ts`). The same request without the speaker's agreement
 was refused (`convex/http.ts`).
 
-### 2026-12-22 - absent terms are names
+### 2026-12-22 - f6a7e0a: absent terms are names
 A review of our own test found that many of the absent terms were on the page in
 other words, so a careful reader looked like a guesser. An absent term is now a
 name (a tool, a certificate, a language), because a page either gives a name or
 does not (`shared/terms.ts`). On 12 invented resumes kept aside for this, hinted
 terms fell from 66 to 8 of 120 (that run is not in this repository; the published
-one, two entries below, found 10 of 60). A true term that was not tested but was named
-from memory is now shown (`convex/looks.ts`). The app records which part of the
+one, two entries below, found 10 of 60). A true term that was not tested but was
+named from memory is now shown (`convex/looks.ts`). The app records which part of the
 page was on screen, and says when nobody scrolled to a term (`src/look/onScreen.ts`).
 A denial such as "no Excel" is no longer credited, and an absent term named from
 memory counts as a guess (`shared/score.ts`). Uploads are checked by their first
 bytes (`convex/http.ts`).
 
-### 2026-12-22 - testing a new version
+### 2026-12-22 - cd73734: testing a new version
 "Test a new version" on the results page starts a second test with the same
 posting, keeps the terms that are still on the page, and tests up to two that
 were added. The counts of both versions stand side by side, live
@@ -107,7 +107,7 @@ browser that saw an earlier version is refused, because its reader would
 remember the page (`convex/looks.ts`). Convex features: a live query across
 linked pages, indexes.
 
-### 2026-12-22 - absent terms fit the job
+### 2026-12-22 - 812f0f7: absent terms fit the job
 The entry above, "absent terms are names", had a hole: whoever tapped everything
 that was not a name scored well without seeing the page. An absent term is now of
 the same kind as the tested term it stands in for, and comes from the job's own

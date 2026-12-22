@@ -11,6 +11,7 @@ const critique2020 = "https://www.ere.net/articles/is-the-6-second-resume-scan-a
 
 export default function How() {
   const speechEnabled = useQuery(api.speech.enabled, {});
+  const readsLinks = useQuery(api.postings.enabled, {});
   const filmEnabled = useQuery(api.verdicts.enabled, {});
 
   return (
@@ -148,8 +149,11 @@ export default function How() {
             <div>
               <dt>Firecrawl</dt>
               <dd>
-                Reads a job posting when you give a link. It gets the link and nothing about you or
-                your resume. If you paste the text, it is not used.
+                {readsLinks === undefined && "Checking whether links can be read."}
+                {readsLinks === false &&
+                  "Not switched on. It would read a job posting from its link. For now, you paste the text."}
+                {readsLinks === true &&
+                  "Reads a job posting when you give a link. It gets the link and nothing about you or your resume. If you paste the text, it is not used."}
               </dd>
             </div>
             <div>
