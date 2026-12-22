@@ -11,7 +11,8 @@
 - **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
 - **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
 - **The posting reader misses a lot.** Terms come from word lists and rules. On postings it had never seen it found fewer than half of the terms we would have marked ourselves. Most of what it does find is right.
-- **Some absent terms are not quite absent.** On 12 invented resumes the rules had not been tuned on, 8 of 120 absent terms were hinted at by the page, such as Intune beside Autopilot. One AI reader judged them, no person did. The owner is asked to remove such terms before sending.
+- **A clever guesser scores well.** Two AI readers who never saw the page guessed from the list alone and averaged 58 and 49 out of 100 on 12 invented resumes. The terms of a real page fit together, and the absent ones do not quite. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
+- **Some absent terms are not quite absent.** On the same 12 resumes, 10 of 60 absent terms were hinted at by the page, such as Python beside PySpark. Two AI readers judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
 - **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" is not credited for "Notary Public".
 - **It works in English and tests page one of a file.**

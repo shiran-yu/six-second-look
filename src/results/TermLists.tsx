@@ -97,7 +97,8 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         <h3>What was remembered</h3>
         <p className="muted">
           Terms from {page}, most remembered first. A term counts when it was named from memory or
-          picked from a list afterwards.
+          picked from a list afterwards. Named from memory says more, because a pick can be a good
+          guess.
           {someNotReached &&
             " Some terms were never on someone's screen. The score still counts them as not remembered."}
         </p>

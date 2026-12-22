@@ -129,8 +129,8 @@ export function verdictScript(
   ];
   const score =
     percent > 0
-      ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
-      : "Their answers were no better than guessing.";
+      ? `With wrong picks taken off, the score is ${percent} out of 100.`
+      : "Their answers were no better than tapping at random.";
   const closing = people < FEWEST_ANSWERS_FOR_PERCENTAGE ? [] : [score];
   // Fewer terms are named when long labels would push the paragraph past its length.
   for (const limit of [2, 1]) {

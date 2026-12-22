@@ -1,0 +1,1179 @@
+[
+ {
+  "job": "Senior Data Engineer",
+  "resume": "IVARA TOLLENBECK\nRotterdam, NL | ivara.tollenbeck@example.com | open to hybrid\n\nI move data from where it's made to where people can use it, and I get paged when it doesn't arrive.\n\nEXPERIENCE\n\nQuillmere Parcels, Rotterdam. Data Engineer (Mar 2021 - now)\n- Own about 140 Airflow DAGs feeding Snowflake from Postgres, SAP extracts and three carrier APIs.\n- Rewrote the nightly scan-event load in PySpark on EMR; run time went from 5h10 to 48 min.\n- Rebuilt the finance models in dbt with tests on every key column. Month-end corrections dropped from a dozen to one or two.\n- Cut the Snowflake bill by 31% by resizing warehouses and killing dashboards nobody opened.\n- On call one week in five. Wrote the runbooks we all use now.\n- Sit with two juniors every Thursday to go through their pull requests.\n\nBrontegaard Energie, Utrecht. BI Developer, then Junior Data Engineer (Sep 2017 - Feb 2021)\n- Built star schemas for smart-meter readings (roughly 2bn rows) in Redshift.\n- Replaced a folder of cron jobs and shell scripts with Airflow.\n- Made Tableau workbooks for the network planning team and taught them to make their own.\n- Worked with legal to mask customer addresses before GDPR came in.\n\nSIDE THINGS\nTerraform for our S3 buckets and IAM roles (I can read and change modules, haven't designed a landing zone). Some Scala, mostly reading other people's.\n\nEDUCATION\nBSc Information Science, Hogeschool Maasdijk, 2017\nAWS Certified Solutions Architect - Associate, 2022\n\nLANGUAGES\nDutch (native), English (daily working language), German (get by)",
+  "posting": "Senior Data Engineer - Payments Platform\nFennick & Oriel Pay | Amsterdam, 2 days a week in the office\n\nOur merchants want to know what happened to their money a few seconds after it happened. Today we tell them the next morning. You'll help us close that gap.\n\nWhat you'll be doing\n* Designing and running streaming pipelines on Kafka and Flink, alongside the batch jobs that aren't going away any time soon\n* Looking after our cloud data warehouse: how it's modelled, how fast it is, what it costs\n* Putting data quality checks in place so that finance hears about a problem from us, not the other way round\n* Provisioning what you need yourself. All our infrastructure is code and there's no ticket queue to hide behind\n* Raising the level of the three mid-level engineers on the team through review and pairing\n\nWhat we're after\n* 5+ years building production data pipelines in Python and very good SQL\n* Distributed processing at scale, ideally Spark\n* Hands-on event streaming in production. Please don't apply if this has only been a course\n* A workflow orchestrator (we use Dagster, but if you know another one you'll be fine)\n* Dimensional modelling and an opinion on when not to bother with it\n* Comfortable with personal data and what European privacy law lets us do with it\n* Docker and Kubernetes\n\nNice to have\n* Worked under PCI DSS\n* Data contracts or a catalogue such as DataHub\n\nYou'll join an out-of-hours rota, one week in six, paid.\n\nEUR 82,000 - 98,000 plus pension, 28 days off, and a train card. Send a CV and two lines on a pipeline you're proud of to talent@example.com. We answer everyone.",
+  "onPage": [
+   "BI Developer",
+   "Quillmere Parcels",
+   "Airflow",
+   "AWS Certified Solutions Architect",
+   "PySpark",
+   "Brontegaard Energie",
+   "Snowflake"
+  ],
+  "absent": [
+   "Kubernetes",
+   "Python",
+   "PCI DSS",
+   "Langford Telecom",
+   "Receptionist"
+  ],
+  "readers": [
+   [
+    {
+     "term": "Kubernetes",
+     "verdict": "absent",
+     "why": "No containers or cluster orchestration mentioned; EMR, Airflow and Terraform for S3/IAM do not imply it."
+    },
+    {
+     "term": "Python",
+     "verdict": "suggested",
+     "why": "Never named on its own, but \"Rewrote the nightly scan-event load in PySpark\" and \"Own about 140 Airflow DAGs\" are both Python work; any fair reader would believe she has it."
+    },
+    {
+     "term": "PCI DSS",
+     "verdict": "absent",
+     "why": "Only GDPR address masking is mentioned; nothing on card data or payments security."
+    },
+    {
+     "term": "Langford Telecom",
+     "verdict": "absent",
+     "why": "Employers are Quillmere Parcels and Brontegaard Energie only."
+    },
+    {
+     "term": "Receptionist",
+     "verdict": "absent",
+     "why": "Only data and BI roles are listed."
+    }
+   ],
+   [
+    {
+     "term": "Kubernetes",
+     "verdict": "absent",
+     "why": "No containers or orchestration of containers anywhere; infrastructure mentioned is Terraform for S3 and IAM, EMR and Airflow."
+    },
+    {
+     "term": "Python",
+     "verdict": "suggested",
+     "why": "Never named, but \"Rewrote the nightly scan-event load in PySpark on EMR\" and \"Own about 140 Airflow DAGs\" both mean writing Python; any fair reader would believe the person has it."
+    },
+    {
+     "term": "PCI DSS",
+     "verdict": "absent",
+     "why": "Only privacy work is masking addresses \"before GDPR came in\"; no card data or payment security."
+    },
+    {
+     "term": "Langford Telecom",
+     "verdict": "absent",
+     "why": "Employers are Quillmere Parcels and Brontegaard Energie only."
+    },
+    {
+     "term": "Receptionist",
+     "verdict": "absent",
+     "why": "All roles are data engineer or BI developer."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "PySpark",
+    "Quillmere Parcels",
+    "BI Developer",
+    "Airflow",
+    "Brontegaard Energie",
+    "Python",
+    "Snowflake"
+   ],
+   [
+    "PySpark",
+    "Quillmere Parcels",
+    "BI Developer",
+    "Airflow",
+    "Brontegaard Energie",
+    "Python",
+    "Snowflake"
+   ]
+  ]
+ },
+ {
+  "job": "Band 6 Occupational Therapist, Community Reablement",
+  "resume": "Marguerite Oyelaran-Finch\nOccupational Therapist, HCPC registered\nLeeds | 07700 900418 | m.oyelaranfinch@example.com\n\nPROFILE\nBand 5 OT with three and a half years' post-qual experience across acute medicine, stroke and a community rotation. I like the messy bit between hospital and home, and I'm now looking for a permanent community post.\n\nEMPLOYMENT\n\nRotational OT (Band 5), Harrowmoor Teaching Hospitals NHS Trust, Aug 2022 to date\n\nCommunity rotation (current, 8 months)\nHome visits, usually alone, to people just out of hospital. I look at how they wash, dress, cook and get up the stairs, agree goals with them, and review at 2 and 6 weeks. Order commodes, bath boards, perching stools and bed levers through the equipment store and check them in situ. Supervise a TA on exercise and kitchen practice sessions.\n\nStroke unit (10 months)\nUpper limb rehab, MoCA and OCS, washing and dressing practice, splint checks. Ran a weekly breakfast group with physio.\n\nAcute medical wards (12 months)\nFront-door assessments on AMU, discharge planning, access visits. Took part in daily board rounds. Wrote up on SystmOne the same day.\n\nOrthopaedics (10 months)\nPre-op education class for hip and knee replacements.\n\nBefore OT: care assistant at a residential home for older people, 2016-2019 (nights, then senior on shift).\n\nTRAINING\nBSc (Hons) Occupational Therapy, University of West Calderbrook, 2022 (2:1)\nMoving and handling key trainer, 2024\nSafeguarding adults level 3\nMental Capacity Act: e-learning plus two best interests meetings attended\n\nOTHER\nFull UK licence and own car. Had two students shadow me but not yet a practice educator.\n\nReferences on request.",
+  "posting": "Occupational Therapist - Community Reablement Team\nBand 6 | 37.5 hours | Permanent\nSkelderwick Community Health NHS Trust\n\nOur reablement team helps people regain their independence after illness, injury or a hospital stay, for up to six weeks, in their own homes. We are a friendly team of OTs, physios, nurses and support workers covering a mostly rural patch.\n\nMain duties\n- Manage your own caseload of adults with complex physical needs, carrying out functional assessments in the home\n- Prescribe equipment and recommend minor and major adaptations, including supporting applications for Disabled Facilities Grants\n- Assess for and review moving and handling needs, including hoists and slings and single-handed care packages\n- Assess mental capacity in relation to specific decisions and contribute to best interests decisions\n- Delegate to and supervise rehabilitation assistants and Band 5 staff\n- Keep timely electronic records\n- Contribute to audit and service improvement\n\nPerson specification\n\nEssential\n- Degree or diploma in occupational therapy; current HCPC registration\n- Broad post-registration experience including work with older people\n- Experience of lone working in the community\n- Able to work as part of a multidisciplinary team\n- Evidence of supervising others\n- Able to travel independently between visits across the area\n\nDesirable\n- Practice placement educator qualification (APPLE or equivalent)\n- Postural management / specialist seating\n- Experience of housing adaptations and reading architect's drawings\n- Member of RCOT\n- Trusted assessor training for telecare\n\nThe post includes one weekend in six and bank holidays by rotation. An enhanced DBS check is required.\n\nFor an informal chat, contact the team lead at reablement.jobs@example.com. We may close early if we receive a high number of applications.",
+  "onPage": [
+   "HCPC registered",
+   "Moving and handling",
+   "Harrowmoor Teaching Hospitals NHS",
+   "Home visits",
+   "MoCA",
+   "University of West Calderbrook",
+   "discharge planning"
+  ],
+  "absent": [
+   "palliative care",
+   "learning disabilities",
+   "Makaton Level 1",
+   "Epic",
+   "brain injury"
+  ],
+  "readers": [
+   [
+    {
+     "term": "palliative care",
+     "verdict": "absent",
+     "why": "Acute, stroke, orthopaedics, community and a residential home are listed; no end-of-life work is stated or clearly implied."
+    },
+    {
+     "term": "learning disabilities",
+     "verdict": "absent",
+     "why": "No such client group mentioned."
+    },
+    {
+     "term": "Makaton Level 1",
+     "verdict": "absent",
+     "why": "Not among the training listed, nor any signing or communication course."
+    },
+    {
+     "term": "Epic",
+     "verdict": "absent",
+     "why": "The only record system named is SystmOne."
+    },
+    {
+     "term": "brain injury",
+     "verdict": "suggested",
+     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and those are cognitive screens, though the term itself is not used."
+    }
+   ],
+   [
+    {
+     "term": "palliative care",
+     "verdict": "absent",
+     "why": "Rotations are community, stroke, acute medical and orthopaedics; no end-of-life work is mentioned, and the care home job does not say so."
+    },
+    {
+     "term": "learning disabilities",
+     "verdict": "absent",
+     "why": "No client group with learning disabilities is mentioned; care work was with older people."
+    },
+    {
+     "term": "Makaton Level 1",
+     "verdict": "absent",
+     "why": "Training lists moving and handling, safeguarding and Mental Capacity Act only."
+    },
+    {
+     "term": "Epic",
+     "verdict": "absent",
+     "why": "The only record system named is SystmOne."
+    },
+    {
+     "term": "brain injury",
+     "verdict": "suggested",
+     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and these are cognitive screens after it, so a fair reader would credit brain injury experience."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "MoCA",
+    "HCPC registered",
+    "Makaton Level 1",
+    "Home visits",
+    "University of West Calderbrook",
+    "Moving and handling",
+    "Harrowmoor Teaching Hospitals NHS",
+    "discharge planning"
+   ],
+   [
+    "MoCA",
+    "HCPC registered",
+    "Makaton Level 1",
+    "Home visits",
+    "University of West Calderbrook",
+    "Moving and handling",
+    "Harrowmoor Teaching Hospitals NHS"
+   ]
+  ]
+ },
+ {
+  "job": "Year 4 Class Teacher",
+  "resume": "Tobiah Wrenfield-Achterberg\n14 Example Row, Bristol\ntobiah.wa@example.com\n\nABOUT ME\nI'm a primary teacher in my third year. My classroom is calm, a bit noisy during science, and full of books. I'd like to stay in Key Stage 2 and take on a subject of my own.\n\nTEACHING\n\nPottlebridge Primary School, Bristol: Year 3 teacher, Sept 2024 - present\n* 29 children, seven on the SEND register, two with EHCPs. I write and review their support plans each term with the SENCO and parents.\n* 74% of the class reached age-related expectations in maths last summer, up from 58% on entry.\n* We follow White Rose for maths. I plan English for the two-form year group and share it with my parallel teacher.\n* Run guided reading daily and a catch-up group for six children still working on their sounds (Little Wandle).\n* Three children arrived with almost no English: I pre-teach words, use pictures and pair them with a talk buddy.\n* Direct a full-time TA.\n* Set up a Friday chess club. 22 regulars.\n\nSt Orrin's C of E Primary, Bath: ECT, Year 5, Sept 2022 - July 2024\n* Passed induction on time.\n* Helped on the Year 5 residential (three days, canoeing, no one lost).\n* Used Arbor for registers and behaviour, Seesaw for homework.\n\nPlacements in Reception and Year 2, 2021-22\n\nQUALIFICATIONS\nPGCE Primary with QTS, University of Severnhythe, 2022\nBA History, 2:1, same university, 2021\nLevel 3 safeguarding for schools; paediatric first aid (exp. Nov 2026)\n\nINTERESTS\nHill walking, bad piano, local history. I ran a \"history of our street\" project with Year 5 that ended up in the library window.\n\nReferees: headteachers of both schools, details available if shortlisted.",
+  "posting": "YEAR 4 CLASS TEACHER\nFull time, permanent, from September. MPS/UPS\nLanternhay Community Primary School, Cardiff\n\n\"We're kind, we're curious, we have a go.\"\n\nThe governors want to appoint an enthusiastic and reflective teacher to join our happy two-form entry school. Our pupils speak 26 languages between them, and visitors always remark on how well they look after each other.\n\nYou will:\n- be an excellent classroom practitioner with high expectations of every child\n- adapt your teaching so that pupils with additional learning needs, and those new to English, can succeed\n- use assessment well to move learning on and to report progress to parents\n- manage behaviour positively, using our restorative approach\n- plan jointly with your year group partner and deploy support staff effectively\n- lead a curriculum area across the school (humanities or music would be ideal)\n- play a full part in school life, including after-school clubs and trips\n\nYou will need:\n- Qualified Teacher Status and registration with the Education Workforce Council\n- experience of teaching in Key Stage 2 / Progression Step 3\n- a sound knowledge of the Curriculum for Wales\n- Welsh language skills to at least foundation level, or a real commitment to learn\n- a good understanding of how children learn to read, including systematic synthetic phonics\n- up-to-date knowledge of child protection\n\nIt would be lovely if you also had:\n- Forest School Level 3\n- experience with Google Classroom and Hwb\n- the ability to play an instrument to an audience of 400 people with no mercy\n\nVisits are warmly encouraged: ring the office or write to office@example.com. Shortlisting takes place the week after the closing date, with lesson observations in candidates' own schools where possible.\n\nThe school is committed to safeguarding. The successful applicant will need an enhanced DBS disclosure with barred list check.",
+  "onPage": [
+   "QTS",
+   "Key Stage 2",
+   "safeguarding",
+   "Pottlebridge Primary School",
+   "SEND",
+   "PGCE",
+   "SENCO"
+  ],
+  "absent": [
+   "CPOMS",
+   "booster classes",
+   "NPQ Headship",
+   "curriculum mapping",
+   "Langford Grammar School"
+  ],
+  "readers": [
+   [
+    {
+     "term": "CPOMS",
+     "verdict": "absent",
+     "why": "Systems named are Arbor and Seesaw; Level 3 safeguarding training does not imply this product."
+    },
+    {
+     "term": "booster classes",
+     "verdict": "suggested",
+     "why": "\"a catch-up group for six children still working on their sounds\" is extra small-group teaching, close to a booster class."
+    },
+    {
+     "term": "NPQ Headship",
+     "verdict": "absent",
+     "why": "Third-year teacher with PGCE and QTS; no NPQ or headship training."
+    },
+    {
+     "term": "curriculum mapping",
+     "verdict": "suggested",
+     "why": "Borderline: \"I plan English for the two-form year group and share it with my parallel teacher\" is year-group curriculum planning, though mapping across terms or years is not stated."
+    },
+    {
+     "term": "Langford Grammar School",
+     "verdict": "absent",
+     "why": "Schools are Pottlebridge Primary and St Orrin's C of E Primary."
+    }
+   ],
+   [
+    {
+     "term": "CPOMS",
+     "verdict": "absent",
+     "why": "Systems named are Arbor and Seesaw; safeguarding training is listed but no safeguarding recording system."
+    },
+    {
+     "term": "booster classes",
+     "verdict": "suggested",
+     "why": "\"a catch-up group for six children still working on their sounds (Little Wandle)\" is a small extra-support group, close to what a booster class is, though not called that."
+    },
+    {
+     "term": "NPQ Headship",
+     "verdict": "absent",
+     "why": "Third-year teacher with PGCE and QTS; no NPQ or headship training."
+    },
+    {
+     "term": "curriculum mapping",
+     "verdict": "absent",
+     "why": "Borderline. The nearest is \"I plan English for the two-form year group and share it with my parallel teacher\", which is lesson or unit planning for one year group, not mapping a curriculum; he has not yet led a subject."
+    },
+    {
+     "term": "Langford Grammar School",
+     "verdict": "absent",
+     "why": "Schools are Pottlebridge Primary and St Orrin's C of E Primary only."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "Key Stage 2",
+    "Pottlebridge Primary School",
+    "booster classes",
+    "CPOMS",
+    "QTS",
+    "safeguarding",
+    "PGCE",
+    "SEND"
+   ],
+   [
+    "Key Stage 2",
+    "Pottlebridge Primary School",
+    "booster classes",
+    "CPOMS",
+    "QTS",
+    "PGCE",
+    "SEND"
+   ]
+  ]
+ },
+ {
+  "job": "Ocean Import Coordinator",
+  "resume": "DESHAWN KOWALCZYK-IBE\nHouston, TX 77002 | (713) 555-0148 | dkibe@example.com\n\nSUMMARY\nFreight guy, 6 yrs. Started on the warehouse dock, now on the export desk. Used to angry phone calls and vessels that roll twice.\n\nWORK HISTORY\n\nOcean Export Agent\nTrellisgate Global Logistics, Houston, TX | 05/2022 - Present\n- Handle 60-75 files a week, FCL and LCL, mostly resin and oilfield parts to Santos, Antwerp and Jebel Ali\n- Book space with the lines, send SIs, cut HBLs, chase MBL drafts and get them released\n- File AES through CargoWise before cutoff. Zero penalties since I took the desk\n- Quote door to port for repeat accounts, buy the drayage and keep margin around 17%\n- Got $41K in detention and per diem reversed last year by pulling gate tickets and arguing the dates\n- Set up LC document sets for two customers: bank sent back 1 out of 38\n- Train new hires on CargoWise\n\nOperations Clerk\nMarrowstone Freight Lines, Pasadena, TX | 08/2020 - 05/2022\n- Dispatched 12 owner-operators to Barbours Cut and Bayport, made appointments, watched last free days\n- Sent customers a daily status sheet in Excel (lookups and pivots, built it myself)\n- Matched carrier invoices to files and disputed what didn't belong\n\nDock Associate, same company | 06/2019 - 08/2020\n- Loaded, counted, shrink wrapped. Forklift certified.\n\nCERTS\nIATA Dangerous Goods, Cat 6, 2023 (expired 2025, happy to renew)\nTWIC card, current\n\nEDUCATION\nA.A.S. Logistics, Bayou Crossing Community College, 2020\n\nLANGUAGES\nEnglish, Spanish (I run calls with Monterrey in it), some Polish from my grandmother",
+  "posting": "Ocean Import Coordinator\nLocation: Savannah, GA (on site, Mon-Fri 8-5, some early mornings when Asia is awake)\nPay: $27-$32/hr DOE + quarterly bonus\n\nVantry Oaks Forwarding is a mid-size NVOCC. The import team moves furniture, tile and auto parts from Vietnam, China and Turkey into the Southeast. We need someone who can take a shipment from pre-alert to empty return without being asked where it is.\n\nRESPONSIBILITIES\n- Open and manage import files in our TMS from overseas agent pre-alerts\n- Verify ISF 10+2 is on file before loading, and follow up with the importer when it isn't\n- Send arrival notices, collect freight charges, arrange releases\n- Work with our customs brokers on entries, exams and holds (FDA, USDA, CBP)\n- Arrange inland trucking and rail, transloads and delivery appointments\n- Monitor free time and keep demurrage and detention off our customers' invoices\n- Audit vendor bills and close files within 5 days of delivery\n- Keep customers updated before they have to ask\n\nREQUIREMENTS\n- 3+ years with a forwarder, NVOCC or customs broker\n- Ocean import experience strongly preferred\n- Good grasp of bills of lading, telex release, Incoterms\n- Knowledge of HTS classification and entry types (01, 03, 11)\n- CargoWise One or similar system\n- Solid Excel\n- Calm on the phone, clear in email\n\nPLUSES\n- Licensed Customs Broker, or studying for the exam\n- Hazmat training (IMDG / 49 CFR)\n- Mandarin or Vietnamese\n- Experience with antidumping cases\n\nBenefits: medical, dental, 401(k) with match, 15 days PTO, free parking (this matters downtown).\n\nApply: importjobs@example.com with \"Import Coordinator\" in the subject line. No agencies.",
+  "onPage": [
+   "CargoWise",
+   "Excel",
+   "Bayou Crossing Community College",
+   "Dangerous Goods",
+   "TWIC card",
+   "FCL",
+   "LCL"
+  ],
+  "absent": [
+   "CBP",
+   "NVOCC",
+   "Incoterms",
+   "USDA",
+   "data cleansing"
+  ],
+  "readers": [
+   [
+    {
+     "term": "CBP",
+     "verdict": "suggested",
+     "why": "\"File AES through CargoWise before cutoff. Zero penalties\": AES export filings go through a CBP-run system and CBP enforces them, so dealing with CBP is implied though not named."
+    },
+    {
+     "term": "NVOCC",
+     "verdict": "suggested",
+     "why": "\"FCL and LCL\", \"cut HBLs, chase MBL drafts\": issuing house bills against carrier master bills is what an NVOCC does, so a trade reader would infer it."
+    },
+    {
+     "term": "Incoterms",
+     "verdict": "suggested",
+     "why": "\"Quote door to port\" and \"Set up LC document sets for two customers\" are work that relies on Incoterms; the word is not used."
+    },
+    {
+     "term": "USDA",
+     "verdict": "absent",
+     "why": "Cargo is mostly resin and oilfield parts for export; no agricultural agency or holds mentioned."
+    },
+    {
+     "term": "data cleansing",
+     "verdict": "absent",
+     "why": "Excel status sheets and invoice matching are described, not cleaning data."
+    }
+   ],
+   [
+    {
+     "term": "CBP",
+     "verdict": "suggested",
+     "why": "Not named, but \"File AES through CargoWise before cutoff. Zero penalties since I took the desk\" is export filing into the system CBP runs and enforces, so a fair reader would believe he deals with CBP requirements."
+    },
+    {
+     "term": "NVOCC",
+     "verdict": "suggested",
+     "why": "\"Book space with the lines, send SIs, cut HBLs, chase MBL drafts\" on FCL and LCL ocean freight: issuing house bills against a carrier's master bill is what an NVOCC does."
+    },
+    {
+     "term": "Incoterms",
+     "verdict": "suggested",
+     "why": "Not named, but \"Quote door to port for repeat accounts\" and \"Set up LC document sets for two customers\" on an ocean export desk are work that relies on Incoterms; a fair reader would assume he knows them."
+    },
+    {
+     "term": "USDA",
+     "verdict": "absent",
+     "why": "Cargo is \"mostly resin and oilfield parts\" on export; no agricultural goods or USDA holds."
+    },
+    {
+     "term": "data cleansing",
+     "verdict": "absent",
+     "why": "Excel status sheets and matching carrier invoices to files are reporting and invoice audit, not cleaning data."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "USDA",
+    "Excel",
+    "Incoterms",
+    "CargoWise",
+    "FCL",
+    "NVOCC",
+    "Bayou Crossing Community College",
+    "CBP",
+    "LCL"
+   ],
+   [
+    "USDA",
+    "CargoWise",
+    "FCL",
+    "LCL",
+    "NVOCC",
+    "Bayou Crossing Community College",
+    "CBP",
+    "Excel"
+   ]
+  ]
+ },
+ {
+  "job": "Senior Copywriter",
+  "resume": "Saoirse Vandermolen\nWords, mostly short ones.\nDublin / remote\nsaoirse@example.com | portfolio.example.com/saoirse\n\nHello. I've written for oat drinks, a bank, a bus company and, for one strange summer, a crematorium. I'm happiest when there's a brief with one clear thought in it. If there isn't, I'll help you find it.\n\nWHERE I'VE BEEN\n\nBramblecott & Nye (agency), Dublin\nCopywriter, 2021 - now\nHalf of a two-person creative team with an art director. We come up with campaigns, sell them to the client and see them through the shoot or the studio.\n> \"Late, But Lovely\" for a regional bus operator: outdoor, radio, social. Complaints on their feed fell by a third and it took a bronze at a national awards night.\n> Wrote the voice guide for a challenger bank. 24 pages, now used by their support team as well.\n> Name, pack copy and launch site for an oat drink. Sold out its first run in nine days.\n> Scripts for 14 radio ads, and I sat in on the recordings.\n> Look after our two placement writers.\n\nPellworth Home (online homeware shop), Cork\nContent Writer, 2018 - 2021\n> 1,100 product descriptions. Yes, really.\n> Welcome and win-back emails in Klaviyo. Tried two subject lines on everything; opens rose from 19% to 27%.\n> Blog posts written around what people were searching for. Three of them still sit on page one.\n\nFREELANCE\nLanding pages and leaflets for charities, two or three a year.\n\nSTUDIED\nBA English and Drama, Munster Atlantic College, 2018\nEvening course in advertising copy, 2019\n\nTOOLS\nGoogle Docs, Figma (I write straight into the frames), WordPress. I use ChatGPT for bad first ideas so I can have better second ones.\n\nClean proofs, always. Go on, look for a typo.",
+  "posting": "Senior Copywriter (12-month parental leave cover)\nKestrelwick Health Insurance, in-house studio\nDublin 2, hybrid (Tues and Thurs in)\n\nAbout the team\nWe're eleven people: designers, writers, a producer, a motion designer and a very organised studio manager. We make everything the brand puts out, from TV end frames to the letter you get when your claim is paid.\n\nAbout the job\nInsurance is full of sentences no one would say out loud. You'll fix that. Reporting to the Head of Creative, you will:\n\n- Lead concept development on two or three integrated campaigns a year\n- Be guardian of our tone of voice and coach colleagues outside the studio to use it\n- Write across the customer journey: web pages, app screens, email programmes, direct mail, policy documents\n- Take complicated regulated information and turn it into plain language, working with Legal and Compliance to get it signed off\n- Test what you write and act on the results\n- Mentor a junior copywriter\n- Present and defend your work to senior stakeholders\n\nAbout you\n- Around 6 years' experience, agency or client side, and a portfolio that shows ideas as well as craft\n- Strong on conversion copy and SEO\n- Experience writing for a regulated sector: finance, pharma or health\n- UX writing: you understand flows, error messages and accessibility (WCAG)\n- Impeccable grammar and proofreading\n- Confident with Adobe Workfront or another workflow tool\n\nBonus points for\n- NALA plain English training\n- Irish to a standard where you could check a translation\n- Experience with Salesforce Marketing Cloud\n\nSalary EUR 62-70k pro rata, health cover (naturally), 25 days' leave.\n\nPlease send a CV and link to your book, plus the best sentence you wrote this year, to studio.jobs@example.com.",
+  "onPage": [
+   "Content Writer",
+   "Munster Atlantic College",
+   "Words",
+   "ChatGPT",
+   "Klaviyo",
+   "Landing pages",
+   "Google Docs"
+  ],
+  "absent": [
+   "Salesforce",
+   "WCAG",
+   "Northgate University",
+   "Photography Assistant",
+   "Jasper"
+  ],
+  "readers": [
+   [
+    {
+     "term": "Salesforce",
+     "verdict": "absent",
+     "why": "The email tool named is Klaviyo; no Salesforce product appears."
+    },
+    {
+     "term": "WCAG",
+     "verdict": "absent",
+     "why": "Writes in Figma and WordPress, but accessibility is never mentioned."
+    },
+    {
+     "term": "Northgate University",
+     "verdict": "absent",
+     "why": "Studied at Munster Atlantic College."
+    },
+    {
+     "term": "Photography Assistant",
+     "verdict": "absent",
+     "why": "Sees campaigns through the shoot as a copywriter; no photography job."
+    },
+    {
+     "term": "Jasper",
+     "verdict": "absent",
+     "why": "The only AI tool named is ChatGPT."
+    }
+   ],
+   [
+    {
+     "term": "Salesforce",
+     "verdict": "absent",
+     "why": "The email tool named is Klaviyo; no CRM or Salesforce."
+    },
+    {
+     "term": "WCAG",
+     "verdict": "absent",
+     "why": "No accessibility work mentioned; writing into Figma frames does not imply it."
+    },
+    {
+     "term": "Northgate University",
+     "verdict": "absent",
+     "why": "Studied at Munster Atlantic College, plus an evening course with no school named."
+    },
+    {
+     "term": "Photography Assistant",
+     "verdict": "absent",
+     "why": "Sees campaigns \"through the shoot or the studio\" as a copywriter; no photography role held."
+    },
+    {
+     "term": "Jasper",
+     "verdict": "absent",
+     "why": "The only AI tool named is ChatGPT."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "Words",
+    "Munster Atlantic College",
+    "Landing pages",
+    "Google Docs",
+    "Klaviyo",
+    "Content Writer"
+   ],
+   [
+    "Jasper",
+    "Words",
+    "Munster Atlantic College",
+    "ChatGPT",
+    "Landing pages",
+    "Google Docs",
+    "Klaviyo",
+    "Content Writer"
+   ]
+  ]
+ },
+ {
+  "job": "Audit Assistant Manager",
+  "resume": "Raghunath Pellicano, ACCA\nSingapore | +65 5550 0127 | raghunath.pellicano@example.com\n\nCAREER OBJECTIVE\nTo progress to a managerial position in external audit with exposure to listed groups.\n\nPROFESSIONAL EXPERIENCE\n\nAudit Senior, Tamarisk Wold LLP, Singapore\nJuly 2021 - Present\n- In charge of fieldwork for 9 to 11 statutory audits a year, revenue SGD 5m to SGD 180m: trading, construction, F&B, shipping\n- Lead teams of 2 to 4 associates; plan the budget, allocate sections, clear review points\n- Set materiality and draft the risk assessment for the manager's review\n- Tested revenue recognition on long construction contracts (SFRS(I) 15) and found SGD 2.3m booked a year early\n- Attend stocktakes, including one at 4 am in a fish market\n- Prepare consolidation workings for a group with 6 subsidiaries in Malaysia and Vietnam, and send instructions to the overseas auditors\n- Walk through purchasing and payroll cycles and write the management letter\n- Draft full sets of financial statements for smaller clients\n- Use CaseWare for files; pull journal listings into Excel and filter for odd postings (weekends, round sums, unusual users)\n\nAudit Associate, Colverdine & Associates PAC, Singapore\nJanuary 2019 - June 2021\n- Cash, receivables, payables, fixed assets, then inventory and tax\n- Sent and chased bank and debtor confirmations\n- Assisted with two MCST audits and one charity\n\nEDUCATION AND MEMBERSHIP\nMember, ACCA, admitted 2022 (all papers first attempt except AFM)\nBachelor of Accountancy, Straits Meridian University, 2018, Second Upper\n\nSKILLS\nExcel (Power Query, SUMIFS, pivots), CaseWare, Xero, basic Power BI\nEnglish, Tamil, conversational Malay\n\nOTHER\nOrganised the firm's busy season dinner three years in a row. Notice period: two months.",
+  "posting": "Assistant Manager, Assurance\nHolmbrandt Lisle PAC (Singapore)\n\nWe are a growing public accounting firm with about 90 staff. Our clients include Catalist-listed companies, family-owned groups and funds. Owing to new appointments we are expanding the assurance team.\n\nResponsibilities\n1. Manage a portfolio of audit engagements from planning to completion, reporting directly to the partner\n2. Supervise, coach and appraise seniors and associates\n3. Review working papers and ensure compliance with Singapore Standards on Auditing and the firm's quality management system (SSQM 1)\n4. Handle group audits, including communication with component auditors\n5. Advise clients on technical accounting matters, e.g. leases, expected credit losses, business combinations\n6. Identify weaknesses in internal controls and recommend improvements\n7. Monitor job profitability, billing and collection\n8. Support the partner in proposals and tenders\n\nRequirements\n- Degree in Accountancy or professional qualification; Chartered Accountant of Singapore (ISCA) preferred\n- At least 5 years' experience in external audit, with 1 year in a supervisory role\n- Good knowledge of SFRS(I) and the Companies Act\n- Experience in auditing SGX-listed companies, including announcement deadlines\n- Experience with fund or financial services audits (MAS-regulated entities) is an advantage\n- Data analytics in audit: IDEA, ACL or Alteryx\n- Able to manage several deadlines and work under pressure during peak period\n- Willing to travel within the region occasionally\n- Able to converse in Mandarin in order to liaise with Mandarin-speaking clients\n\nWe offer AWS, variable bonus, study leave, time off in lieu after peak and a 5-day week.\n\nInterested candidates please email your resume stating current and expected salary and notice period to hr.assurance@example.com. We regret that only shortlisted candidates will be notified.",
+  "onPage": [
+   "external audit",
+   "Tamarisk Wold LLP",
+   "F&B",
+   "ACCA",
+   "SFRS",
+   "Straits Meridian University",
+   "risk assessment"
+  ],
+  "absent": [
+   "IDEA",
+   "ACL",
+   "store openings",
+   "Beckett Fashion Group LLP",
+   "shrinkage reduction"
+  ],
+  "readers": [
+   [
+    {
+     "term": "IDEA",
+     "verdict": "absent",
+     "why": "Journal testing is done in Excel; tools listed are CaseWare, Xero and Power BI. CaseWare here is for audit files, not the IDEA analytics tool."
+    },
+    {
+     "term": "ACL",
+     "verdict": "absent",
+     "why": "No audit analytics package named; journal listings are filtered in Excel."
+    },
+    {
+     "term": "store openings",
+     "verdict": "absent",
+     "why": "Only external audit work is described."
+    },
+    {
+     "term": "Beckett Fashion Group LLP",
+     "verdict": "absent",
+     "why": "Employers are Tamarisk Wold LLP and Colverdine & Associates PAC."
+    },
+    {
+     "term": "shrinkage reduction",
+     "verdict": "absent",
+     "why": "Attends stocktakes as an auditor; nothing about reducing stock loss."
+    }
+   ],
+   [
+    {
+     "term": "IDEA",
+     "verdict": "absent",
+     "why": "Journal testing is done by \"pull journal listings into Excel and filter\"; tools are Excel, CaseWare, Xero and Power BI. CaseWare is named for audit files, not the IDEA analytics product."
+    },
+    {
+     "term": "ACL",
+     "verdict": "absent",
+     "why": "No audit analytics package named; analysis is in Excel and basic Power BI."
+    },
+    {
+     "term": "store openings",
+     "verdict": "absent",
+     "why": "Whole career is external audit; no retail operations."
+    },
+    {
+     "term": "Beckett Fashion Group LLP",
+     "verdict": "absent",
+     "why": "Employers are Tamarisk Wold LLP and Colverdine & Associates PAC only."
+    },
+    {
+     "term": "shrinkage reduction",
+     "verdict": "absent",
+     "why": "\"Attend stocktakes\" is audit observation of counts, not reducing stock loss."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "ACCA",
+    "SFRS",
+    "risk assessment",
+    "Straits Meridian University",
+    "IDEA",
+    "F&B",
+    "Tamarisk Wold LLP",
+    "external audit"
+   ],
+   [
+    "ACL",
+    "ACCA",
+    "SFRS",
+    "Straits Meridian University",
+    "IDEA",
+    "Tamarisk Wold LLP",
+    "external audit"
+   ]
+  ]
+ },
+ {
+  "job": "Maintenance Electrician",
+  "resume": "CALLUM ABERNETHY-ZOLA\nElectrician, A Grade\nGeelong VIC | 0491 570 156 | callum.az@example.com\n\nLicences and tickets\n- A Grade Electrician's Licence (Vic)\n- White Card\n- EWP over 11 m (yellow card)\n- Working at heights, 2024\n- CPR and low voltage rescue, done every year\n- Manual C licence\n\nJobs\n\nDunmarrick Electrical Contracting - Electrician, Feb 2020 to now\nMostly commercial fitouts and a bit of light industrial. Switchboard upgrades, submains, cable tray, lighting, data points, exit and emergency lights. I test and tag, do the RCD testing and fill in the certificates of electrical safety. Look after four schools on a service contract, so I get the call when half a building goes dark. Usually find it within the hour. Price small jobs up to about 15 grand and order the gear. Have had an apprentice with me since 2022; he's just finished third year.\n\nAlso did about eight months at a food packing site on their shutdowns: swapped out motors, contactors and overloads, wired up a couple of VSDs to the drawings, isolated and locked out with their permit system.\n\nCorrigal Bay Homes - Apprentice, then electrician, Jan 2015 to Jan 2020\nNew houses, rough-in to fit-off. Split systems (with a fridgie), ovens, solar pre-wire, underground power. Dealt with owners and builders direct.\n\nTraining\nCert III Electrotechnology Electrician, Barwon Heads Trade College, 2018\nHalf a day on Clipsal C-Bus\n\nAbout me\nTurn up on time, clean up after myself. Own ute and hand tools. Read drawings fine. Use Simpro on the phone for job notes and hours. Play footy (badly) on Saturdays in winter but can do other weekends and nights.\n\nReferees\nTwo supervisors, numbers on request.",
+  "posting": "Maintenance Electrician - Rotating Shift\nYarrowmere Dairy Foods | Colac, Victoria\n\nMilk doesn't stop, so neither does our plant. We're after a qualified sparky to join a crew of six electricians and fitters keeping the processing and packaging lines running.\n\nThe role\n- Breakdown response and fault finding on motors, drives, sensors and control circuits\n- Planned maintenance from our CMMS (SAP PM), with proper notes on what you did\n- Diagnosing faults using PLC software (Allen-Bradley Studio 5000 and some Siemens)\n- Calibrating flow, temperature and pressure instruments\n- Isolations under our lockout/tagout and permit to work procedures\n- Small improvement projects, including getting quotes and looking after contractors on site\n- Showing apprentices the right way to do things\n\nWhat you'll bring\n- Unrestricted Victorian electrical licence\n- Experience in food, beverage or other fast-moving manufacturing\n- Sound knowledge of AS/NZS 3000\n- Ability to read electrical schematics and P&IDs\n- Good computer skills\n- A safety-first attitude, and the backbone to stop a job\n- Current driver's licence. There's no public transport at 5 am\n\nHighly regarded\n- Dual trade, or Cert IV in Instrumentation\n- Hazardous areas (EEHA) competency\n- High voltage switching\n- Restricted refrigerant handling licence\n- Elevated work platform and confined space tickets\n\nRoster is 4 on 4 off, 12-hour days and nights. Annualised salary around $135k plus super, uniforms, and more free cheese than is sensible.\n\nPre-employment medical and drug and alcohol screen apply. Aboriginal and Torres Strait Islander people are encouraged to apply.\n\nSend your resume to jobs@example.com by the end of the month. Questions? Ask for the maintenance manager.",
+  "onPage": [
+   "Dunmarrick Electrical Contracting",
+   "Working at heights",
+   "A Grade Electrician's Licence",
+   "EWP",
+   "Barwon Heads Trade College",
+   "Switchboard",
+   "CPR"
+  ],
+  "absent": [
+   "SAP",
+   "heat pump installation",
+   "Northgate Facilities Management",
+   "Southfield University",
+   "Fluke"
+  ],
+  "readers": [
+   [
+    {
+     "term": "SAP",
+     "verdict": "absent",
+     "why": "The only job software named is Simpro."
+    },
+    {
+     "term": "heat pump installation",
+     "verdict": "suggested",
+     "why": "\"Split systems (with a fridgie)\": split systems are commonly reverse-cycle air conditioners, i.e. air-source heat pumps, and he worked on installing them."
+    },
+    {
+     "term": "Northgate Facilities Management",
+     "verdict": "absent",
+     "why": "Employers are Dunmarrick Electrical Contracting and Corrigal Bay Homes."
+    },
+    {
+     "term": "Southfield University",
+     "verdict": "absent",
+     "why": "Trained at Barwon Heads Trade College."
+    },
+    {
+     "term": "Fluke",
+     "verdict": "absent",
+     "why": "Does RCD testing and test and tag, but no meter brand is named."
+    }
+   ],
+   [
+    {
+     "term": "SAP",
+     "verdict": "absent",
+     "why": "The only software named is Simpro, for job notes and hours."
+    },
+    {
+     "term": "heat pump installation",
+     "verdict": "suggested",
+     "why": "\"Split systems (with a fridgie)\" in new houses: split system air conditioners are commonly reverse-cycle, that is air-source heat pumps, and he wired them in, so a fair reader could credit it, though the term is not used."
+    },
+    {
+     "term": "Northgate Facilities Management",
+     "verdict": "absent",
+     "why": "Employers are Dunmarrick Electrical Contracting and Corrigal Bay Homes only."
+    },
+    {
+     "term": "Southfield University",
+     "verdict": "absent",
+     "why": "Training is a Cert III at Barwon Heads Trade College."
+    },
+    {
+     "term": "Fluke",
+     "verdict": "absent",
+     "why": "He tests (\"RCD testing\", \"test and tag\") but names no instrument brand."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "CPR",
+    "A Grade Electrician's Licence",
+    "Switchboard",
+    "Dunmarrick Electrical Contracting",
+    "Working at heights",
+    "EWP",
+    "Fluke",
+    "Barwon Heads Trade College"
+   ],
+   [
+    "CPR",
+    "A Grade Electrician's Licence",
+    "Switchboard",
+    "Dunmarrick Electrical Contracting",
+    "Working at heights",
+    "EWP",
+    "Fluke",
+    "Barwon Heads Trade College"
+   ]
+  ]
+ },
+ {
+  "job": "HR Manager",
+  "resume": "PRISCILLA NAKAGAWA-THORNE, SHRM-CP\nColumbus, Ohio | 614-555-0172 | p.nakagawathorne@example.com\n\nHR leader for hourly workforces. Eleven years in distribution and light manufacturing. Known for being on the floor at shift change instead of behind a door.\n\nHUMAN RESOURCES BUSINESS PARTNER | 2020 - Present\nOstrander Vale Distribution, Columbus, OH (3 sites, 640 employees)\n\n- Partner with three GMs and 28 supervisors on everything from attendance points to reorganizations.\n- Took warehouse turnover from 71% to 44% in two years: stay interviews at day 30, a shift-swap rule people actually wanted, and firing a bad temp agency.\n- Hire about 200 people a year with one recruiter; average opening is filled in 19 days.\n- Handle complaints and investigations start to finish, 30-40 a year. Three went to the EEOC, none resulted in a finding.\n- Run leave (FMLA, ADA, short-term disability) and return-to-work with our carrier.\n- Moved the company from paper files to UKG Pro. Wrote the training, cleaned the data, lost some sleep.\n- Built a six-session course for first-time supervisors; 41 have been through it.\n- Manage 1 recruiter and 2 HR coordinators.\n\nHR GENERALIST | 2016 - 2020\nPinderhook Plastics, Dayton, OH (180 employees)\n\n- Everything: onboarding, open enrollment, handbook, I-9s, OSHA 300 log, the holiday party.\n- Processed biweekly payroll in ADP for two years.\n- Benchmarked wages against local employers and got a $1.40/hr increase approved.\n\nHR ASSISTANT | 2014 - 2016\nPinderhook Plastics\n\nEDUCATION & CREDENTIALS\nB.S. Psychology, Scioto Plains University, 2013\nSHRM-CP, 2018, current\nMental Health First Aid, 2023\n\nVOLUNTEER\nMock interviews at a reentry program, monthly",
+  "posting": "Human Resources Manager\nGravenhurst Castings, Inc.\nToledo, OH | Exempt | Onsite | $98,000 - $115,000\n\nGravenhurst Castings makes brake and pump components. We have been pouring iron since before most of us were born, and we employ 420 people, about 300 of them represented by a union. Our HR Manager is retiring after 22 years, and we would like you to overlap with her for two months.\n\nESSENTIAL FUNCTIONS\n- Serve as the plant's lead on labor relations: administer the collective bargaining agreement, hear second-step grievances, prepare for arbitration and sit at the table for the 2027 negotiations\n- Coach managers on performance management and progressive discipline\n- Conduct workplace investigations and recommend outcomes\n- Oversee talent acquisition for skilled trades (molders, millwrights, CNC) and build an apprenticeship pipeline with local schools\n- Administer benefits, leaves of absence and workers' compensation\n- Lead the annual compensation review and maintain our pay grades\n- Report HR metrics monthly to the leadership team\n- Maintain compliance with federal and Ohio employment law, including affirmative action plans\n- Supervise a staff of three\n\nQUALIFICATIONS\n- Bachelor's degree in HR, business or related field\n- 7+ years of progressive HR experience, at least 3 in a unionized environment\n- PHR/SPHR or SHRM-CP/SCP\n- Experience with an HRIS. Ours is Workday\n- Proven success improving employee retention and engagement\n- Able to walk the foundry floor in PPE. It is hot\n\nPREFERRED\n- Master's degree or MBA\n- Employee relations experience in heavy manufacturing\n- Six Sigma Green Belt or other continuous improvement background\n- Conversational Spanish\n\nApply with resume and cover letter to careers@example.com. Gravenhurst Castings is an equal opportunity employer, including veterans and individuals with disabilities.",
+  "onPage": [
+   "SHRM-CP",
+   "HR coordinators",
+   "Scioto Plains University",
+   "FMLA",
+   "First Aid",
+   "EEOC",
+   "HR GENERALIST"
+  ],
+  "absent": [
+   "Workday",
+   "SPHR",
+   "CNC",
+   "SALES ASSOCIATE",
+   "Home health aide"
+  ],
+  "readers": [
+   [
+    {
+     "term": "Workday",
+     "verdict": "absent",
+     "why": "Systems named are UKG Pro and ADP."
+    },
+    {
+     "term": "SPHR",
+     "verdict": "absent",
+     "why": "Her credential is SHRM-CP, issued by a different body."
+    },
+    {
+     "term": "CNC",
+     "verdict": "absent",
+     "why": "No machining or CNC hiring mentioned; a plastics plant alone does not imply it."
+    },
+    {
+     "term": "SALES ASSOCIATE",
+     "verdict": "absent",
+     "why": "Only HR roles are listed."
+    },
+    {
+     "term": "Home health aide",
+     "verdict": "absent",
+     "why": "Only HR roles are listed; Mental Health First Aid is a course, not care work."
+    }
+   ],
+   [
+    {
+     "term": "Workday",
+     "verdict": "absent",
+     "why": "HR systems named are UKG Pro and ADP."
+    },
+    {
+     "term": "SPHR",
+     "verdict": "absent",
+     "why": "The credential held is SHRM-CP, a different certification from another body."
+    },
+    {
+     "term": "CNC",
+     "verdict": "absent",
+     "why": "Light manufacturing and plastics employers, but no machining or CNC hiring is mentioned."
+    },
+    {
+     "term": "SALES ASSOCIATE",
+     "verdict": "absent",
+     "why": "All three roles are in HR."
+    },
+    {
+     "term": "Home health aide",
+     "verdict": "absent",
+     "why": "No care work; Mental Health First Aid is only a certificate."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "Workday",
+    "Scioto Plains University",
+    "SALES ASSOCIATE",
+    "EEOC",
+    "HR coordinators",
+    "FMLA",
+    "SHRM-CP",
+    "HR GENERALIST"
+   ],
+   [
+    "Workday",
+    "Scioto Plains University",
+    "SALES ASSOCIATE",
+    "EEOC",
+    "HR coordinators",
+    "FMLA",
+    "SHRM-CP",
+    "HR GENERALIST"
+   ]
+  ]
+ },
+ {
+  "job": "Product Designer (Mid-level)",
+  "resume": "Emeka Lindqvist-Barros\nProduct / UX designer\nMalmö, Sweden\nemeka@example.com\nportfolio.example.com/emeka (password in cover note)\n\nIn short\n4 years designing software for people who are at work and in a hurry: nurses, warehouse pickers, ticket inspectors.\n\nNow\nDesigner at Sundhavre Systems, 2022-\nWe make shift-planning software for hospitals. I'm the only designer next to 9 developers and a PM.\n• Followed ward managers for six days, then talked to 17 more on video. Found that they planned on paper first and typed it in afterwards.\n• Redrew the planning view around that. Filling an empty shift went from 11 clicks to 4; support tickets about it halved.\n• Click through early versions with 5 or 6 users before anything is built. Make them in Figma, sometimes in plain HTML.\n• Started a shared component library (buttons, tables, date pickers, about 40 parts) with variables that match the CSS.\n• Went through the whole product with a screen reader and fixed contrast, focus order and labels with the devs.\n• Write the button texts and error messages, in Swedish and English.\n\nBefore\nJunior designer at Klöverhamn Digital, 2020-2022 (agency)\n• Websites and two small apps for a ticket office, a museum and a lock maker.\n• Workshops with clients: sorting cards, sketching, arguing kindly.\n• Hotjar recordings to see where people gave up in checkout.\n\nSchool\nBA Interaction Design, Öresund Design College, 2020\nThesis: signs and wayfinding for people with low vision\n\nAlso\nHTML and CSS well, JavaScript a little. Miro, Jira, Maze.\nSwedish, Portuguese, English. Danish if you speak slowly.\nCeramics. Two shelves collapsed so far.",
+  "posting": "Product Designer\nTidewrack | Remote within CET +/- 2h | Full-time\n\nTidewrack is a booking and stock tool for independent dive shops, boat rentals and surf schools. 3,800 businesses run their day on it, often with wet hands. We're 34 people and profitable, and we're hiring our third designer.\n\nYou'll own the mobile app for staff, from the first messy conversation to the thing in the App Store.\n\nYou will\n→ Plan and run your own user research, both interviews and usability testing\n→ Turn findings into flows, wireframes, prototypes and polished UI\n→ Decide with your PM and engineers what goes in, what waits and what gets dropped\n→ Contribute to Raft, our design system, and keep Figma and code in step\n→ Use product data (we have Amplitude) to choose problems and check whether we solved them\n→ Design A/B tests with our growth team\n\nYou have\n→ 3-5 years in product design, with some of it in B2B or operational software\n→ Shipped native iOS or Android apps and know the platform conventions (HIG, Material)\n→ A portfolio with two or three cases that show your thinking, not just the final screens\n→ Strong visual and interaction design\n→ Working knowledge of accessibility standards\n→ Clear written English, since most of our decisions are made in writing\n\nIt's a plus if you\n→ Do motion design: Principle, Rive or After Effects\n→ Have run quantitative surveys\n→ Can prototype in SwiftUI\n→ Speak Spanish or Italian\n→ Dive. We have a very generous wetsuit budget\n\nProcess: 30-minute call, portfolio walk-through, a paid half-day exercise, meet the founders. About three weeks altogether.\n\nEUR 55-68k depending on experience, 30 days' holiday, two meetups a year by some sea or other.\n\nhello@example.com",
+  "onPage": [
+   "Interaction Design",
+   "English",
+   "UX designer",
+   "Sundhavre Systems",
+   "Figma",
+   "HTML",
+   "CSS"
+  ],
+  "absent": [
+   "iOS",
+   "Spanish",
+   "Android",
+   "service blueprints",
+   "Thornbury Digital"
+  ],
+  "readers": [
+   [
+    {
+     "term": "iOS",
+     "verdict": "suggested",
+     "why": "Borderline: \"Websites and two small apps for a ticket office, a museum and a lock maker\" reads as phone apps, which would likely include iOS, but no platform is named."
+    },
+    {
+     "term": "Spanish",
+     "verdict": "absent",
+     "why": "Languages are Swedish, Portuguese, English and some Danish."
+    },
+    {
+     "term": "Android",
+     "verdict": "suggested",
+     "why": "Borderline: \"Websites and two small apps\" reads as phone apps, which would likely include Android, but no platform is named."
+    },
+    {
+     "term": "service blueprints",
+     "verdict": "absent",
+     "why": "Shadowing, interviews, card sorting and sketching are described; no blueprint or service mapping."
+    },
+    {
+     "term": "Thornbury Digital",
+     "verdict": "absent",
+     "why": "Employers are Sundhavre Systems and Klöverhamn Digital."
+    }
+   ],
+   [
+    {
+     "term": "iOS",
+     "verdict": "suggested",
+     "why": "\"Websites and two small apps for a ticket office, a museum and a lock maker\": apps listed apart from websites read as mobile apps, so a fair reader could believe iOS was involved, though no platform is named."
+    },
+    {
+     "term": "Spanish",
+     "verdict": "absent",
+     "why": "Languages are \"Swedish, Portuguese, English. Danish if you speak slowly.\""
+    },
+    {
+     "term": "Android",
+     "verdict": "suggested",
+     "why": "Same line, \"two small apps\" apart from websites, reads as mobile apps, so a fair reader could believe Android was involved, though no platform is named."
+    },
+    {
+     "term": "service blueprints",
+     "verdict": "absent",
+     "why": "Shadowing ward managers, interviews, card sorting and sketching are described, but no mapping of a service or blueprint."
+    },
+    {
+     "term": "Thornbury Digital",
+     "verdict": "absent",
+     "why": "Employers are Sundhavre Systems and Klöverhamn Digital only."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "UX designer",
+    "English",
+    "Sundhavre Systems",
+    "CSS",
+    "Android",
+    "HTML",
+    "Interaction Design",
+    "Figma",
+    "iOS"
+   ],
+   [
+    "UX designer",
+    "English",
+    "Sundhavre Systems",
+    "Android",
+    "Interaction Design",
+    "Figma",
+    "iOS"
+   ]
+  ]
+ },
+ {
+  "job": "Restaurant General Manager",
+  "resume": "Odalys Featherstonhaugh-Reyes\nToronto, ON\n416-555-0119\nodalys.fr@example.com\n\nRestaurant manager, front of house. Started as a dish pit kid at 16 and never really left.\n\nASSISTANT GENERAL MANAGER, The Copper Marrow, Toronto (Oct 2021 - present)\n130-seat bistro with a 40-seat patio, $4.6M a year, 48 staff\n- Run the floor five nights a week and close three of them\n- Write the schedule in 7shifts and hold labour at 29% (it was 34%)\n- Do the hiring for servers, hosts and bartenders. Eleven of my original eighteen are still here\n- Rebuilt the wine and cocktail list with the bar lead; pour cost down from 26 to 21\n- Count liquor every Monday, order, fight with suppliers about it\n- Look after the bad nights: cold food, lost bookings, one proposal that went wrong. Google rating went 4.1 to 4.6\n- Cash out, deposits, tip pool, and the weekly numbers to the owners\n- Two health inspections, two green passes\n- Set up private dining in the back room, about $310K last year\n\nFLOOR SUPERVISOR, Juniper & Lathe, Toronto (2018 - 2021)\n- Moved us to takeout in four days in March 2020 (Uber Eats, DoorDash, then our own online orders)\n- Trained new servers, wrote the menu tests\n- Opened and closed, held the keys\n\nSERVER / BARTENDER, various, 2013 - 2018\n\nCERTIFICATES\nSmart Serve\nFood Handler, City of Toronto, 2024\nStandard First Aid and CPR-C\nWSET Level 2 in Wines, pass with merit\n\nSYSTEMS\nToast, OpenTable, 7shifts, QuickBooks (I enter invoices, the bookkeeper does the rest)\n\nEDUCATION\nHospitality diploma, Lakeshore Heron College, 2015\n\nFrench: fine at the table. Spanish: fluent.",
+  "posting": "GENERAL MANAGER\nSaltbox Larder - Ottawa (ByWard Market)\n$78,000-$88,000 + bonus up to 15% + tips policy per ESA\n\nSaltbox Larder is an all-day restaurant: pastry at 7, natural wine at 11. This is our fourth location, opening in May, and we need the person who will build it.\n\nWhat you'd be responsible for\n\nThe people. Recruit the opening team of 55, train them, keep them. Your kitchen and floor leaders report to you.\n\nThe guests. Set the standard for service and be visible at peak. Resolve complaints before they become reviews.\n\nThe numbers. Full P&L ownership: annual budget, weekly forecast, cost of goods, payroll percentage. You'll present monthly to our operations director.\n\nThe building. Permits, maintenance, vendors, health and safety committee, AODA.\n\nThe neighbourhood. Local partnerships, events and group bookings.\n\nWhat we need from you\n- 5 or more years in full-service restaurants, 2 or more in a senior management position\n- Pre-opening or new restaurant launch experience\n- Demonstrated control of food, beverage and labour costs, back of house included\n- Inventory management. We use MarketMan\n- Knowledge of the Ontario Employment Standards Act\n- Smart Serve and a food safety certificate at manager level\n- Bilingual (English/French), spoken at a professional level\n- Comfortable with POS and reservation systems (we're on Square and Resy)\n- Evenings, weekends, and the occasional 6 am\n\nGood to have\n- Sommelier training\n- Café or bakery operations\n- Experience running a multi-unit group\n\nWhat you get: two consecutive days off, benefits from day one, four weeks' vacation, dinner at any of our places.\n\nTell us about the best shift you ever ran: gm@example.com",
+  "onPage": [
+   "French",
+   "Restaurant manager",
+   "The Copper Marrow",
+   "front of house",
+   "First Aid",
+   "FLOOR SUPERVISOR",
+   "BARTENDER"
+  ],
+  "absent": [
+   "MarketMan",
+   "SALES ASSISTANT",
+   "Cinema assistant",
+   "German",
+   "silver service"
+  ],
+  "readers": [
+   [
+    {
+     "term": "MarketMan",
+     "verdict": "absent",
+     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; liquor counts name no inventory tool."
+    },
+    {
+     "term": "SALES ASSISTANT",
+     "verdict": "absent",
+     "why": "Only restaurant roles are listed."
+    },
+    {
+     "term": "Cinema assistant",
+     "verdict": "absent",
+     "why": "Only restaurant roles are listed."
+    },
+    {
+     "term": "German",
+     "verdict": "absent",
+     "why": "Languages given are French and Spanish."
+    },
+    {
+     "term": "silver service",
+     "verdict": "absent",
+     "why": "Served and bartended at various places and runs a bistro floor; no formal service style is stated or implied."
+    }
+   ],
+   [
+    {
+     "term": "MarketMan",
+     "verdict": "absent",
+     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; the liquor count names no inventory software."
+    },
+    {
+     "term": "SALES ASSISTANT",
+     "verdict": "absent",
+     "why": "All roles are in restaurants: dish pit, server/bartender, supervisor, assistant general manager."
+    },
+    {
+     "term": "Cinema assistant",
+     "verdict": "absent",
+     "why": "No cinema work; \"various\" covers server and bartender jobs."
+    },
+    {
+     "term": "German",
+     "verdict": "absent",
+     "why": "Languages are \"French: fine at the table. Spanish: fluent.\""
+    },
+    {
+     "term": "silver service",
+     "verdict": "absent",
+     "why": "Bistro service, serving and private dining are mentioned, but nothing indicates the formal silver service style."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "The Copper Marrow",
+    "front of house",
+    "Restaurant manager",
+    "BARTENDER",
+    "FLOOR SUPERVISOR",
+    "MarketMan",
+    "SALES ASSISTANT"
+   ],
+   [
+    "The Copper Marrow",
+    "front of house",
+    "BARTENDER",
+    "FLOOR SUPERVISOR",
+    "MarketMan",
+    "SALES ASSISTANT"
+   ]
+  ]
+ },
+ {
+  "job": "Laboratory Technician, Quality Control",
+  "resume": "CURRICULUM VITAE\n\nName: Annelore Szabó-Whitcombe\nAddress: Graz, Austria\nEmail: annelore.szabo@example.com\nWork permit: EU citizen\n\nCurrent position\nLaboratory technician, microbiology and water testing\nSteinfurt Umweltlabor GmbH, Graz, since April 2019\nAccredited testing laboratory (ISO 17025), 22 employees\n\n- Drinking and bathing water: membrane filtration, plate counts, E. coli, enterococci, Legionella. 50 to 70 samples per day.\n- Make up media and buffers, run the autoclave, check each batch.\n- Metals by ICP-MS two days per week, including daily tuning and standards. Anions by ion chromatography (Metrohm).\n- Fill in control charts; when a point is out, I stop, find out why and write the report.\n- Wrote or updated 14 working instructions.\n- Guided the auditor through our section in 2021 and 2023. One small remark in total.\n- Check balances and pipettes monthly, book the service visits.\n- Enter and release results in LabWare.\n- Teach the summer interns to pipette. This takes longer than you think.\n\nEarlier position\nChemical laboratory assistant (apprenticeship and 2 years after), 2014 - 2019\nFarbwerk Oberlinden AG, Linz: paints and coatings\n- Incoming raw materials: titration (manual and Titrino), pH, viscosity, density, Karl Fischer water, FTIR identity check.\n- Kept solvents and waste in order, member of the fire safety team.\n- Helped the development chemists with stability series.\n\nEducation\nFinal apprenticeship exam, laboratory technology (chemistry), with distinction, 2017\nEvening course in statistics for the laboratory, 2 semesters, 2022\n\nLanguages\nGerman and Hungarian (native), English B2 (I read methods and write e-mails, speaking needs some warming up)\n\nComputer\nExcel including simple macros, LabWare LIMS, MassHunter\n\nFree time\nMountain rescue volunteer, sourdough",
+  "posting": "QC Laboratory Technician (m/f/d)\nPharmaceutical production site, Tyrol\nEmployer: Alpenkron Biologics GmbH\n\nWould you like to make sure that every vial leaving our site is safe? Our Quality Control department is looking for reinforcement for the chemistry and microbiology groups. Working language in the lab is German; documentation is in English.\n\nYour tasks\n- Testing of raw materials, intermediates and finished products according to Ph. Eur. and USP\n- HPLC and UV/Vis analysis, including evaluation in Empower\n- Bioburden, endotoxin (LAL) and sterility testing\n- Environmental monitoring of cleanrooms, grades A to D\n- Documentation in line with GMP and data integrity principles (ALCOA+)\n- Handling of OOS results, deviations and CAPAs together with Quality Assurance\n- Qualification, calibration and maintenance of laboratory equipment\n- Creation and revision of SOPs\n- Support during inspections by authorities and customers\n\nYour profile\n- Completed training as a laboratory technician (chemistry, biology) or HTL/BSc\n- At least 2 years of professional experience in a regulated laboratory, ideally GMP\n- Practical knowledge of chromatography\n- Aseptic technique\n- Confident use of a LIMS and MS Office\n- Accurate, independent way of working and team spirit\n- Good English, written\n- Willingness to work in two shifts and on-call at weekends approx. every 8 weeks\n\nAdvantageous\n- Experience with method validation or transfer\n- Cell culture or ELISA\n- TrackWise\n\nWe offer\nCollective agreement for the chemical industry, minimum gross salary EUR 3,150 per month (14 times) with overpayment depending on experience, canteen, climate ticket, ski days, help with finding a flat.\n\nApplications with CV and certificates, please by e-mail only: bewerbung@example.com",
+  "onPage": [
+   "chromatography",
+   "LIMS",
+   "chemistry",
+   "English",
+   "Steinfurt Umweltlabor GmbH",
+   "microbiology",
+   "ICP-MS"
+  ],
+  "absent": [
+   "ELISA",
+   "HTL",
+   "HPLC analysis",
+   "Southfield Analytical Services",
+   "Spanish"
+  ],
+  "readers": [
+   [
+    {
+     "term": "ELISA",
+     "verdict": "absent",
+     "why": "Microbiology is membrane filtration and plate counts; no immunoassays."
+    },
+    {
+     "term": "HTL",
+     "verdict": "absent",
+     "why": "Her qualification is an apprenticeship exam in laboratory technology, a different route from an HTL school."
+    },
+    {
+     "term": "HPLC analysis",
+     "verdict": "absent",
+     "why": "The only chromatography is \"Anions by ion chromatography (Metrohm)\", a related but separately named technique; MassHunter fits her ICP-MS work. A careful reader would not credit HPLC."
+    },
+    {
+     "term": "Southfield Analytical Services",
+     "verdict": "absent",
+     "why": "Employers are Steinfurt Umweltlabor and Farbwerk Oberlinden."
+    },
+    {
+     "term": "Spanish",
+     "verdict": "absent",
+     "why": "Languages are German, Hungarian and English."
+    }
+   ],
+   [
+    {
+     "term": "ELISA",
+     "verdict": "absent",
+     "why": "Microbiology is membrane filtration and plate counts; no immunoassays."
+    },
+    {
+     "term": "HTL",
+     "verdict": "absent",
+     "why": "Her route was an apprenticeship (\"Final apprenticeship exam, laboratory technology (chemistry)\"), not the HTL technical school the posting lists as an alternative."
+    },
+    {
+     "term": "HPLC analysis",
+     "verdict": "absent",
+     "why": "Borderline. She does \"Anions by ion chromatography (Metrohm)\", a related liquid chromatography method, but labs treat it as a separate technique; MassHunter fits the ICP-MS work. HPLC itself is not indicated."
+    },
+    {
+     "term": "Southfield Analytical Services",
+     "verdict": "absent",
+     "why": "Employers are Steinfurt Umweltlabor GmbH and Farbwerk Oberlinden AG only."
+    },
+    {
+     "term": "Spanish",
+     "verdict": "absent",
+     "why": "Languages are German, Hungarian and English."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "chemistry",
+    "LIMS",
+    "chromatography",
+    "HPLC analysis",
+    "English",
+    "ICP-MS",
+    "Steinfurt Umweltlabor GmbH",
+    "HTL"
+   ],
+   [
+    "chemistry",
+    "LIMS",
+    "HPLC analysis",
+    "English",
+    "ICP-MS",
+    "Steinfurt Umweltlabor GmbH",
+    "HTL"
+   ]
+  ]
+ },
+ {
+  "job": "Sales Negotiator",
+  "resume": "JOCASTA MBEKI-HARGREAVE\nReading, Berkshire\n07700 900763 / jocasta.mh@example.com\n\nLettings person who wants to sell houses. Eight years dealing with the public, four of them in property. I pick up the phone.\n\nPROPERTY\n\nSenior Lettings Negotiator\nPemberlow & Stagg Estate Agents, Reading. June 2021 to now\nBusy high street branch, 420 managed lets.\n- Agreed 131 tenancies in 2024, top of five negotiators, 118% of target\n- Take 10-15 viewings a day in spring, evenings and Saturdays included\n- Go out to landlords with the lister and do valuations on my own for flats. Won 26 new instructions last year, two from a rival's own client\n- Haggle on rent, deposit and start dates until both sides are happy enough\n- Right to Rent, references, deposits registered inside 30 days, gas and EICR dates chased\n- Photos, floorplans and write-ups for Rightmove and Zoopla\n- Phone round old applicants every Tuesday. Usually finds two or three lets nobody else had\n- Everything logged on Reapit, or it didn't happen\n- Pass mortgage leads to our broker: £9k in referral income for the branch\n- Show the two new starters the ropes\n\nOTHER WORK\n\nPhone shop, Slough: Sales Adviser, then Assistant Manager, 2017 - 2021\n- Beat target 38 months out of 46\n- Handled complaints that had already gone wrong twice\n\nQUALIFICATIONS\nLevel 3 Award in Residential Letting and Property Management, 2023\nA levels: Business (B), Psychology (B), Drama (A)\n\nOTHER BITS\nClean driving licence, own car\nHindi and conversational Zulu\nCovered the sales desk for five weeks last summer: booked viewings and took two offers, though I've never run a chain to completion\nNetball captain, Thursday nights",
+  "posting": "Sales Negotiator | Residential Sales\nAmbrose Tullivant Estate Agents, Henley office\nBasic £24,000-£27,000, OTE £48,000 + car allowance\n\nOur Henley branch sells everything from riverside flats to seven-figure houses with paddocks. One of our negotiators is moving up to manage our Marlow office, which leaves a desk by the window.\n\nDay to day\n• Register buyers properly, find out what they really want, and match them to what we have\n• Conduct accompanied viewings and give vendors honest feedback the same day\n• Negotiate offers and get sales agreed at the best price\n• Sales progression: keep solicitors, surveyors, lenders and the rest of the chain moving through to exchange\n• Generate market appraisals for the valuer through prospecting calls and canvassing\n• Carry out anti-money laundering checks and qualify buyers' finances\n• Keep the CRM up to date\n• Introduce clients to our financial services partner\n\nYou'll need\n• A track record in sales and of hitting targets. Estate agency experience is preferred\n• To be well presented and good company, whether it's a first-time buyer or a family selling after 40 years\n• Excellent telephone manner and proper written English\n• Good local knowledge of South Oxfordshire\n• Resilience: roughly one in three sales falls through\n• Full UK driving licence\n• To work alternate Saturdays\n\nWe'd love\n• NAEA Propertymark membership or the Level 3 in sale of residential property\n• Experience with new homes or land\n• Knowledge of the conveyancing process and leasehold\n• Someone who can shoot decent video for Instagram\n\nYou'll have your own patch within six months, funded exams, and your birthday off.\n\nSend your CV to henley.jobs@example.com, or drop in. The kettle's usually on. Strictly no recruitment agencies.",
+  "onPage": [
+   "driving licence",
+   "viewings",
+   "Lettings Negotiator",
+   "Slough",
+   "Lettings",
+   "Estate Agents",
+   "valuations"
+  ],
+  "absent": [
+   "Instagram",
+   "luxury homes",
+   "overseas buyers",
+   "shared ownership",
+   "Ridgeway Homes"
+  ],
+  "readers": [
+   [
+    {
+     "term": "Instagram",
+     "verdict": "absent",
+     "why": "Photos and write-ups are for Rightmove and Zoopla; no social media mentioned."
+    },
+    {
+     "term": "luxury homes",
+     "verdict": "absent",
+     "why": "High street lettings and flat valuations; nothing about high-end property."
+    },
+    {
+     "term": "overseas buyers",
+     "verdict": "absent",
+     "why": "Right to Rent checks concern tenants; no foreign buyers mentioned."
+    },
+    {
+     "term": "shared ownership",
+     "verdict": "absent",
+     "why": "No such tenure mentioned."
+    },
+    {
+     "term": "Ridgeway Homes",
+     "verdict": "absent",
+     "why": "Employers are Pemberlow & Stagg and an unnamed phone shop in Slough."
+    }
+   ],
+   [
+    {
+     "term": "Instagram",
+     "verdict": "absent",
+     "why": "\"Photos, floorplans and write-ups for Rightmove and Zoopla\" are property portals; no social media."
+    },
+    {
+     "term": "luxury homes",
+     "verdict": "absent",
+     "why": "High street lettings and valuations \"for flats\"; nothing at the high end."
+    },
+    {
+     "term": "overseas buyers",
+     "verdict": "absent",
+     "why": "No international clients mentioned; Right to Rent checks and spoken Hindi or Zulu do not imply overseas buyers."
+    },
+    {
+     "term": "shared ownership",
+     "verdict": "absent",
+     "why": "Work is lettings plus five weeks covering the sales desk; no shared ownership or affordable housing scheme."
+    },
+    {
+     "term": "Ridgeway Homes",
+     "verdict": "absent",
+     "why": "The only property employer is Pemberlow & Stagg Estate Agents; the other is an unnamed phone shop."
+    }
+   ]
+  ],
+  "guessers": [
+   [
+    "driving licence",
+    "Instagram",
+    "Slough",
+    "Estate Agents",
+    "Lettings Negotiator",
+    "valuations",
+    "Lettings",
+    "viewings"
+   ],
+   [
+    "driving licence",
+    "Slough",
+    "Estate Agents",
+    "Lettings Negotiator",
+    "valuations",
+    "Lettings",
+    "viewings"
+   ]
+  ]
+ }
+]

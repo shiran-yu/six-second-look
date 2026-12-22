@@ -198,7 +198,7 @@ test("verdictScript is built from the numbers", () => {
     verdictScript(summaryOf(6, 4, 2, 0.55), ["Python", "Lumen Labs"], ["Docker", "CI/CD"]),
     "6 people saw your page for six seconds each. 4 people picked the right job. 2 people would call you. " +
       "They remembered Python and Lumen Labs best. Least noticed were Docker and CI/CD. " +
-      "With guesses taken out, 55 percent of the tested terms stuck.",
+      "With wrong picks taken off, the score is 55 out of 100.",
   );
 });
 
@@ -214,12 +214,12 @@ test("verdictScript gets singulars, plurals and extremes right", () => {
   assert.equal(
     all,
     "5 people saw your page for six seconds each. All 5 picked the right job. All 5 would call you. " +
-      "With guesses taken out, 100 percent of the tested terms stuck.",
+      "With wrong picks taken off, the score is 100 out of 100.",
   );
 
   const none = verdictScript(summaryOf(5, 0, 0, -0.1), ["Epic"], [])!;
   assert.match(none, /Nobody picked the right job\. Nobody would call you\./);
-  assert.match(none, /Their answers were no better than guessing\.$/);
+  assert.match(none, /Their answers were no better than tapping at random\.$/);
   assert.doesNotMatch(none, /percent|Least noticed/);
 });
 
@@ -261,7 +261,7 @@ test("verdictScript names fewer terms when the labels are very long", () => {
   const script = verdictScript(summaryOf(8, 5, 3, 0.4), veryLong, veryLong)!;
   assert.ok(script.split(/\s+/).length < 60);
   assert.match(script, /^8 people saw your page/);
-  assert.match(script, /40 percent of the tested terms stuck\.$/);
+  assert.match(script, /the score is 40 out of 100\.$/);
 });
 
 test("verdictScript does not let one endless word through", () => {

@@ -272,9 +272,9 @@ test("no sentence in the view carries a percentage below five answers", () => {
 test("the score sentence from five answers on", () => {
   assert.equal(
     scoreSentence(totals(5, 3, 1, 0.424, [])),
-    "With guesses taken out, 42 percent of the tested terms stuck.",
+    "With wrong picks taken off, the score is 42 out of 100.",
   );
-  assert.equal(scoreSentence(totals(5, 3, 1, -0.1, [])), "The answers were no better than guessing.");
+  assert.equal(scoreSentence(totals(5, 3, 1, -0.1, [])), "The answers were no better than tapping at random.");
 });
 
 test("the call sentence", () => {
@@ -316,7 +316,7 @@ test("the verdict names the best and the least remembered terms, never the same 
     script,
     "6 people saw your page for six seconds each. 4 people picked the right job. " +
       "2 people would call you. They remembered Python and Tableau best. " +
-      "Least noticed were BSc Physics and SQL. With guesses taken out, 40 percent of the tested terms stuck.",
+      "Least noticed were BSc Physics and SQL. With wrong picks taken off, the score is 40 out of 100.",
   );
 });
 

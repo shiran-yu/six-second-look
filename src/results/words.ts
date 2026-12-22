@@ -201,8 +201,8 @@ export function scoreSentence(totals: Totals): string | null {
 
   const percent = Math.round(score * 100);
   return percent > 0
-    ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
-    : "The answers were no better than guessing.";
+    ? `With wrong picks taken off, the score is ${percent} out of 100.`
+    : "The answers were no better than tapping at random.";
 }
 
 export function lookingNowSentence(count: number): string {

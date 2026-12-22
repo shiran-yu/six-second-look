@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T19:35:34Z
+- **Last updated:** 2026-12-22T21:05:37Z
 
 ## Partner evidence
 
@@ -26,7 +26,7 @@
 
 - **Try it first:** the first screen is the test itself, on an invented resume. No account, no setup.
 - **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`). The browser counts the six seconds from the moment the page is on screen (`src/look/Glimpse.tsx`).
-- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from up to twelve: about seven are on the page, the rest are not and catch guessing. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
+- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
 - **What the job asks for:** the posting decides which terms are tested, and the owner sees which requirements the page never says (`shared/posting.ts`).
 - **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
 - **Privacy:** the file and its text stay in the browser. Contact details are found and covered there, and the server gets a picture with the covers painted in and a short list of terms. Pages are deleted after 30 days or on request.
@@ -96,3 +96,24 @@ page was on screen, and says when nobody scrolled to a term (`src/look/onScreen.
 A denial such as "no Excel" is no longer credited, and an absent term named from
 memory counts as a guess (`shared/score.ts`). Uploads are checked by their first
 bytes (`convex/http.ts`).
+
+### 2026-12-22 - testing a new version
+"Test a new version" on the results page starts a second test with the same
+posting, keeps the terms that are still on the page, and tests up to two that
+were added. The counts of both versions stand side by side, live
+(`shared/compare.ts`, `src/results/Comparison.tsx`, `convex/results.ts`). A
+browser that saw an earlier version is refused, because its reader would
+remember the page (`convex/looks.ts`). Convex features: a live query across
+linked pages, indexes.
+
+### 2026-12-22 - absent terms fit the job
+The entry above, "absent terms are names", had a hole: whoever tapped everything
+that was not a name scored well without seeing the page. An absent term is now of
+the same kind as the tested term it stands in for, and comes from the job's own
+family (`shared/terms.ts`, `shared/jobs.ts`). We then measured it on 12 new
+invented resumes. Tapping by kind now scores about 0. A clever guesser still
+scores about half: two AI readers without the page averaged 58 and 49, no better
+than before. 10 of 60 absent terms were hinted at. We published the resumes and
+every verdict, and changed the texts that claimed more
+(`tests/data/absent-terms.json`, `tests/unit/absent-terms.test.ts`). An upload is
+now refused unless its header gives a width and a height (`convex/imageSize.ts`).

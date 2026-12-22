@@ -26,10 +26,10 @@ export default function How() {
             eye went first, and whether they would call.
           </p>
           <p>
-            The terms come from the resume. Mixed in are others that the page never gives, of the
-            same kinds: a tool for a tool, an ability for an ability, an invented employer for an
-            employer. Those the posting asks for come first. People tap things they expect to see,
-            and these show how much of an answer is guessing.
+            The terms come from the resume. Mixed in are others that the page never gives. They fit
+            the same job and are of the same kinds: a tool for a tool, an ability for an ability, an
+            invented employer for an employer. Tools and certificates the posting asks for come
+            first. People tap things they expect to see, and these show who does.
           </p>
         </section>
 
@@ -43,6 +43,11 @@ export default function How() {
           <p>
             Say someone remembers 4 of 7 real terms and gives 1 of 5 absent ones. That is 57 percent
             minus 20 percent, so 37. Tapping everything scores 0.
+          </p>
+          <p>
+            This catches careless tapping, not clever guessing. On 12 test pages, two AI readers who
+            never saw the page and guessed from the list alone averaged 58 and 49. Give more weight
+            to what people named from memory. They wrote that before they saw the list.
           </p>
           <p>
             Sample answers on the made-up resumes are grey, labelled, and never counted. A few
