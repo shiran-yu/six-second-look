@@ -2,9 +2,13 @@
 
 You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and how much of it was guessing.
 
+**Live app: <https://lovely-lion-470.convex.site>**
+
+![After the look, the page comes back blank except for what the reader remembered](docs/reveal.png)
+
 ## For judges
 
-- **One minute, no account:** open the app and press "Show me the resume". You are the recruiter.
+- **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Your own page:** choose "Test your page". A made-up resume is there to try it with. Open the review link in a second window and watch the answer arrive.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
