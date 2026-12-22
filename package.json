@@ -1,0 +1,40 @@
+{
+  "name": "six-second-look",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Show your resume to a real person for six seconds and see what they remember.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "vite",
+    "dev:backend": "convex dev",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/unit/*.test.ts && vitest run",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "demo:build": "node scripts/build-demo-pages.ts",
+    "deploy": "convex deploy --yes && static-hosting upload --build --prod"
+  },
+  "dependencies": {
+    "@convex-dev/aggregate": "^0.4.1",
+    "@convex-dev/rate-limiter": "^0.5.0",
+    "@convex-dev/static-hosting": "^0.2.2",
+    "@convex-dev/workpool": "^0.5.1",
+    "convex": "^1.52.0",
+    "convex-helpers": "^0.1.140",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "convex-test": "^0.0.76",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
