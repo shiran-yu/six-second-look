@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: npx playwright-core install chromium-headless-shell
       - run: node tests/e2e/walkthrough.ts "$SITE"
         env:
           SITE: ${{ inputs.site }}
@@ -67,7 +67,7 @@ jobs:
       - name: Walk through the app in a browser
         if: ${{ !cancelled() && steps.push.outcome == 'success' }}
         run: |
-          npx playwright-core install --with-deps chromium-headless-shell
+          npx playwright-core install chromium-headless-shell
           sed 's/=.*/=…/' .env.local
           npx convex dev > convex.log 2>&1 &
           npx vite --port 5173 --strictPort > vite.log 2>&1 &
