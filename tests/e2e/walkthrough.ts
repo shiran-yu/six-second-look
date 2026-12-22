@@ -1,0 +1,196 @@
+// Walks the deployed app in a real browser: node tests/e2e/walkthrough.ts <site address> [folder for pictures]
+// Creates one page with an invented resume and deletes it at the end.
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
+
+const site = process.argv[2];
+if (site === undefined) throw new Error("Give the site address as the first argument.");
+const pictures = process.argv[3] ?? "test-results";
+mkdirSync(pictures, { recursive: true });
+
+const RESUME = `<!doctype html><style>body{font:15px/1.5 Arial;margin:48px}h1{margin:0}h2{margin:18px 0 4px;font-size:17px}</style>
+<h1>Maren Oakfield</h1><p>maren.oakfield@example.com, 020 7946 0102, https://example.com/maren</p>
+<h2>Accountant</h2><p>Bright Hollow Foods, 2021 to now</p>
+<ul><li>Own the month-end close and balance sheet reconciliations for four companies</li>
+<li>Built cash flow forecasting in Excel and moved bookkeeping to Xero</li>
+<li>Prepare VAT returns and support the external audit</li></ul>
+<h2>Assistant accountant</h2><p>Lowmere Garden Centres, 2018 to 2021</p>
+<ul><li>Ran payroll for 60 people in Sage and handled accounts payable</li><li>Cut late supplier payments by a third</li></ul>
+<h2>Qualifications</h2><p>ACCA, BSc Accounting and Finance</p>`;
+
+const POSTING = `Management Accountant
+Requirements
+- ACCA or CIMA qualified
+- Month-end close and balance sheet reconciliations
+- Variance analysis and budgeting
+- Power BI and advanced Excel
+- Experience with NetSuite
+- Cash flow forecasting`;
+
+const problems: string[] = [];
+
+function watch(page: Page, name: string): void {
+  page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(`${name}: ${message.text()}`);
+  });
+}
+
+async function open(browser: Browser, name: string, options = {}): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20_000);
+  watch(page, name);
+  return page;
+}
+
+const picture = (page: Page, name: string, fullPage = false) =>
+  page.screenshot({ path: `${pictures}/${name}.png`, fullPage });
+
+async function noSidewaysScroll(page: Page, where: string): Promise<void> {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  assert.ok(extra <= 0, `${where} scrolls sideways by ${extra} px`);
+}
+
+/** From the press to the last answer. Returns how long the page was on screen. */
+async function look(page: Page, name: string, words: string, chips: number): Promise<number> {
+  await page.getByRole("button", { name: "Show me the resume" }).click();
+  const resume = page.locator("main img").first();
+  await resume.waitFor();
+  const shownAt = Date.now();
+  await page.waitForTimeout(1_500);
+  await picture(page, `${name}-look`);
+  await resume.waitFor({ state: "detached" });
+  const seconds = (Date.now() - shownAt) / 1000;
+
+  await page.getByLabel("What do you remember?").fill(words);
+  await picture(page, `${name}-question-1`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("label", { hasText: /./ }).first().click();
+  await picture(page, `${name}-question-2`);
+  await page.getByRole("button", { name: "Next" }).click();
+  const chipButtons = page.locator("button[aria-pressed]");
+  await chipButtons.first().waitFor();
+  for (let index = 0; index < chips; index += 1) await chipButtons.nth(index).click();
+  await picture(page, `${name}-question-3`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
+  await picture(page, `${name}-question-4`);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByText("Maybe", { exact: true }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  return seconds;
+}
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  channel: process.env.CHROMIUM_PATH === undefined ? "chromium-headless-shell" : undefined,
+});
+
+async function demo(): Promise<void> {
+  const page = await open(browser, "demo");
+  await page.goto(site as string);
+  await picture(page, "demo-start");
+  const seconds = await look(page, "demo", "Excel", 5);
+  assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
+  await page.getByRole("heading", { name: /You remembered/ }).waitFor();
+  await page.waitForTimeout(1_500);
+  await picture(page, "demo-reveal");
+  await picture(page, "demo-reveal-full", true);
+  await noSidewaysScroll(page, "the reveal");
+  console.log(`demo: on screen for ${seconds.toFixed(1)} s`);
+}
+
+async function ownPage(): Promise<void> {
+  const owner = await open(browser, "owner");
+  await owner.setContent(RESUME);
+  const pdf = await owner.pdf({ format: "A4" });
+  await owner.goto(`${site}/new`);
+  await owner.setInputFiles("input[type=file]", {
+    name: "resume.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
+  await owner.getByRole("heading", { name: "2. Cover what is private" }).waitFor();
+  await owner.waitForTimeout(500);
+  await picture(owner, "owner-covered", true);
+  await owner.getByLabel(/I checked the page/).check();
+  await owner.getByLabel("Paste the text of the posting").fill(POSTING);
+  await owner.getByRole("button", { name: "Use this text" }).click();
+  await owner.getByRole("heading", { name: "On your page", exact: true }).waitFor();
+  await picture(owner, "owner-test", true);
+  await owner.getByRole("button", { name: "Create the test" }).click();
+  await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
+  await picture(owner, "owner-links");
+  const [reviewLink, resultsLink] = await owner.locator(".new-link").allTextContents();
+  assert.ok(reviewLink !== undefined && resultsLink !== undefined, "both links are shown");
+
+  await owner.goto(resultsLink);
+  await owner.waitForTimeout(1_500);
+  await picture(owner, "owner-waiting", true);
+
+  const friend = await open(browser, "friend", {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  await friend.goto(reviewLink);
+  await friend.getByRole("button", { name: "Show me the resume" }).waitFor();
+  await picture(friend, "friend-start");
+  await noSidewaysScroll(friend, "the friend's start");
+  await look(friend, "friend", "Something with month-end and Xero", 4);
+  await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
+  await picture(friend, "friend-thanks", true);
+
+  // No reload: the answer has to arrive by itself.
+  await owner.getByText("Something with month-end and Xero").waitFor();
+  await picture(owner, "owner-results", true);
+
+  await friend.goto(reviewLink);
+  await friend.waitForTimeout(1_500);
+  await picture(friend, "friend-again");
+
+  await owner.getByRole("button", { name: /Delete/ }).first().click();
+  await owner.getByRole("button", { name: /Delete/ }).first().click();
+  await owner.waitForTimeout(2_000);
+  await picture(owner, "owner-deleted");
+  const stranger = await open(browser, "stranger");
+  await stranger.goto(reviewLink);
+  await stranger.waitForTimeout(1_500);
+  assert.equal(await stranger.getByRole("button", { name: "Show me the resume" }).count(), 0);
+  await picture(stranger, "stranger-after-delete");
+  console.log("own page: created, looked at on a phone, answer arrived live, deleted");
+}
+
+async function otherScreens(): Promise<void> {
+  const page = await open(browser, "dark phone", {
+    viewport: { width: 360, height: 740 },
+    colorScheme: "dark",
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  for (const [name, path] of [
+    ["start", "/"],
+    ["new", "/new"],
+    ["how", "/how"],
+    ["example", "/results/demo/demo-2"],
+    ["not-found", "/nothing/here"],
+  ] as const) {
+    await page.goto(`${site}${path}`);
+    await page.waitForTimeout(1_500);
+    await picture(page, `dark-${name}`, true);
+    await noSidewaysScroll(page, path);
+  }
+  console.log("other screens: no sideways scrolling at 360 px");
+}
+
+const outcomes = await Promise.allSettled([demo(), ownPage(), otherScreens()]);
+await browser.close();
+for (const outcome of outcomes) if (outcome.status === "rejected") console.error(outcome.reason);
+if (problems.length > 0) console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}`);
+if (problems.length > 0 || outcomes.some((outcome) => outcome.status === "rejected")) process.exit(1);

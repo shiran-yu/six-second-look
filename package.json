@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/unit/*.test.ts && vitest run",
+    "test:e2e": "node tests/e2e/walkthrough.ts",
     "test:unit": "node --test tests/unit/*.test.ts",
     "demo:build": "node scripts/build-demo-pages.ts",
     "deploy": "convex deploy --yes && static-hosting upload --build --prod"
@@ -33,6 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "convex-test": "^0.0.76",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
