@@ -429,7 +429,8 @@ export const demoPages: DemoPage[] = [
         "Rust",
         "GraphQL",
         "MongoDB",
-        "RabbitMQ"
+        "RabbitMQ",
+        "backend services"
       ]
     },
     "missingTerms": [
@@ -786,7 +787,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "057a1c41df3c8b2e"
+    "fingerprint": "6bae692facc96e74"
   },
   {
     "slug": "demo-3",

@@ -469,7 +469,7 @@ function confidenceOf(words: readonly Word[], chunk: Chunk, named: boolean, item
   return isTelling ? 2 : isNamedByLast ? 1 : 0;
 }
 
-const UNFIT_FOR_LABEL = /['\u2019](?:s\b| |$)|[^\p{L}\p{N}\p{M} +#&/'\u2019.\-\u2011]/u;
+const UNFIT_FOR_LABEL = /['\u2019](?:s\b| |$)|\b\d+0s\b|[^\p{L}\p{N}\p{M} +#&/'\u2019.\-\u2011]/u;
 
 type Line = { words: Word[]; hasLowerCase: boolean };
 
@@ -483,7 +483,7 @@ function phraseFrom(chunk: Chunk, line: Line, text: string, items: number): Phra
   // "3 projects" is an amount. "18th Edition" and "3D printing" are names.
   if (/^\d/.test(first.text) && !/^(?:\d+(?:st|nd|rd|th)|\d[A-JLN-Z])$/.test(first.text)) return null;
   const label = text.slice(first.start, last.end).replace(/\s+/g, " ");
-  // "people's homes", initials without their last stop, and phrases with a quotation mark or the like inside
+  // "people's homes", "1000s", initials without their last stop, and phrases with a quotation mark or the like inside
   if (label.length > MAX_LENGTH || UNFIT_FOR_LABEL.test(label) || INITIALS.test(label)) return null;
   const offset = first.start;
   if (isCertificate(words, chunk.lead)) return { label, offset, kind: "certificate", confidence: 3 };

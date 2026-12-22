@@ -698,6 +698,8 @@ function termsAskedIn(
     const { label, category } = term;
     // "Spanish-language communications" are not the soft skill.
     if (label === "communications") return false;
+    // "Your team's work" is not teamwork.
+    if (isSoftSkill(label) && /['\u2019]s\b/.test(label)) return false;
     if (isNeverAskedFor(label) || isOwnName(label) || isOnlyATeam(text, label) || isPiece(text, term)) return false;
     // "Interpersonal" lacks its noun.
     if (/^\S+al$/i.test(label) && isSoftSkill(label)) return false;

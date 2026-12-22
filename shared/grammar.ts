@@ -13,7 +13,7 @@ export const functionWords = words(
   "never always often sometimes usually in on at to for from by with without within into onto of off out up down over",
   "under above below between among across through throughout during before after around about against toward towards",
   "upon via per along alongside beyond behind beside besides near as like is are was were be been being am do does",
-  "did done doing have has had having will would shall should can could may might must cannot can't won't don't not",
+  "did done doing have has had having will would shall should can could may might must cannot can't won't don't not isn't aren't wasn't weren't doesn't didn't hasn't haven't wouldn't couldn't shouldn't",
   "no nor or and but both either neither each every any all some none such much many more most less least few several",
   "enough another other others same own etc eg ie e.g i.e vs versus plus well one two three four five six seven eight",
   "nine ten first second third you'll you're you've we're we'll we've they're it's that's let's who's what's yes",
@@ -140,7 +140,7 @@ export const vagueAdjectives = words(
   "stated thriving understanding unified minded emotional overarching unparalleled unmatched substantial sustained",
   "hourly overnight adjacent underlying corresponding respective subsequent principal chief junior mid like-minded",
   "data-driven results-driven purpose-driven goal-oriented results-oriented customer-centric customer-obsessed",
-  "user-centric people-first ambiguous nuanced completed tidy accredited",
+  "user-centric people-first ambiguous nuanced completed tidy accredited paced associated",
 );
 
 // Adjectives that are vague alone but part of the term in front of a noun: "open source", "functional testing".

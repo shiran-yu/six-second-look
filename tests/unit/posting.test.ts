@@ -713,3 +713,16 @@ test("long hostile lines are read in under a second", () => {
     assert.ok(elapsed < 1000, `${piece} took ${Math.round(elapsed)} ms`);
   }
 });
+
+test("half sentences do not come out as terms", () => {
+  const lines = [
+    "Work out why a prototype isn\u2019t behaving, or a script won\u2019t start",
+    "Experience in a fast paced bakery",
+    "Improve your team's work with Figma",
+    "Experience with stock plans and associated rotas",
+    "Experience writing firewall rules targeting 1000s of hosts",
+  ];
+  const { terms } = parsePastedPosting(`Shift Planner\n\nRequirements\n${lines.join("\n")}`);
+  assert.ok(terms.includes("Figma"));
+  for (const term of terms) assert.doesNotMatch(term, /isn|won|paced|team|associated|targeting|1000/, term);
+});
