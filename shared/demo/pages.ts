@@ -136,17 +136,17 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
-        "label": "Radiographer",
+        "label": "Emergency Call Handler",
         "kind": "decoy",
         "asked": false
       },
       {
-        "label": "Falls prevention",
+        "label": "minor injuries",
         "kind": "decoy",
         "asked": false
       },
       {
-        "label": "Cedar Hollow Clinic",
+        "label": "Dunmore Care Home",
         "kind": "decoy",
         "asked": false
       },
@@ -382,7 +382,7 @@ export const demoPages: DemoPage[] = [
           0,
           6,
           4,
-          10
+          9
         ]
       },
       {
@@ -400,7 +400,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "9d2eaa5726c5b86d"
+    "fingerprint": "aeebcf153054a110"
   },
   {
     "slug": "demo-2",
@@ -538,7 +538,7 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
-        "label": "Software Architect",
+        "label": "Research Assistant",
         "kind": "decoy",
         "asked": false
       },
@@ -728,7 +728,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           0,
           3,
-          11
+          7
         ]
       },
       {
@@ -786,7 +786,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "24612135818ce6f9"
+    "fingerprint": "057a1c41df3c8b2e"
   },
   {
     "slug": "demo-3",
@@ -895,13 +895,13 @@ export const demoPages: DemoPage[] = [
         }
       },
       {
-        "label": "Marlbeck Community School",
+        "label": "The Lantern Yard Hotel",
         "kind": "target",
         "asked": false,
         "box": {
-          "x": 0.2141,
-          "y": 0.29133,
-          "width": 0.27974,
+          "x": 0.37029,
+          "y": 0.47928,
+          "width": 0.22551,
           "height": 0.01729
         }
       },
@@ -911,24 +911,35 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
+        "label": "silver service",
+        "kind": "decoy",
+        "asked": true
+      },
+      {
         "label": "WSET Level 2",
         "kind": "decoy",
         "asked": true
       },
       {
-        "label": "Westerleigh Community School",
+        "label": "Thornton Brasserie",
         "kind": "decoy",
         "asked": false
       },
       {
-        "label": "wine knowledge",
+        "label": "Lifeguard",
         "kind": "decoy",
         "asked": false
       },
       {
-        "label": "Barista",
-        "kind": "decoy",
-        "asked": false
+        "label": "Marlbeck Community School",
+        "asked": false,
+        "kind": "extra",
+        "box": {
+          "x": 0.2141,
+          "y": 0.29133,
+          "width": 0.27974,
+          "height": 0.01729
+        }
       },
       {
         "label": "GCSEs",
@@ -982,17 +993,6 @@ export const demoPages: DemoPage[] = [
           "x": 0.2154,
           "y": 0.47928,
           "width": 0.14313,
-          "height": 0.01729
-        }
-      },
-      {
-        "label": "The Lantern Yard Hotel",
-        "asked": false,
-        "kind": "extra",
-        "box": {
-          "x": 0.37029,
-          "y": 0.47928,
-          "width": 0.22551,
           "height": 0.01729
         }
       },
@@ -1088,7 +1088,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           5,
           3,
-          8
+          9
         ]
       },
       {
@@ -1115,7 +1115,7 @@ export const demoPages: DemoPage[] = [
         "tapped": [
           2,
           4,
-          10
+          8
         ]
       },
       {
@@ -1154,8 +1154,8 @@ export const demoPages: DemoPage[] = [
         "call": "no",
         "roleChoice": 2,
         "tapped": [
-          6,
-          8
+          5,
+          9
         ]
       },
       {
@@ -1174,6 +1174,6 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "d41eac2cc1a74d2e"
+    "fingerprint": "721e73fb15e7c46a"
   }
 ];

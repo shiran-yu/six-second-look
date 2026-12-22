@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closeTerms, everydayWords, looseWords, productFamilies, suggestions } from "../../shared/related.ts";
-import { inWordLists } from "../../shared/terms.ts";
+import { jobFamilies } from "../../shared/jobs.ts";
+import { inWordLists, oneOf } from "../../shared/terms.ts";
 
-test("every suggested term is one the word lists know", () => {
-  const unknown = suggestions.flatMap(({ suggests }) => suggests).filter((term) => !inWordLists(term));
+const isInJobs = oneOf(jobFamilies.flatMap((family) => Object.values(family).join("; ").split("; ")).map((entry) => entry.split("|")[0]!));
+const isKnown = (term: string): boolean => inWordLists(term) || isInJobs(term);
+
+test("every suggested term is one the word lists or the job families know", () => {
+  const unknown = suggestions.flatMap(({ suggests }) => suggests).filter((term) => !isKnown(term));
   assert.deepEqual(unknown, []);
 });
 
-test("every group of close terms has at least two the word lists know", () => {
-  for (const group of [...closeTerms, ...productFamilies]) assert.ok(group.filter(inWordLists).length >= 2, group.join(", "));
+test("every group of close terms has at least two that are known", () => {
+  for (const group of [...closeTerms, ...productFamilies]) assert.ok(group.filter(isKnown).length >= 2, group.join(", "));
 });
 
 test("no list repeats itself", () => {

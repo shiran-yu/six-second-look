@@ -385,9 +385,10 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
   { seen: ["elderly", "older people", "older adults", "care of the elderly"], suggests: ["Geriatrics", "Dementia Care"] },
   { seen: ["Alzheimer's"], suggests: ["Dementia Care"] },
   { seen: ["children's ward", "sick children", "paediatric"], suggests: ["Paediatrics"] },
-  { seen: ["terminally ill", "last days of life"], suggests: ["Palliative Care", "End of Life Care"] },
+  { seen: ["terminally ill", "last days", "withdrawal of treatment", "syringe drivers"], suggests: ["Palliative Care", "End of Life Care", "Bereavement Support"] },
   { seen: ["taught patients", "taught families", "advised patients", "explained to patients"], suggests: ["Patient Education", "Health Promotion", "Health Education"] },
   { seen: ["hand hygiene", "CAUTI", "MRSA", "isolation rooms", "PPE"], suggests: ["Infection Control"] },
+  { seen: ["decon room", "autoclave", "decontamination"], suggests: ["HTM 01-05"] },
   { seen: ["audit scores", "unit champion", "ward champion", "reduced infections", "service improvement"], suggests: ["Quality Improvement", "Clinical Audit"] },
   { seen: ["planned discharges", "discharged patients", "went home"], suggests: ["Discharge Planning", "Hospital Discharge"] },
   { seen: ["psychiatric", "depression", "anxiety", "mental health"], suggests: ["Mental Health"] },
@@ -417,6 +418,7 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
   { seen: ["primary teacher", "primary school teacher", "elementary teacher"], suggests: ["Primary Teaching"] },
   { seen: ["special educational needs", "SENCO", "SENDCO", "autistic", "dyslexia", "ADHD", "IEP", "support plans", "learning difficulties"], suggests: ["Special Educational Needs", "Additional Needs", "Inclusive Practice", "Learning Support", "Differentiation", "Differentiated Instruction", "Adaptive Teaching", "Mixed-Ability Classes", "EHCPs", "Individualized Education Programs", "Student Support", "One-to-One Support", "SEMH"] },
   { seen: ["EAL", "English as an additional language", "taught English"], suggests: ["ESL", "TEFL", "Speech and Language"] },
+  { seen: ["bilingual", "interpreter", "English learners", "ELL", "ESL"], suggests: ["EAL Pupils"] },
   { seen: ["catch-up group", "booster group", "intervention group", "small groups"], suggests: ["Small Group Work", "Small Group Support", "Small Group Instruction", "Small Group Interventions", "Reading Intervention", "Phonics Interventions", "Tutoring"] },
   { seen: ["reached the expected standard", "exam results", "pass rate", "tracked progress", "pupil results", "marked"], suggests: ["Pupil Progress", "Pupil Assessment", "Student Assessment", "Formative Assessment", "Assessment for Learning", "Marking", "Grading"] },
   { seen: ["zones of regulation", "calm classroom", "discipline", "detention", "disruptive"], suggests: ["Behaviour Management", "Classroom Management", "Restorative Practice"] },
@@ -445,7 +447,7 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
   { seen: ["pallet building", "stacked pallets", "wrapped pallets"], suggests: ["Palletising"] },
   { seen: ["on-time ship", "outbound", "shipped"], suggests: ["Dispatch", "Goods Out", "Shipping and Receiving"] },
   { seen: ["seals and BOLs", "bill of lading", "delivery notes", "paperwork"], suggests: ["Bills of Lading", "Delivery Paperwork", "Delivery Notes"] },
-  { seen: ["freezer", "chilled goods", "refrigerated"], suggests: ["Cold Chain", "Refrigerated Vehicles"] },
+  { seen: ["freezer", "frozen", "chilled goods", "refrigerated"], suggests: ["Cold Chain", "Refrigerated Vehicles", "Cold Storage", "Cold Store Work", "Refrigerated Goods", "Refrigerated Loads"] },
   { seen: ["accidents", "safe lifting", "hard hat", "near misses", "OSHA", "IOSH", "NEBOSH", "WHMIS"], suggests: ["Health and Safety", "Risk Assessment", "Safety Procedures", "Safety Requirements", "Site Safety", "Manual Handling"] },
   { seen: ["warehouse", "distribution centre", "courier", "delivery driver", "supply chain", "HGV"], suggests: ["Logistics", "Logistics Operations", "Warehousing", "Warehouse Operations"] },
   { seen: ["proof of delivery"], suggests: ["Delivery Notes", "Delivery Paperwork"] },
@@ -534,6 +536,7 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
   { seen: ["REST", "endpoints", "webhooks", "gRPC", "GraphQL", "FastAPI", "Express", "RTK Query", "API"], suggests: ["APIs", "API Development", "API Design", "API Integration", "Backend Development"] },
   { seen: ["microservices"], suggests: ["Software Architecture", "System Architecture", "System Design"] },
   { seen: ["REST"], suggests: ["REST APIs"] },
+  { seen: ["REST", "Postman", "APIs"], suggests: ["JSON"] },
   { seen: ["Swagger"], suggests: ["OpenAPI", "APIs"] },
   { seen: ["Spring Boot", "Hibernate"], suggests: ["Java"] },
   { seen: ["Django", "Flask", "FastAPI", "pandas", "NumPy", "PyTorch", "scikit-learn"], suggests: ["Python"] },
@@ -665,8 +668,11 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
 
   // Kitchens, hotels, cleaning, security, leisure, beauty, science and land
   { seen: ["chef", "cook", "kitchen", "brigade"], suggests: ["Cooking", "Food Preparation", "Kitchen Operations"] },
+  { seen: ["lamb", "pork", "beef", "carcass"], suggests: ["Butchery"] },
+  { seen: ["actual costs", "standard costs", "variances"], suggests: ["Variance Analysis"] },
   { seen: ["hygiene rating", "five star hygiene", "health inspection", "environmental health"], suggests: ["Food Hygiene", "Food Safety", "Kitchen Hygiene", "Food Hygiene Standards", "Food Safety Standards"] },
   { seen: ["HACCP"], suggests: ["Food Safety", "Food Hygiene", "Food Safety Management"] },
+  { seen: ["waiter", "waitress", "breakfast staff", "catering", "chef", "cook"], suggests: ["Food Hygiene", "Food Safety"] },
   { seen: ["silver service", "fine dining"], suggests: ["Table Service", "Food Service", "Front of House"] },
   { seen: ["allergies", "gluten free", "coeliac"], suggests: ["Allergen Awareness", "Allergens", "Allergen Management", "Dietary Requirements", "Special Diets"] },
   { seen: ["food cost"], suggests: ["Food Costing", "Cost Control", "Food Costs"] },
@@ -719,6 +725,7 @@ export const suggestions: readonly { seen: readonly string[]; suggests: readonly
 
 // Names that go together. Beside one of them another would be an unfair decoy, though a page can
 // still be told that it lacks it. Names that share their first word need no entry.
+// The last lists hold rivals: a workplace has one of them, so another beside it looks out of place.
 export const productFamilies: readonly (readonly string[])[] = [
   ["Amazon Web Services", "Amazon S3", "Amazon EC2", "AWS Lambda", "DynamoDB"],
   ["Azure", "Azure DevOps", "Entra ID", "Active Directory", "Intune", "Microsoft 365"],
@@ -746,12 +753,34 @@ export const productFamilies: readonly (readonly string[])[] = [
   ["NVQ", "NVQ Level 2", "NVQ Level 3", "City & Guilds", "BTEC", "VTCT", "CIBTAC"],
   ["PGCE", "Qualified Teacher Status", "Teaching Certificate", "Teaching Licence", "Praxis"],
   ["TEFL", "TESOL", "CELTA"],
-  ["ACA", "ICAEW", "Chartered Accountant"],
+  ["ACA", "ICAEW", "Chartered Accountant", "ACCA", "CIMA", "CPA"],
   ["CSCS Card", "ECS Card", "JIB Card", "JIB Gold Card", "CPCS Card"],
   ["IOSH Managing Safely", "NEBOSH", "OSHA 10", "OSHA 30", "SMSTS", "SSSTS"],
   ["CIPS", "MCIPS"],
   ["PRINCE2", "Project Management Professional", "CAPM"],
   ["HPLC", "GC-MS", "LC-MS", "Gas Chromatography", "Chromatography", "Mass Spectrometry"],
+  ["SystmOne", "EMIS", "EMIS Web", "Rio"],
+  ["Epic", "Cerner PowerChart", "Meditech", "athenaOne", "eClinicalWorks", "Practice Fusion"],
+  ["ProScript Connect", "Titan PMR", "Analyst PMR", "RxWeb"],
+  ["EnterpriseRx", "PioneerRx", "QS/1", "ScriptPro"],
+  ["SOE EXACT", "Dentally", "Carestream R4", "Dentrix", "Eaglesoft"],
+  ["Person Centred Software", "Birdie", "CareLineLive", "Nourish", "Log my Care", "Access Care Planning", "everyLIFE PASS", "CarePlanner"],
+  ["Tapestry", "Famly", "Blossom", "EYLog", "Brightwheel", "Procare"],
+  ["SIMS", "Arbor", "Bromcom", "ScholarPack", "PowerSchool", "Infinite Campus"],
+  ["Moodle", "Canvas", "Blackboard"],
+  ["Fresha", "Phorest", "Booksy", "Treatwell", "Vagaro", "Zenoti"],
+  ["Provet Cloud", "ezyVet", "RoboVet", "RxWorks", "AVImark"],
+  ["Revit", "ArchiCAD", "Vectorworks"],
+  ["V-Ray", "Lumion", "Enscape", "Twinmotion", "D5 Render"],
+  ["Tradify", "simPRO", "ServiceTitan", "Jobber", "Buildertrend", "CoConstruct"],
+  ["Greenhouse", "Lever", "Workable", "Bullhorn", "Taleo", "iCIMS", "SmartRecruiters"],
+  ["Workday", "SAP SuccessFactors", "Oracle HCM Cloud", "BambooHR", "HiBob", "Personio", "PeopleHR", "BrightHR", "Sage HR"],
+  ["Reapit", "Alto", "Jupix", "Street.co.uk"],
+  ["Clio", "LEAP", "Proclaim", "MyCase", "Osprey Approach", "Hoowla"],
+  ["Acturis", "Open GI", "SSP Broking", "CDL Strata", "Applied Epic", "EZLynx", "AMS360", "HawkSoft"],
+  ["Opera PMS", "Mews", "Cloudbeds", "Protel", "Guestline Rezlynx"],
+  ["Toast", "Square POS", "Clover", "Aloha POS", "Oracle Micros", "Lightspeed Restaurant", "Tevalis"],
+  ["OpenTable", "Resy", "SevenRooms", "ResDiary"],
 ];
 
 // Words that add little to the word beside them: a page about wounds suggests "wound care",
@@ -773,7 +802,8 @@ export const everydayWords: readonly string[] = [
   "public", "group", "level", "class", "school", "contract", "performance", "talent", "change", "risk", "project",
   "account", "relationship", "document", "file", "record", "member", "stress", "life", "day", "end", "first", "digital",
   "special", "learning", "body", "process", "policy", "resource", "emergency", "mechanical", "production",
-  "email", "phone", "telephone",
+  "email", "phone", "telephone", "assistant", "associate", "officer", "worker", "operative", "representative",
+  "advisor", "supervisor", "technician", "agent", "clerk",
 ];
 
 // Forms that cannot be reached by taking an ending off.

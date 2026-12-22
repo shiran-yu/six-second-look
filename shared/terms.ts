@@ -9,13 +9,10 @@ import {
   companyForms,
   compoundWords,
   degrees,
-  employerEndings,
   fieldsOfStudy,
   generalSkills,
   ignoredAcronyms,
   impliedSkills,
-  inventedBrands,
-  inventedPlaces,
   languages,
   nameConnectors,
   notOrganisations,
@@ -24,7 +21,6 @@ import {
   plainCertificates,
   sameThing,
   seniorityWords,
-  shownDegrees,
   smallWords,
   spellings,
   standardsBodies,
@@ -33,6 +29,8 @@ import {
   vagueSkills,
   writtenWithCapitals,
 } from "./lexicon.ts";
+import { alike, americanTitles, anyEarlierJobs, anyEmployers, familyNames, jobFamilies, placeNames, schools } from "./jobs.ts";
+import type { JobFamily } from "./jobs.ts";
 import {
   closeTerms,
   everydayWords,
@@ -392,7 +390,6 @@ const nameKeys = new Set([
   ...keySet(languages.filter((language) => language !== "English")),
 ]);
 const languageKeys = keySet(languages);
-const isCompanyForm = oneOf(companyForms);
 const vagueKeys = keySet(vagueSkills);
 const isImplied = oneOf(impliedSkills);
 
@@ -1093,7 +1090,9 @@ function suggestedBy(page: Page): (term: string) => boolean {
     }
   }
   return (term) => {
-    if (namesOfIdea(term).some((name) => covered.has(name))) return true;
+    // "IV cannulation" holds "cannulation".
+    const parts = [...readText(term).spans.keys()].map((key) => sameThingKey.get(key) ?? key);
+    if ([...namesOfIdea(term), ...parts].some((name) => covered.has(name))) return true;
     const { stems } = signOf(term, true);
     if (saysTogether(stems)) return true;
     const telling = stems.filter((stem) => !looseStems.has(stem));
@@ -1208,15 +1207,28 @@ function isSpeltBritish(term: string): boolean {
   return term.toLowerCase().split(/[ -]/).some((word) => /isation/.test(word) || spellings.has(word.replace(/s$/, "")));
 }
 
-// An American exam gives itself away beside a British registration, and the other way round.
-function namesFromElsewhere(page: Page): (term: string) => boolean {
+type Country = "uk" | "us" | null;
+
+// The country a page shows, or null when it shows neither or both.
+function countryOf(page: Page): Country {
   const says = (names: readonly string[]): boolean =>
     names.some((name) => pageSays(page, keysOfTerm(name), GUARD_ALL));
   const isBritish = BRITISH.test(page.text) || says(britishNames);
   const isAmerican = AMERICAN.test(page.text) || says(americanNames);
-  if (isBritish === isAmerican) return () => false;
-  const isListed = oneOf(isBritish ? americanNames : britishNames);
-  return (term) => isListed(term) || (isAmerican && isSpeltBritish(term));
+  if (isBritish === isAmerican) return null;
+  return isBritish ? "uk" : "us";
+}
+
+const isBritishName = oneOf(britishNames);
+const isAmericanName = oneOf(americanNames);
+
+// The one country a term belongs to: an American exam gives itself away beside a British
+// registration. The lists in jobs.ts say it after the term: "Datix|uk".
+function homeOf(entry: string): Country {
+  const mark = entry.split("|")[1];
+  if (mark === "uk" || mark === "us") return mark;
+  if (isBritishName(entry) || isSpeltBritish(entry)) return "uk";
+  return isAmericanName(entry) ? "us" : null;
 }
 
 // Tests whether a page leaves a term out altogether: not in these words, in close ones or in others.
@@ -1234,22 +1246,42 @@ function kindOf({ label, category }: TermToMatch): TermCategory {
   return category === "skill" && isName(label) ? "name" : category;
 }
 
-// "Harbour Street Infirmary" gives "Larkspur Clinic", and "Acme Foods Ltd" gives "Ashcombe Dairies Ltd".
-function inventedEmployers(employer: string): string[] {
-  const words = employer.split(" ");
-  const last = words.at(-1)!;
-  const form = words.length > 1 && isCompanyForm(last) ? ` ${last}` : "";
-  const name = form === "" ? employer : words.slice(0, -1).join(" ");
-  const known = contentWords(name).reverse();
-  const endings =
-    employerEndings.find((list) => list.some((ending) => name.endsWith(` ${ending}`))) ??
-    known
-      .map((word) => employerEndings.find((list) => list.some((ending) => contentWords(ending).includes(word))))
-      .find((list) => list !== undefined);
-  if (endings !== undefined) {
-    return inventedPlaces.flatMap((place) => endings.map((ending) => `${place} ${ending}${form}`));
+// The terms of one line in jobs.ts, some with a country after them.
+function listed(line: string | undefined): string[] {
+  return line?.split("; ") ?? [];
+}
+
+// The family of the job these titles name, the first unless the text says more terms of a later one.
+// One term more can be chance.
+export function familyOf(titles: readonly string[], text: string): JobFamily | undefined {
+  const page = readPage(text);
+  let best: JobFamily | undefined;
+  let most = 0;
+  for (const { names } of titles.flatMap(roleGroupsIn)) {
+    const family = jobFamilies.find(({ jobs }) => listed(jobs).includes(names[0]!));
+    if (family === undefined) continue;
+    const terms = [family.abilities, family.tools, family.certificates].flatMap(listed);
+    const said = terms.filter((entry) => pageSays(page, keysOfTerm(entry.split("|")[0]!), GUARD_ALL)).length;
+    if (best === undefined || said > most + 1) [best, most] = [family, said];
   }
-  return inventedBrands.filter((brand) => brand.includes(" ") === known.length > 1).map((brand) => brand + form);
+  return best;
+}
+
+// "Harbour Street Infirmary" gives "Denham Medical Practice", and "Acme Foods Ltd" gives "Barlow Bakeries Ltd".
+function inventedEmployers(employer: string, family: JobFamily | undefined): string[] {
+  const suffix = / (?:Ltd|Limited|LLP|LLC|Inc|plc|Corp)$/i.exec(employer)?.[0] ?? "";
+  const forms = schools.find(({ named }) => named.test(employer))?.forms ?? family?.employers ?? anyEmployers;
+  return listed(forms).flatMap((entry) => {
+    const [form, country] = entry.split("|");
+    const names = form!.startsWith("&") ? familyNames : [...familyNames, ...placeNames];
+    return names.map((name) => `${name} ${form}${suffix}${country === undefined ? "" : `|${country}`}`);
+  });
+}
+
+// The languages, degrees or subjects as likely as this one, or as `usual` when no list has it.
+function alikeTo(label: string, usual: string): string[] {
+  const listWith = (term: string): string[] | undefined => alike.map(listed).find((list) => oneOf(list)(term));
+  return listWith(label) ?? listWith(usual) ?? [];
 }
 
 // "wound care", "Wound care", "Wound Care" or "WOUND CARE", whichever way the example is written.
@@ -1270,13 +1302,15 @@ function writtenLike(example: string, term: string): string {
 
 // Terms shown beside the targets that the page neither says nor suggests. Each stands in for one
 // target, drawn by lot, and is of its kind, so that a kind says nothing about what is on the page.
-// Those of the version before come first.
+// Names the posting asks for come first, then what is usual in the family of the job.
+// Those of the version before come before all others.
 export function pickDecoys(input: {
   pageText: string;
   missingTerms: readonly string[];
   targets: readonly TermToMatch[];
   earlier?: readonly string[]; // the decoys of the version before
   occupation: string;
+  family?: JobFamily; // without one, the lists of the occupation are used
   avoid: readonly string[]; // labels a decoy must not repeat, such as the role options
   count: number;
   seed: string | number;
@@ -1288,44 +1322,62 @@ export function pickDecoys(input: {
   const page = readPage(input.pageText);
   // Who read "Warehouse Supervisor" could rightly name "Warehousing".
   const isAbsent = absentFrom(`${input.avoid.join("\n")}\n\n${input.pageText}`);
-  const isForeign = namesFromElsewhere(page);
+  const country = countryOf(page);
   const random = seededRandom(`${input.seed}|decoys`);
 
-  const pageStems = new Set(page.tokens.map((token) => stemOf(token.word)));
-  const sharedWords = (term: string): number => stemsOf(term).filter((stem) => pageStems.has(stem)).length;
-  const missingNames = input.missingTerms
+  // Only names: an ability the posting asks for is too often on the page in other words.
+  const missing = input.missingTerms
     .filter(isName)
     .map((label) => ({ label, category: lexicon.get(ownKeys(label)[0] ?? "")?.category ?? "name" }));
 
-  const termsLike = (kind: TermCategory, label: string): readonly string[] => {
+  const { family } = input;
+  const titles = (names: readonly string[]): string[] =>
+    names
+      .map((name) => (country === "us" ? (americanTitles.get(name) ?? name) : name))
+      .filter((name) => [name, ...roleGroupsIn(name).flatMap((group) => group.names)].every(isAbsent));
+  // Where to look for a term of this kind, the best list first.
+  const listsFor = (kind: TermCategory, label: string): (readonly string[])[] => {
     switch (kind) {
       case "title":
-        return field.titles.filter((group) => group.every(isAbsent)).flat();
+        return [family?.earlierJobs, anyEarlierJobs].map((line) => titles(listed(line)));
       case "organisation":
-        return inventedEmployers(label);
+        return [inventedEmployers(label, family)];
       case "degree":
-        return shownDegrees;
+        return [alikeTo(label, "BSc")];
       case "language":
-        return languages.filter((language) => language !== "English");
+        return [alikeTo(label, "French")];
       case "certificate":
-        return field.certificates.filter(isName);
+        return [listed(family?.certificates), listed(family?.tools), field.certificates.filter(isName), field.names];
       case "name":
-        return field.names;
+        return [listed(family?.tools), listed(family?.certificates), field.names, field.certificates.filter(isName)];
       case "skill":
-        return field.skills.filter((skill) => !isVague(skill) && !isImplied(skill));
+        if (family !== undefined) return [listed(family.abilities)];
+        return [field.skills.filter((skill) => !isVague(skill) && !isImplied(skill))];
     }
   };
+  // Without what belongs to the other country. A page that shows no country gets that last.
+  const drawnFor = (kind: TermCategory, label: string): string[][] => {
+    const lists = listsFor(kind, label);
+    const isHere = (entry: string): boolean => [null, country].includes(homeOf(entry));
+    const abroad = country === null ? lists.map((entries) => entries.filter((entry) => !isHere(entry))) : [];
+    return [...lists.map((entries) => entries.filter(isHere)), ...abroad].map((entries) =>
+      shuffled(entries, random).map((entry) => entry.split("|")[0]!),
+    );
+  };
 
+  // Decoys that go together, or that no page has both of, would give each other away.
+  const absentFromChosen = (): ((term: string) => boolean) => absentFrom(chosen.map(({ label }) => label).join("; "));
+  const isMissing = oneOf(input.missingTerms);
   const addLike = (target: TermToMatch): void => {
     const kind = kindOf(target);
-    const kinds: TermCategory[] =
-      kind === "name" ? ["name", "certificate"] : kind === "certificate" ? ["certificate", "name"] : [kind];
-    const tryTerms = (terms: readonly string[], asked: boolean): boolean => {
-      const others = readPage(chosen.map((decoy) => decoy.label).join("; "));
+    const kinds: TermCategory[] = kind === "name" || kind === "certificate" ? ["name", "certificate"] : [kind];
+    const asked = missing.filter((term) => kinds.includes(kindOf(term))).map(({ label }) => label);
+    const isNew = absentFromChosen();
+    for (const terms of [asked, ...drawnFor(kind, target.label)]) {
       const fair: string[] = [];
       for (const term of terms) {
         const label = tidyLabel(term);
-        if (!fitsAsLabel(label) || resemblesPage(others, label) || !isAbsent(label)) continue;
+        if (!fitsAsLabel(label) || !isAbsent(label) || !isNew(label)) continue;
         if (fair.push(label) === LENGTH_CHOICES) break;
       }
       // One word more or less shows as much as five letters.
@@ -1333,23 +1385,15 @@ export function pickDecoys(input: {
         Math.abs(label.length - target.label.length) +
         5 * Math.abs(label.split(" ").length - target.label.split(" ").length);
       const best = fair.sort((one, other) => distance(one) - distance(other))[0];
-      if (best === undefined) return false;
+      if (best === undefined) continue;
       const isStyled = kind === "title" || kind === "organisation" || kind === "skill";
-      chosen.push({ label: isStyled ? writtenLike(target.label, best) : best, kind: "decoy", asked });
-      return true;
-    };
-    if (tryTerms(missingNames.filter((name) => kinds.includes(kindOf(name))).map(({ label }) => label), true)) return;
-    for (const other of kinds) {
-      const terms = shuffled(termsLike(other, target.label), random).filter((term) => !isForeign(term));
-      if (other === "skill") terms.sort((one, another) => sharedWords(one) - sharedWords(another));
-      if (tryTerms(terms, false)) return;
+      chosen.push({ label: isStyled ? writtenLike(target.label, best) : best, kind: "decoy", asked: isMissing(best) });
+      return;
     }
   };
 
-  const isMissing = oneOf(input.missingTerms);
   for (const label of input.earlier ?? []) {
-    const others = readPage(chosen.map((decoy) => decoy.label).join("; "));
-    if (chosen.length === input.count || resemblesPage(others, label) || !isAbsent(label)) continue;
+    if (chosen.length === input.count || !isAbsent(label) || !absentFromChosen()(label)) continue;
     chosen.push({ label, kind: "decoy", asked: isMissing(label) });
   }
 
@@ -1497,6 +1541,10 @@ export function buildTest(input: {
       "We could not tell what kind of work this page is for. Check the job title and the posting.",
     );
   }
+  // Someone who changes jobs has the terms of the old one on the page.
+  const newestTitle = candidates.find(({ label, category }) => category === "title" && /^\p{Lu}/u.test(label));
+  const family = familyOf([role, newestTitle?.label ?? ""], [input.resumeText, ...postingTerms].join("\n"));
+
   const seniority = seniorityOf(role);
   const atSameLevel = (name: string): string =>
     seniority === null ? name : `${capitalise(seniority)} ${name}`;
@@ -1586,25 +1634,33 @@ export function buildTest(input: {
     "organisation",
     "skill",
     "certificate",
-    "degree",
-    "language",
     "name",
   ];
-  // General and vague skills, and job titles only mentioned in a sentence ("reported to the head chef"),
-  // are used when nothing stronger is left.
-  const isWeak = (candidate: Candidate): boolean =>
-    isVague(candidate.label) || (candidate.category === "title" && !/^\p{Lu}/u.test(candidate.label));
+  // A degree or a language is easily told from the one shown beside it, and so is an employer with the
+  // applicant's town or a letter English lacks.
+  const header = new Set(
+    page.tokens.filter((token) => token.line < HEADER_LINES && isCapitalised(token)).map((token) => token.word),
+  );
+  const isEasilyTold = ({ label, category, start, length }: Candidate): boolean =>
+    category === "degree" ||
+    category === "language" ||
+    (category === "organisation" &&
+      (/[^\u0000-\u007f\u2019]/.test(label) ||
+        page.tokens.slice(start, start + length).some((token) => header.has(token.word))));
+  // General and vague skills, and job titles only mentioned in a sentence ("reported to the head chef").
+  const isWeak = ({ label, category }: Candidate): boolean =>
+    isVague(label) || (category === "title" && !/^\p{Lu}/u.test(label));
   const strong = candidates.filter((candidate) => !isWeak(candidate));
-  const queues = order.map((category) => strong.filter((candidate) => candidate.category === category));
+  const best = strong.filter((candidate) => !isEasilyTold(candidate));
+  const queues = order.map((category) => best.filter((candidate) => candidate.category === category));
   while (targets.length < TARGETS_WANTED && queues.some((queue) => queue.length > 0)) {
     for (const queue of queues) {
       const before = targets.length;
       while (queue.length > 0 && targets.length === before) addTarget(queue.shift()!, false);
     }
   }
-  for (const candidate of candidates) {
-    if (isWeak(candidate)) addTarget(candidate, false);
-  }
+  // The others are used when nothing better is left.
+  for (const candidate of [...strong, ...candidates]) addTarget(candidate, false);
 
   if (targets.length < FEWEST_TARGETS) {
     return failure(
@@ -1622,6 +1678,7 @@ export function buildTest(input: {
     targets: targets.map(({ label }) => ({ label, category: categoryOf(label) })),
     earlier: earlierLabels("decoy"),
     occupation,
+    family,
     avoid: roleOptions,
     count: MOST_DECOYS,
     seed: input.seed,

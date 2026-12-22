@@ -180,7 +180,7 @@ export const occupations: readonly Occupation[] = [
       ["Lecturer", "University Lecturer", "Professor", "Instructor"],
       ["Tutor", "Private Tutor"],
       ["ESL Teacher", "EFL Teacher", "English Language Teacher", "TEFL Teacher"],
-      ["Early Years Teacher", "Preschool Teacher", "Kindergarten Teacher", "Nursery Teacher"],
+      ["Early Years Teacher", "Preschool Teacher", "Kindergarten Teacher", "Nursery Teacher", "Early Childhood Teacher"],
       ["Mathematics Teacher", "Maths Teacher"],
       ["Science Teacher"],
       ["English Teacher"],
@@ -455,7 +455,7 @@ export const occupations: readonly Occupation[] = [
       "Python", "JavaScript", "TypeScript", "Java", "C#", "C++", "Golang", "Rust", "Ruby", "Ruby on Rails",
       "PHP", "Swift", "Kotlin", "Scala", "SQL", "HTML", "CSS", "React", "React Native", "Angular", "Vue.js",
       "Next.js", "Node.js", "Express.js", "Django", "Flask", "Spring Boot", ".NET", "ASP.NET", "Laravel",
-      "GraphQL", "Docker", "Kubernetes", "Terraform", "Ansible", "Jenkins", "GitHub Actions", "Git", "GitHub",
+      "GraphQL", "JSON", "Docker", "Kubernetes", "Terraform", "Ansible", "Jenkins", "GitHub Actions", "Git", "GitHub",
       "GitLab", "Amazon Web Services", "Azure", "Google Cloud", "Linux", "Bash", "PostgreSQL", "MySQL",
       "MongoDB", "Redis", "Elasticsearch", "Kafka", "RabbitMQ", "SQL Server", "Selenium", "Cypress", "Jest",
       "Playwright", "Jira", "Android", "iOS", "Flutter", "Tailwind CSS", "Webpack", "Active Directory",
@@ -605,7 +605,7 @@ export const occupations: readonly Occupation[] = [
       ["Events Coordinator", "Event Planner", "Events Manager"],
       ["Catering Assistant", "Catering Staff", "Banquet Server"],
       ["Bar Manager", "Bar Supervisor"],
-      ["Hotel Manager"],
+      ["Hotel Manager", "Hotel General Manager"],
       ["Sommelier"],
       ["Food Runner", "Busser"],
       ["Crew Member", "Fast Food Worker", "Team Member"],
@@ -1565,7 +1565,7 @@ export const plainCertificates: readonly string[] = [
   "Certified Sales Professional", "Chainsaw Certificate", "Chartered Accountant", "Chartered Chemist",
   "Chartered Civil Engineer", "Chartered Engineer", "Chartered Scientist", "Class 1 Licence", "Class 2 Licence",
   "Clean Driving Licence", "Commercial Driver's License", "Confined Spaces", "Counterbalance Licence", "CPC Card",
-  "Dental Nursing Diploma", "Dental Radiography Certificate", "Digi Tacho Card", "Digital Tachograph Card",
+  "DBS Check", "Dental Nursing Diploma", "Dental Radiography Certificate", "Digi Tacho Card", "Digital Tachograph Card",
   "Diploma in Translation", "Driving Licence", "Enrolled Agent", "Fire Marshal", "Food Handler Card",
   "Food Hygiene Certificate", "Forklift Certification", "Forklift Licence", "Hepatitis B Vaccination",
   "HGV Class 1", "HGV Class 2", "Incorporated Engineer", "Insurance Licence", "Journeyman Licence", "Law Degree",
@@ -1596,12 +1596,6 @@ export const degrees: readonly string[] = [
   "SVQ", "Foundation Degree", "BSN", "MSN", "MPhil", "LLB", "LLM", "Juris Doctor", "Doctor of Medicine",
   "Postgraduate Diploma", "Postgraduate Certificate", "First Class Honours", "Summa Cum Laude",
   "Magna Cum Laude",
-];
-
-// Degrees as a resume writes them, for a test that needs one the page does not name.
-export const shownDegrees: readonly string[] = [
-  "BSc", "BA", "MSc", "MA", "MBA", "PhD", "HND", "HNC", "BTEC", "GED", "Foundation Degree", "Associate Degree",
-  "Master's Degree", "Postgraduate Diploma", "Postgraduate Certificate",
 ];
 
 export const fieldsOfStudy: readonly string[] = [
@@ -2083,7 +2077,7 @@ export const ignoredAcronyms: ReadonlySet<string> = new Set([
   "NSW", "VIC", "QLD", "TAS", "AUD", "CAD", "NZD", "SGD", "HKD", "INR", "JPY", "CHF", "CNY", "ZAR", "AED", "PLN",
   "GBP", "EUR", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "SEPT", "OCT", "NOV", "DEC",
   "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "AND", "THE", "FOR", "NOT", "MUST", "WILL", "ALL", "ANY",
-  "YOU", "OUR", "ARE", "NEW", "III", "VII", "VIII", "XII", "YES", "NOW", "WITH", "FROM", "TEL", "FAX", "DBS",
+  "YOU", "OUR", "ARE", "NEW", "III", "VII", "VIII", "XII", "YES", "NOW", "WITH", "FROM", "TEL", "FAX", "DBS", "SKU",
   "WFH", "FTE", "OTE", "EOE", "BONUS", "PLUS", "ONLY", "BOTH", "THIS", "THAT", "YOUR", "HAVE", "MORE", "TEAM",
   "ROLE", "JOB", "WHO", "WHAT", "WHY", "HOW", "TOP", "BIG", "FREE", "PAID",
 ]);
@@ -2094,52 +2088,13 @@ export const notOrganisations: ReadonlySet<string> = new Set([
   "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov",
   "dec", "present", "current", "currently", "now", "ongoing", "remote", "hybrid", "onsite", "date", "today",
   "full", "part", "time", "temporary", "permanent", "contract", "seasonal", "freelance", "volunteer",
-  "experience", "education", "skill", "summary", "profile", "reference", "employment", "work", "history",
+  "experience", "education", "skill", "summary", "profile", "reference", "referee", "employment", "work", "history",
   "professional", "career", "objective", "contact", "email", "phone", "mobile", "address", "tel", "uk",
   "usa", "united", "kingdom", "state", "england", "scotland", "wale", "ireland", "senior", "junior", "lead",
   "principal", "intern", "trainee", "apprentice", "graduate",
 ]);
 
-// Invented employers and schools, for a test that needs one the page does not name: a first part and
-// an ending of the same kind as the real one, such as "Larkspur Infirmary". No real one is meant.
-export const inventedPlaces: readonly string[] = [
-  "Larkspur", "Ridgemont", "Fernhollow", "Stonebeck", "Cedar Hollow", "Thornbury Lane", "Ashcombe", "Millbrace",
-  "Juniper Row", "Westerleigh", "Alderwick", "Pinecrest", "Silverdale", "Orchard Hill", "Quarry Bank", "Elmstead",
-  "Kingsmere", "Brackenridge", "Foxglove", "Hartwell", "Redwood Park", "Saltmarsh", "Whitcombe", "Beacon Rise",
-];
-export const inventedBrands: readonly string[] = [
-  "Quillstone", "Northlight", "Fennimore", "Vantora", "Bluecrest", "Tallowby", "Corvane", "Merrivale", "Zephyrel",
-  "Harlow & Finch", "Copper Thistle", "Alder & Quince", "Juniper Row", "Silver Thicket", "Moss & Ember",
-  "Paper Heron", "Wilder Oak", "The Brass Otter", "Salt & Saffron", "The Quiet Fig",
-];
-// Each list holds endings of one kind. British and American spelling agree on all of them.
-export const employerEndings: readonly (readonly string[])[] = [
-  ["Infirmary", "General Hospital", "Clinic", "Medical Practice", "Hospice", "Acute Unit"],
-  ["Primary School", "High School", "Academy", "Infants", "Community School", "Grammar School"],
-  ["University", "College", "Institute", "Polytechnic", "Technical College", "College of Science", "Trades College"],
-  ["Nursery", "Preschool", "Early Learning", "Playcentre", "Kindergarten", "Childcare"],
-  ["Care Home", "Nursing Home", "Residential Home", "Home Care", "Supported Living"],
-  ["Pharmacy", "Chemist", "Opticians", "Dental Practice", "Dental Care"],
-  ["Salon", "Spa", "Barbers", "Hairdressing", "Beauty Rooms"],
-  ["Garage", "Motors", "Autos", "Vehicle Repairs"],
-  ["Library", "Museum", "Gallery", "Archive"],
-  ["Gym", "Fitness", "Leisure Club", "Sports Club"],
-  ["Security", "Guarding", "Cleaning Services", "Facilities"],
-  ["Hotel", "Lodge", "Guesthouse", "Inn", "Resort"],
-  ["Restaurant", "Bistro", "Kitchen", "Brasserie", "Tavern", "Cafe", "Coffee", "Tea Rooms", "Bakery", "Catering"],
-  ["Foods", "Dairies", "Produce", "Provisions", "Farms"],
-  ["Stores", "Homewares", "Sports", "Garden Supplies", "Outfitters", "Supermarket", "Furnishings"],
-  ["Logistics", "Haulage", "Freight", "Distribution", "Transport", "Couriers"],
-  ["Electrical", "Heating", "Plumbing", "Joinery", "Construction", "Building Services", "Fabrication", "Engineering"],
-  ["Homes", "Housing", "Lettings", "Properties", "Estates"],
-  ["Labs", "Tech", "Software", "Systems", "Digital", "Data"],
-  ["Studio", "Agency", "Media", "Print", "Creative", "Design"],
-  ["Courier", "Gazette", "Herald", "Chronicle", "Echo"],
-  ["Credit Union", "Bank", "Insurance", "Mutual", "Finance"],
-  ["Consulting", "Partners", "Associates", "Advisory", "Solicitors", "Recruitment"],
-  ["Council", "Trust", "Foundation", "Association", "Society"],
-];
-// Legal forms, which say nothing about the employer and are kept as they are.
+// Legal forms, which say nothing about the employer.
 export const companyForms: readonly string[] = ["Ltd", "Limited", "LLP", "LLC", "Inc", "plc", "Group", "Corp", "Company", "Co"];
 
 // A level word in front of a job title. The other role options copy it.

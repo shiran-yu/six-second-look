@@ -55,7 +55,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Staff Nurse",
-      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Falls prevention"],
+      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Emergency Call Handler"],
       glance: { x: 0.22, y: 0.09 },
       call: "maybe",
     },
@@ -91,7 +91,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Senior Backend Engineer",
       remembered: "backend engineer, card payments",
-      tapped: ["PCI DSS", "Kafka", "Software Architect"],
+      tapped: ["PCI DSS", "Kafka", "RabbitMQ"],
       glance: { x: 0.45, y: 0.04 },
       call: "yes",
     },
@@ -126,7 +126,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Catering Assistant",
       remembered: "waitress in a tea room",
-      tapped: ["Waitress", "Marlbeck Community School"],
+      tapped: ["Waitress", "The Lantern Yard Hotel"],
       glance: { x: 0.5, y: 0.1 },
       call: "no",
     },
@@ -139,14 +139,14 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Catering Assistant",
-      tapped: ["Marlbeck Community School", "Waitress", "food hygiene"],
+      tapped: ["The Lantern Yard Hotel", "Waitress", "food hygiene"],
       glance: { x: 0.36, y: 0.29 },
       call: "no",
     },
     {
       role: "Restaurant Manager",
       remembered: "Runs a place with a team of 26",
-      tapped: ["rota planning", "food hygiene", "wine knowledge"],
+      tapped: ["rota planning", "food hygiene", "silver service"],
       glance: { x: 0.42, y: 0.62 },
       call: "yes",
     },
@@ -159,14 +159,14 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Restaurant Manager",
-      tapped: ["Marlbeck Community School", "First Aid", "Waitress"],
+      tapped: ["The Lantern Yard Hotel", "First Aid", "Waitress"],
       glance: { x: 0.5, y: 0.08 },
       call: "maybe",
     },
     {
       role: "Catering Assistant",
       remembered: "Hard-working. School in Marlbeck.",
-      tapped: ["Marlbeck Community School", "WSET Level 2"],
+      tapped: ["Waitress", "WSET Level 2"],
       glance: { x: 0.34, y: 0.17 },
       call: "no",
     },

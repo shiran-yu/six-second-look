@@ -208,7 +208,8 @@ for (const fixture of fixtures) {
       askedTargets.map(() => true),
       "asked targets come first",
     );
-    for (const decoy of askedDecoys) assert.ok(fixture.notOnPage.includes(decoy.label));
+    const absent = fixture.notOnPage.map((term) => term.toLowerCase());
+    for (const decoy of askedDecoys) assert.ok(absent.includes(decoy.label.toLowerCase()), decoy.label);
     const firstDecoy = built.terms.findIndex((term) => term.kind === "decoy");
     assert.ok(built.terms.slice(firstDecoy).every((term) => term.kind === "decoy"), "targets, then decoys");
     assert.ok(built.terms.slice(firstDecoy, firstDecoy + askedDecoys.length).every((term) => term.asked), "asked decoys come first");
