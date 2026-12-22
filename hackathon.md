@@ -2,7 +2,7 @@
 
 - **Project:** Six Second Look
 - **Event:** Build Break
-- **What it does:** Shows your resume to a real person for six seconds, then shows you what they remembered and how much of it the job posting asks for. The server hands the page out once per look and opens the questions only after its own clock has closed the look.
+- **What it does:** Shows your resume to a real person for six seconds, once, and then shows you what they remembered and how much of it the job posting asks for.
 - **Live app:** https://lovely-lion-470.convex.site
 - **Repo:** private
 - **Frontend:** Convex static hosting
