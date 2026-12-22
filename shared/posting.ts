@@ -2,9 +2,10 @@
 // The input comes from the open web or a paste box: every length is capped, markup is
 // stripped, and every regular expression here runs in time proportional to its input.
 
-import { fieldsOfStudy, hiringWords, neverAskedFor, registeredTitles, softSkills } from "./lexicon.ts";
+import { fieldsOfStudy, hiringWords, ignoredAcronyms, neverAskedFor, registeredTitles, softSkills } from "./lexicon.ts";
 import { candidateTerms, inWordLists, matchTerms, oneOf, withoutRepeats } from "./terms.ts";
 import type { CandidateTerm } from "./terms.ts";
+import { isOrdinaryWord, phrasesIn } from "./phrases.ts";
 
 export type PostingSource = "jsonld" | "markdown" | "pasted";
 
@@ -228,20 +229,28 @@ function sameAddress(one: string, other: string): boolean {
 }
 
 const ASKS =
-  /\b(requirements?|required(?! field)|qualifications?|skills|experience|knowledge|what (?:will |do )?you(?:'ll| will)? (?:need|bring|have)|what we(?:'d| would|'re| are)? (?:need|require|value|want|expect|love|look|looking)|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring|also have)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred(?! (?:first|last|name))|responsibilit(?:y|ies)|duties|(?:what|the work) (?:will )?you(?:'ll| will)? (?:be )?(?:do|doing|spend your time)|(?:the|your) role|(?:succeed|be successful) in (?:this|the) role|role involve|person specification|criteria|your profile|competenc(?:y|ies)|key tasks|need to (?:have|do)|tech(?:nology)? stack|your expertise|difference you(?:'ll| will) make|success in (?:this|the) role|typical day|day[- ]to[- ]day|hear from you if|you(?:'ll| will) play)\b|^profile:?$|^the .{3,60} role:?$/;
+  /\b(requirements?|required(?! field)|qualifications?|skills|experience|knowledge|what (?:will |do )?you(?:'ll| will)? (?:need|bring|have)|what we(?:'d| would|'re| are)? (?:need|require|value|want|expect|love|look|looking)|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring|also have)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred(?! (?:first|last|name))|responsibilit(?:y|ies)|duties|(?:what|the work) (?:will )?you(?:'ll| will| would| get)? (?:be |get to |to )?(?:do|doing|work(?:ing)? on|own|spend your time)|(?:the|your) role|(?:succeed|be successful) in (?:this|the) role|role involve|person specification|criteria|your profile|competenc(?:y|ies)|key tasks|need to (?:have|do)|tech(?:nology)? stack|your expertise|difference you(?:'ll| will) make|success in (?:this|the) role|typical day|day[- ]to[- ]day|hear from you if|you(?:'ll| will) play|you should|you(?:'re| are) (?:someone|a )|(?:things|work) you(?:'ll| will))\b|^profile:?$|^the .{3,60} role:?$/;
 
 const DOES_NOT_ASK =
-  /\b(our (?:values|culture|commitment)|benefits|perks|rewards|what we offer|we offer|on offer|job offer|inclusi(?:on|vity)|hybrid working|ready to apply|what you(?:'ll| will)? get|what(?:'s| is) in it for you|in return|compensation|salary|pay|equal (?:employment )?opportunit(?:y|ies)|diversity|how to apply|apply (?:now|today|here)|why (?:join|work|apply|should you|consider|choose)|(?:why|what|everything) you(?:'ll| will) love|training (?:and|&) development|life at|location|contact|privacy|cookies?|share this|(?:other|legal) notices?|disclosure|sponsorship|employer details|support(?:ing)? (?:documents|links)|referral)\b|^why [\w&' -]{2,30}\?$/;
+  /\b(our (?:values|culture|commitment)|benefits|perks|rewards|what we offer|we offer|on offer|job offer|inclusi(?:on|vity)|hybrid working|ready to apply|what you(?:'ll| will)? get|what(?:'s| is) in it for you|in return|compensation|salary|pay|equal (?:employment )?opportunit(?:y|ies)|diversity|how to apply|apply (?:now|today|here)|why (?:join|work|apply|should you|consider|choose)|(?:why|what|everything) you(?:'ll| will) love|training (?:and|&) development|life at|location|contact|privacy|cookies?|share this|(?:other|legal) notices?|disclosure|sponsorship|employer details|support(?:ing)? (?:documents|links)|referral|next steps|(?:hiring|interview) process|interviewing with|work(?:ing)? (?:conditions|environment))\b|^why [\w&' -]{2,30}\?$/;
 
 // "Salary: 30,000" is one fact, not the start of a section to leave out.
 const ONE_FACT =
   /^(?:job )?(?:locations?|salary|pay|contact|contract|hours|working pattern|closing date|reference)(?: (?:type|details|number))? ?(?::|$)/;
+
+// Conditions of the post, which say "requirements" and name no skill.
+const CONDITIONS =
+  /\b(?:physical|itar|visa|office|travel|citizenship|relocation|application|vaccination) (?:requirements?|demands)\b|^(?:important|more|further) information\b/;
 
 const ABOUT_THE_EMPLOYER =
   /\b(?:about us|about the (?:company|organi[sz]ation|employer|client|school|practice)|(?:company|organi[sz]ation) (?:overview|details)|client details|your company|who we are|our (?:story|mission))\b/;
 
 // "About Acme", but not "About the role" or "About you"
 const ABOUT_A_NAME = /^About (?!You\b|The\b|This\b|Your\b)\p{Lu}[^.:]{1,40}:?$/u;
+
+// "About the Tidewell Foundation", but not "About the Role"
+const ABOUT_THE_NAME =
+  /^About the (?!(?:Role|Job|Team|Position|Work|Opportunity|Candidate|Department|Project|Vacancy|Programme|Program|Company)\b)\p{Lu}[^.:]{1,60}:?$/u;
 
 const ABOUT_THE_JOB =
   /\b(?:(?:job|role) (?:description|summary|details|overview|purpose)|overview|summary|the (?:job|team|position|opportunity))\b|^description:?$/;
@@ -260,9 +269,25 @@ const POSTING_ENDS =
 const LEGAL_TEXT =
   /\b(?:equal (?:employment )?opportunit(?:y|ies)|reasonable (?:accommodation|adjustment)s?|regardless of (?:race|age|gender|sex|background|colou?r)|protected veterans?|rehabilitation of offenders|recruit(?:ing|ment) scams?|(?:use|accept|analytics|our) cookies|privacy (?:notice|policy))\b/;
 
+// Who may be hired. "Experience with export control" is about the work, so a line that asks is kept.
+const ELIGIBILITY =
+  /\b(?:without regard to|discriminat(?:e|es|ion) (?:on|against|and)|criminal (?:histor(?:y|ies)|records?)|e-verify|export (?:control|regulation)s?|(?:lawful )?permanent residents?|authori[sz]ed to work|work authori[sz]ation|eligib(?:le|ility) to work|right to work in|visa sponsorship)\b/;
+
+// Pay and perks under a heading no rule knows. They end the requirements until the next heading that asks.
+// "Check dental insurance" is a duty, so insurance counts only in a list of covers.
+const PAY_OR_PERKS =
+  /\b(?:401\(?k|(?:health|medical|dental|vision|life)(?:,| and| &|, and) (?:dental|vision|life|disability)|paid (?:time off|holidays?|vacation|parental|maternity|sick|family|leave)|parental leave|\d+ days(?:'|\u2019)? (?:of )?(?:paid |annual )?(?:holiday|leave|vacation)|cycle to work|stock options|commuter benefits|gym membership|employee (?:assistance|discount|stock)|(?:base|starting) (?:salary|pay|wage)|(?:salary|pay|wage|compensation) range|(?:total )?compensation package|benefits package|hourly rate)\b/;
+
+// "Experience running a pension scheme" is still a requirement.
+const ASKS_IN_LINE = /\b(?:experience|knowledge|understanding|proficien\w{1,4}|administer|process|familiar\w{0,4})\b/;
+
 // "We have a long history of ...": the employer about itself, under any heading but the requirements.
 const EMPLOYER_HISTORY =
   /\b(?:award[- ]winning|long history|heritage|(?:founded|established) in|since (?:19|20)\d\d|(?:one of|among) the (?:uk|world|country|largest|leading|top|best))\b/;
+
+// Whom to call and when the interviews are: names and dates, not requirements.
+const WHOM_TO_ASK =
+  /\b(?:please (?:contact|call|email|get in touch)|for (?:further|more) (?:information|details)|informal (?:chat|discussion|visit|enquir(?:y|ies))|interview date|closing date)\b/;
 
 const MAX_HEADING_LENGTH = 120;
 
@@ -311,28 +336,55 @@ function markdownLines(markdown: string): PostingLine[] {
   });
 }
 
+const ORGANISATION_NAME = "\\p{Lu}[\\p{L}\\p{N}]{1,29}(?: \\p{Lu}[\\p{L}\\p{N}]{1,29}){0,2}";
+// "At Corvane, we", "join Corvane"
+const PLACE_OF_WORK = new RegExp(`\\b(?:[Aa]t|[Jj]oin(?:ing)?|[Aa]bout) (${ORGANISATION_NAME})`, "gu");
+// "Corvane is a", "Corvane's mission"
+const SPEAKS_OF_ITSELF = new RegExp(
+  `(?:^|[.!?] )(${ORGANISATION_NAME})(?:['\u2019]s? | (?:is|was|are|has|have|offers|provides|values|believes|participates|celebrates|welcomes|does|will) )`,
+  "gmu",
+);
+
+// The names the employer goes by, read from how the posting speaks of itself: named so twice or more.
+function ownNames(text: string): Set<string> {
+  const counts = new Map<string, number>();
+  for (const match of [...text.matchAll(PLACE_OF_WORK), ...text.matchAll(SPEAKS_OF_ITSELF)]) {
+    const name = match[1]!.split(" ")[0]!;
+    if (!isOrdinaryWord(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, count]) => count >= 2).map(([name]) => name));
+}
+
 type Sections = {
   asked: string; // under a heading such as "Requirements"
   rest: string; // context
   employer: string; // what the employer says of itself
   unrelated: string; // benefits, how to apply
+  names: ReadonlySet<string>; // what the employer calls itself
 };
 
+type Section = Exclude<keyof Sections, "names">;
+
 function splitByHeading(lines: readonly PostingLine[]): Sections {
-  const parts: Record<keyof Sections, string[]> = { asked: [], rest: [], employer: [], unrelated: [] };
-  let current: keyof Sections = "rest";
+  const parts: Record<Section, string[]> = { asked: [], rest: [], employer: [], unrelated: [] };
+  let current: Section = "rest";
   for (const line of lines) {
     const lower = lowerCase(line.text);
     if (line.heading) {
       if (parts.asked.length > 0 && POSTING_ENDS.test(lower)) break;
       if (ONE_FACT.test(lower)) current = "rest";
-      else if (ABOUT_A_NAME.test(line.text)) current = "employer";
+      else if (ABOUT_A_NAME.test(line.text) || ABOUT_THE_NAME.test(line.text)) current = "employer";
+      else if (CONDITIONS.test(lower)) current = "unrelated";
       else if (ASKS.test(lower)) current = "asked";
       else if (ABOUT_THE_EMPLOYER.test(lower)) current = "employer";
       else if (DOES_NOT_ASK.test(lower)) current = "unrelated";
       else if (ABOUT_THE_JOB.test(lower)) current = "rest";
     }
     if (LEGAL_TEXT.test(lower)) continue;
+    if (!line.heading && !ASKS_IN_LINE.test(lower)) {
+      if (WHOM_TO_ASK.test(lower) || ELIGIBILITY.test(lower)) continue;
+      if (current === "asked" && PAY_OR_PERKS.test(lower)) current = "unrelated";
+    }
     if (current === "rest" && EMPLOYER_HISTORY.test(lower)) {
       parts.employer.push(line.text);
       continue;
@@ -346,6 +398,7 @@ function splitByHeading(lines: readonly PostingLine[]): Sections {
     rest: parts.rest.join("\n"),
     employer: parts.employer.join("\n"),
     unrelated: parts.unrelated.join("\n"),
+    names: ownNames(lines.map((line) => line.text).join("\n")),
   };
 }
 
@@ -428,60 +481,91 @@ function isOnlyATeam(text: string, label: string): boolean {
   return parts.length > 0 && parts.every((after) => /^ (?:teams|departments?|colleagues|managers?|officers?|company)\b/i.test(after));
 }
 
-const STATED = /\b(?:knowledge|understanding|awareness|experience) (?:of|in|with|operating) ([^.;:()\n]{3,100})/gi;
+// "Minimum Qualifications" is a heading, and "Teaching Qualification" is not.
+const HEADING_NOT_CERTIFICATE =
+  /\b(?:minimum|basic|required|desired|desirable|preferred|bonus|essential|additional|key|core|general|other|specific|ideal|these|your|our|the|and|&) (?:qualification|certification|license|licence|accreditation)s?$/i;
 
-// Words that make a phrase too vague, or part of a sentence, to stand alone as a term.
-const VAGUE_WORD =
-  /^(?:an?|the|of|in|to|for|with|by|at|from|on|as|is|are|be|would|will|our|your|their|its|this|that|these|those|you|we|who|how|what|when|where|which|other|another|such|similar|relevant|various|varied|multiple|different|modern|local|strong|excellent|good|great|high|key|main|all|any|some|both|each|more|many|busy|fast-paced|own|previous|proven|recent|new|large|latest|current|related|appropriate|necessary|equivalent|advantageous|essential|desirable|preferred|beneficial|including|within|while|using|working|managing|leading|dealing|developing|handling|supporting|building|preparing|monitoring|conducting|delivering|providing|maintaining|creating|producing|supervising|training|coordinating|liaising|helping|running|industry|business|company|customers?|clients?|people|others|\w+ly|\w*\d\w*)$/i;
+type Requirement = CandidateTerm & {
+  confidence: 0 | 1 | 2 | 3; // of a phrase that only the grammar found; 0 for a term of `candidateTerms`
+};
 
-// The last word of a place of work or of something too wide to be a term: "public sector".
-const VAGUE_ENDING =
-  /^(?:roles?|positions?|jobs?|environments?|settings?|sectors?|fields?|markets?|regions?|areas?|teams?|business(?:es)?|organi[sz]ations?|companies|issues|matters|levels?|backgrounds?|standards|packages|products|services|projects?|approach(?:es)?|works?|concepts?|principles|practices?|trends|needs|terms|initiatives|knowledge|experience|qualifications?|skills|people|staff|years?|children|adults|patients|pupils|homes)$/i;
-
-// "Knowledge of sewing techniques": what the posting states outright, whatever the line of work.
-// Two or three plain words, and nothing the word lists already read there.
-function statedTerms(askedText: string, known: readonly string[]): CandidateTerm[] {
-  const found = new Map<string, CandidateTerm>();
-  for (const match of askedText.matchAll(STATED)) {
-    const phrase = match[1] ?? "";
-    // What follows an "and" is as often a new thought as a second term.
-    const label = phrase.split(/,| and | or | & |\//)[0]?.trim() ?? "";
-    const words = label.split(" ");
-    if (words.length < 2 || words.length > 3 || VAGUE_ENDING.test(words.at(-1) ?? "")) continue;
-    // "people's homes" and "children's lives" are no skills.
-    if (/^(?:people|children|adults|customers?|clients?|patients?|others)['\u2019]/i.test(label)) continue;
-    if (!words.every((word) => /^\p{L}[\p{L}'\u2019-]+$/u.test(word) && !VAGUE_WORD.test(word))) continue;
-    // "Health and safety legislation" holds a known term, so its first word is not one.
-    const start = match.index + match[0].length - phrase.length;
-    if (found.has(label.toLowerCase()) || matchTerms(known, phrase.slice(0, label.length + 30)).length > 0) continue;
-    found.set(label.toLowerCase(), { label, category: "name", generic: false, offset: start + phrase.indexOf(label) });
+function specificity({ category, generic, label, confidence }: Requirement): number {
+  if (confidence > 0) return category === "name" ? 4 : 2 + confidence / 2;
+  if (category === "certificate") return 6;
+  if (category === "skill") {
+    if (generic) return 1;
+    return label.includes(" ") ? 5 : 4;
   }
-  return [...found.values()];
+  if (category === "name") return 4;
+  if (category === "degree" || category === "language") return 3;
+  return 2;
 }
 
-function specificity(term: CandidateTerm): number {
-  if (term.category === "certificate") return 6;
-  if (term.category === "skill") {
-    if (term.generic) return 1;
-    return term.label.includes(" ") ? 5 : 4;
-  }
-  if (term.category === "name") return 4;
-  if (term.category === "degree" || term.category === "language") return 3;
-  return 2;
+// The words after the job in "Kitchen Manager, FreshDash" name a team or a product of the employer.
+function namesInTitle(title: string | null): Set<string> {
+  const rest = /(?:[,|\u2013]| - )(.*)/.exec(title ?? "")?.[1] ?? "";
+  return new Set(rest.split(/[^\p{L}\p{N}]+/u).filter((word) => /^\p{Lu}/u.test(word) && !inWordLists(word)));
 }
 
 // Terms from the asked text rank above terms from the rest, then by how specific they are.
 // The employer's name and job titles are not requirements. What the employer says of itself is read
 // only when little else is found, and the unrelated text only when nothing is.
 function requirementTerms(sections: Sections, title: string | null, employer: string | null): string[] {
-  const terms = termsAskedIn(sections.asked, sections.rest, title, employer);
-  if (terms.length === 0) return termsAskedIn("", `${sections.employer}\n${sections.unrelated}`, title, employer);
+  const read = (asked: string, rest: string): string[] => termsAskedIn(asked, rest, title, employer, sections.names);
+  // A posting without headings: the lines that ask are told by their words.
+  const asked =
+    sections.asked.trim() !== ""
+      ? sections.asked
+      : sections.rest.split("\n").filter((line) => ASKS_IN_LINE.test(lowerCase(line))).join("\n");
+  const terms = read(asked, sections.rest);
+  if (terms.length === 0) return read("", `${sections.employer}\n${sections.unrelated}`);
   const hard = terms.filter((term) => !isSoftSkill(term));
   if (hard.length >= FEW_TERMS) return terms;
-  const more = termsAskedIn("", sections.employer, title, employer).filter(
+  const more = read("", sections.employer).filter(
     (term) => term.includes(" ") && !isSoftSkill(term) && matchTerms([term], terms.join("; ")).length === 0,
   );
   return withoutRepeats([...hard, ...more.slice(0, FEW_TERMS - hard.length), ...terms.filter(isSoftSkill)]);
+}
+
+// When there are too many, what the word lists know stays before what only the grammar found, and the
+// named tools stay first of all: "Xero" says more than "financial planning".
+function mostCertain(labels: readonly string[], confidence: ReadonlyMap<string, number>, limit: number): string[] {
+  const order = (label: string): number => {
+    const found = confidence.get(label) ?? 0;
+    if (/^\p{Lu}\S*$/u.test(label) && found !== 1) return 0;
+    return found === 0 ? 1 : 5 - found;
+  };
+  const kept = new Set(labels.toSorted((a, b) => order(a) - order(b)).slice(0, limit));
+  return labels.filter((label) => kept.has(label));
+}
+
+// Text without the known terms that hold an "and", which the grammar would cut in two:
+// "health and safety legislation" does not ask for "safety legislation". Offsets stay the same.
+function withoutJoined(text: string, terms: readonly CandidateTerm[]): string {
+  const joined = terms.map((term) => term.label).filter((label) => /[ &](?:and|&|of|to|or) |&/.test(label));
+  if (joined.length === 0) return text;
+  const escaped = joined.map((label) => label.replace(/[^\p{L}\p{N} ]/gu, "\\$&"));
+  return text.replace(new RegExp(escaped.join("|"), "gi"), (found) => ",".padEnd(found.length));
+}
+
+// The noun phrases that the asked lines name and `read` does not.
+function requirementsByGrammar(askedText: string, read: readonly CandidateTerm[]): Requirement[] {
+  const isRead = oneOf(read.map((term) => term.label));
+  // "Kafka pipelines" asks for Kafka.
+  const isToolAndMore = (label: string): boolean => {
+    const words = label.split(" ");
+    const last = words.pop() ?? "";
+    return /^\p{Lu}/u.test(label) && isOrdinaryWord(last) && isRead(words.join(" "));
+  };
+  return phrasesIn(withoutJoined(askedText, read))
+    .filter(({ label }) => !isRead(label) && !ignoredAcronyms.has(label) && !isNeverAskedFor(label) && !isToolAndMore(label))
+    .map(({ label, offset, named, confidence }) => ({
+      label,
+      offset,
+      confidence,
+      category: named ? "name" : "skill",
+      generic: false,
+    }));
 }
 
 function termsAskedIn(
@@ -489,16 +573,19 @@ function termsAskedIn(
   rest: string,
   title: string | null,
   employer: string | null,
+  names: ReadonlySet<string>,
 ): string[] {
   const isPeopleJob = PEOPLE_JOB.test(title ?? "");
   const askedText = withoutTalk(asked, isPeopleJob);
   const text = `${askedText}\n\n${withoutTalk(rest, isPeopleJob)}`;
   const isAsked = (term: CandidateTerm): boolean => askedText === "" || term.offset < askedText.length;
+  const inTitle = namesInTitle(title);
+  const isOwnName = (label: string): boolean => names.has(label) || inTitle.has(label) || names.has(label.split(" ")[0] ?? "");
   const canBeAsked = (term: CandidateTerm): boolean => {
     const { label, category } = term;
     // "Spanish-language communications" are not the soft skill.
     if (label === "communications") return false;
-    if (isNeverAskedFor(label) || isOnlyATeam(text, label)) return false;
+    if (isNeverAskedFor(label) || isOwnName(label) || isOnlyATeam(text, label)) return false;
     if (isHiringWord(label) && !isPeopleJob) return isAsked(term) && isDutyInHiring(label);
     if (isSoftSkill(label) || category === "language") return isAsked(term);
     if (category === "organisation") return false;
@@ -507,6 +594,7 @@ function termsAskedIn(
     if (category === "name") return isAsked(term) && standsAlone(text, term);
     // "Relevant Qualification" and "Advanced Certificate" say nothing by themselves.
     if (category === "certificate") {
+      if (HEADING_NOT_CERTIFICATE.test(label)) return false;
       return inWordLists(label) || !/^(?:(?:Registered|Accredited|Work|Birth) |(?:Advanced|Higher|Professional|Relevant|Recognised|Valid|Full|Current|National) \S+$)/i.test(label);
     }
     // "Finance" and "Marketing" are departments unless a degree is asked for.
@@ -514,8 +602,10 @@ function termsAskedIn(
     return true;
   };
   const read = candidateTerms(text, "posting");
-  const stated = statedTerms(askedText, read.map((term) => term.label));
-  const candidates = [...read.filter(canBeAsked), ...stated];
+  const candidates: Requirement[] = [
+    ...read.filter(canBeAsked).map((term): Requirement => ({ ...term, confidence: 0 })),
+    ...requirementsByGrammar(askedText, read).filter(({ label }) => !isOwnName(label)),
+  ];
   const inEmployer = new Set(matchTerms(candidates.map((term) => term.label), employer ?? ""));
   const isEnough = candidates.filter((term) => isAsked(term) && !isSoftSkill(term.label)).length >= ENOUGH_TERMS;
   // Outside the requirements, one lower-case word is usually just a word:
@@ -533,16 +623,14 @@ function termsAskedIn(
       .sort((a, b) => b.rank - a.rank || a.offset - b.offset)
       .map((term) => term.label),
   );
-  const soft = labels.filter(isSoftSkill).slice(0, MAX_SOFT_SKILLS);
   // A licence or a registration counts wherever it is written.
   const always = new Set(
     candidates.filter((term) => isAsked(term) || term.category === "certificate").map((term) => term.label),
   );
   const hard = labels.filter((label, index) => !isSoftSkill(label) && (always.has(label) || index < FILL_UP_TO));
-  // When a list is too long, the named tools stay: "Xero" says more than "financial planning".
-  const namedFirst = new Set([...hard.filter((label) => /^\p{Lu}\S*$/u.test(label)), ...hard]);
-  const kept = new Set([...namedFirst].slice(0, MAX_TERMS - soft.length));
-  return [...hard.filter((label) => kept.has(label)), ...soft];
+  const confidence = new Map(candidates.map((term) => [term.label, term.confidence]));
+  const kept = mostCertain(hard, confidence, MAX_TERMS);
+  return [...kept, ...labels.filter(isSoftSkill).slice(0, Math.min(MAX_SOFT_SKILLS, MAX_TERMS - kept.length))];
 }
 
 function fromJsonLd(html: string, url: string | null): ParsedPosting | null {
