@@ -1,0 +1,83 @@
+/* Meter: a strip of paper with the term on it, highlighted as far as people remembered it */
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.meter__strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--paper-rim);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+/* Yellow on white is faint, so the ink tick at the end carries the value. */
+.meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 3px;
+  border-right: 3px solid var(--paper-ink);
+  background: var(--highlight);
+  transition: width 300ms ease-out;
+}
+
+.meter__text {
+  position: relative;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.meter__note {
+  margin-left: var(--space-2);
+  font-size: var(--size-small);
+  font-weight: 400;
+  color: var(--paper-ink-soft);
+}
+
+.meter__count {
+  min-width: 4.5rem;
+  font-family: var(--font-figure);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Decoy: never on the page, so no paper and no highlighter. */
+.meter--decoy .meter__strip {
+  border: 1px dashed var(--edge);
+  background: transparent;
+  color: var(--ink);
+}
+
+.meter--decoy .meter__fill {
+  border-right-color: var(--edge);
+  background: var(--surface-shade);
+}
+
+.meter--decoy .meter__note {
+  color: var(--ink-soft);
+}
+
+/* Sample answers: grey, never the highlighter. */
+.meter--sample .meter__strip {
+  color: var(--paper-ink-soft);
+}
+
+.meter--sample .meter__fill {
+  border-right-color: var(--paper-edge);
+  background: var(--paper-shade);
+}
+
+.meter--sample .meter__count {
+  color: var(--ink-soft);
+}

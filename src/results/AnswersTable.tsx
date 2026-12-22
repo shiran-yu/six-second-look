@@ -1,0 +1,83 @@
+import { useState } from "react";
+import type { AnswerRow } from "./types.ts";
+
+const callWords = { yes: "Yes", maybe: "Maybe", no: "No" } as const;
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const dayOfYear = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+// Kept short so that five columns fit a phone: the time today, the day before that.
+function whenWords(at: number): string {
+  const moment = new Date(at);
+  const isToday = moment.toDateString() === new Date().toDateString();
+  return isToday ? timeOfDay.format(moment) : dayOfYear.format(moment);
+}
+
+export interface AnswersTableProps {
+  /** Newest first. */
+  answers: AnswerRow[];
+  highlightAnswerId: string | undefined;
+  showSamples: boolean;
+}
+
+export function AnswersTable({ answers, highlightAnswerId, showSamples }: AnswersTableProps) {
+  // Rows that were not here when the page opened arrive with a short flash.
+  const [answerIdsAtOpen] = useState(
+    () => new Set<string>(answers.map((answer) => answer.answerId)),
+  );
+  const rows = answers.filter((answer) => showSamples || !answer.isSample);
+
+  if (rows.length === 0) {
+    return <p className="results-waiting">Waiting for the first answer. It appears here by itself.</p>;
+  }
+
+  return (
+    <div className="stack stack--tight">
+      <div className="table-scroll">
+        <table className="table results-answers">
+          <thead>
+            <tr>
+              <th scope="col">When</th>
+              <th scope="col">Job</th>
+              <th scope="col">Hits</th>
+              <th scope="col">Guesses</th>
+              <th scope="col">Call</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((answer) => {
+              const isOwn = answer.answerId === highlightAnswerId;
+              const rowClasses = [
+                answer.isSample ? "is-sample" : "",
+                isOwn ? "is-own" : "",
+                answerIdsAtOpen.has(answer.answerId) ? "" : "is-new",
+              ].filter((name) => name !== "");
+              return (
+                <tr key={answer.answerId} className={rowClasses.join(" ")}>
+                  <td>
+                    {answer.isSample ? (
+                      "sample"
+                    ) : isOwn ? (
+                      "You"
+                    ) : (
+                      <time dateTime={new Date(answer.at).toISOString()}>
+                        {whenWords(answer.at)}
+                      </time>
+                    )}
+                  </td>
+                  <td>{answer.roleCorrect ? "Right" : "Wrong"}</td>
+                  <td className="figure">{answer.hits}</td>
+                  <td className="figure">{answer.falseAlarms}</td>
+                  <td>{callWords[answer.call]}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted results-note">
+        Hits are terms from the page that the person remembered. Guesses are terms they tapped
+        that were never on the page.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,1013 @@
+// Reads resume and posting text into short terms, and builds the first-look test from them.
+// Runs in the browser, in Convex and in Node: no imports beyond the word lists.
+
+import {
+  certificateLeads,
+  certificateWords,
+  compoundWords,
+  degrees,
+  fieldsOfStudy,
+  generalSkills,
+  ignoredAcronyms,
+  languages,
+  nameConnectors,
+  notOrganisations,
+  occupations,
+  organisationWords,
+  sameThing,
+  seniorityWords,
+  smallWords,
+  spellings,
+  studyWords,
+  unchangedPlurals,
+  writtenWithCapitals,
+} from "./lexicon.ts";
+
+export type TermCategory =
+  | "title"
+  | "organisation"
+  | "certificate"
+  | "degree"
+  | "language"
+  | "skill"
+  | "name";
+
+export type CandidateTerm = {
+  label: string; // as the text writes it
+  category: TermCategory;
+  generic: boolean; // a skill any job could ask for
+  offset: number; // where the text first says it
+};
+
+export type TestTerm = {
+  label: string;
+  kind: "target" | "decoy";
+  asked: boolean; // the job posting asks for it
+};
+
+export type TestPosting = {
+  title: string | null;
+  terms: readonly string[];
+};
+
+export type BuiltTest =
+  | {
+      ok: true;
+      roleOptions: string[];
+      roleAnswer: number; // index into roleOptions
+      terms: TestTerm[]; // targets first, then decoys
+      missingTerms: string[]; // the posting asks, the page never says
+    }
+  | { ok: false; error: string };
+
+const MAX_TEXT_LENGTH = 40_000;
+const MAX_TERM_LENGTH = 200;
+const MAX_SPAN_TOKENS = 6;
+const MAX_LABEL_WORDS = 4;
+const MAX_LABEL_LENGTH = 48;
+const MAX_ROLE_LENGTH = 60;
+const MAX_POSTING_TERMS = 48;
+const TEST_SIZE = 12;
+const TARGETS_WANTED = 7;
+const FEWEST_TARGETS = 4;
+const FEWEST_DECOYS = 3;
+
+// How far the capital-letter rule reaches, by the length of the matched word.
+const GUARD_ALL = Number.POSITIVE_INFINITY;
+const GUARD_SHORT = 2;
+const GUARD_NONE = 0;
+
+const INVISIBLE_CHARACTERS =
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g;
+
+type Token = {
+  raw: string;
+  word: string; // lower case, singular, one spelling
+  start: number;
+  end: number;
+  segment: number; // words between two hard breaks share a segment
+  line: number;
+  glued: boolean; // joined to the word before by a hyphen or an ampersand
+};
+
+type Span = { start: number; length: number };
+
+type Page = {
+  text: string;
+  tokens: Token[];
+  words: Set<string>;
+  spans: Map<string, Span[]>; // every run of one to six words, by its key
+};
+
+function isWordCharacter(char: string): boolean {
+  if (char === "") return false;
+  const code = char.charCodeAt(0);
+  if (code < 128) {
+    return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+  }
+  return /[\p{L}\p{N}\p{M}]/u.test(char);
+}
+
+function isApostrophe(char: string): boolean {
+  return char === "'" || char === "\u2019";
+}
+
+function isHyphen(char: string): boolean {
+  return char === "-" || char === "\u2010" || char === "\u2011";
+}
+
+// "driver's": the 's is not part of the word.
+function isPossessive(text: string, at: number): boolean {
+  const letter = text.charAt(at + 1);
+  return (
+    isApostrophe(text.charAt(at)) &&
+    (letter === "s" || letter === "S") &&
+    !isWordCharacter(text.charAt(at + 2))
+  );
+}
+
+function singularOf(word: string): string {
+  if (word.length <= 3 || unchangedPlurals.has(word)) return word;
+  if (word.endsWith("ies") && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (/(ch|sh|x|z|ss)es$/.test(word)) return word.slice(0, -2);
+  if (word.endsWith("s") && !/(ss|us|sis|tis)$/.test(word)) return word.slice(0, -1);
+  return word;
+}
+
+function normaliseWord(raw: string): string {
+  const lower = raw.toLowerCase().replace(/['\u2019]/g, "");
+  if (/[+#.]/.test(lower)) return lower;
+  const singular = singularOf(lower);
+  const respelled = spellings.get(singular);
+  if (respelled !== undefined) return respelled;
+  return singular.length >= 7 ? singular.replace(/is(e|ed|ing|er|ation|ational)$/, "iz$1") : singular;
+}
+
+const compounds = new Map<string, string>(compoundWords);
+
+function tokenise(text: string): Token[] {
+  const tokens: Token[] = [];
+  let segment = 0;
+  let line = 0;
+  let glued = false;
+  let index = 0;
+  while (index < text.length) {
+    const char = text.charAt(index);
+    const before = text.charAt(index - 1);
+    const after = text.charAt(index + 1);
+    // ".NET" starts with its dot.
+    const startsWithDot =
+      char === "." && isWordCharacter(after) && (before === "" || /[\s(,\/]/.test(before));
+    if (isWordCharacter(char) || startsWithDot) {
+      let end = index + 1;
+      while (end < text.length) {
+        const inner = text.charAt(end);
+        const following = text.charAt(end + 1);
+        if (isWordCharacter(inner)) end++;
+        else if ((inner === "+" || inner === "#") && !isWordCharacter(following)) end++;
+        else if (inner === "." && isWordCharacter(following)) end++;
+        else if (isApostrophe(inner) && isWordCharacter(following) && !isPossessive(text, end)) end++;
+        else break;
+      }
+      const raw = text.slice(index, end);
+      const word = normaliseWord(raw);
+      const previous = tokens[tokens.length - 1];
+      const joined =
+        previous !== undefined && previous.segment === segment
+          ? compounds.get(`${previous.word} ${word}`)
+          : undefined;
+      if (previous !== undefined && joined !== undefined) {
+        previous.raw = text.slice(previous.start, end);
+        previous.word = joined;
+        previous.end = end;
+      } else {
+        tokens.push({ raw, word, start: index, end, segment, line, glued });
+      }
+      glued = false;
+      index = isPossessive(text, end) ? end + 2 : end;
+      continue;
+    }
+    if (char === "\n") {
+      line++;
+      segment++;
+      glued = false;
+    } else if (char === "&") {
+      tokens.push({
+        raw: "&",
+        word: "and",
+        start: index,
+        end: index + 1,
+        segment,
+        line,
+        glued: isWordCharacter(before),
+      });
+      glued = isWordCharacter(after);
+    } else if (isHyphen(char) && isWordCharacter(before) && isWordCharacter(after)) {
+      glued = true;
+    } else if (char !== " " && char !== "\r" && char !== "/" && !isApostrophe(char)) {
+      segment++;
+      glued = false;
+    }
+    index++;
+  }
+  return tokens;
+}
+
+// A run of words has one key, or two when a hyphen can also be read as no space.
+function keysOf(tokens: readonly Token[], start: number, length: number): string[] {
+  let spaced = tokens[start]!.word;
+  let closed = spaced;
+  let hasGlue = false;
+  for (let offset = 1; offset < length; offset++) {
+    const token = tokens[start + offset]!;
+    spaced += ` ${token.word}`;
+    closed += token.glued ? token.word : ` ${token.word}`;
+    hasGlue ||= token.glued;
+  }
+  return hasGlue ? [spaced, closed] : [spaced];
+}
+
+function tidy(text: string, maxLength: number): string {
+  return text.slice(0, maxLength).normalize("NFKC").replace(INVISIBLE_CHARACTERS, "");
+}
+
+function ownKeys(term: string): string[] {
+  const tokens = tokenise(tidy(term, MAX_TERM_LENGTH));
+  if (tokens.length === 0 || tokens.length > MAX_SPAN_TOKENS) return [];
+  return keysOf(tokens, 0, tokens.length);
+}
+
+type LexiconEntry = {
+  category: TermCategory;
+  generic: boolean;
+  occupations: string[];
+};
+
+type RoleGroup = { occupation: string; names: readonly string[] };
+
+const lexicon = new Map<string, LexiconEntry>();
+const roleGroupsByKey = new Map<string, RoleGroup[]>();
+const titleSpellings = new Map<string, string>();
+const equivalentKeys = new Map<string, string[]>();
+const sameThingKey = new Map<string, string>();
+const capitalFirstWords = new Map<string, string>();
+
+function addToLexicon(
+  term: string,
+  category: TermCategory,
+  occupation: string | null,
+  generic: boolean,
+): void {
+  for (const key of ownKeys(term)) {
+    const entry = lexicon.get(key);
+    if (entry === undefined) {
+      lexicon.set(key, { category, generic, occupations: occupation === null ? [] : [occupation] });
+    } else if (occupation !== null && !entry.occupations.includes(occupation)) {
+      entry.occupations.push(occupation);
+    }
+  }
+}
+
+// When two lists hold the same term, the first to add it wins: titles, then certificates,
+// then general skills, so that "Customer Service" stays general in every line of work.
+for (const occupation of occupations) {
+  for (const names of occupation.titles) {
+    const group: RoleGroup = { occupation: occupation.id, names };
+    for (const name of names) {
+      addToLexicon(name, "title", occupation.id, false);
+      for (const key of ownKeys(name)) {
+        const groups = roleGroupsByKey.get(key) ?? [];
+        groups.push(group);
+        roleGroupsByKey.set(key, groups);
+        if (!titleSpellings.has(key)) titleSpellings.set(key, name);
+      }
+    }
+  }
+}
+for (const occupation of occupations) {
+  for (const term of occupation.certificates) addToLexicon(term, "certificate", occupation.id, false);
+}
+for (const term of generalSkills) addToLexicon(term, "skill", null, true);
+for (const occupation of occupations) {
+  for (const term of occupation.skills) addToLexicon(term, "skill", occupation.id, false);
+}
+for (const term of degrees) addToLexicon(term, "degree", null, false);
+for (const term of fieldsOfStudy) addToLexicon(term, "degree", null, false);
+for (const term of languages) addToLexicon(term, "language", null, false);
+
+for (const group of sameThing) {
+  const keys = group.flatMap(ownKeys);
+  const first = keys[0];
+  if (first === undefined) continue;
+  const known = keys.map((key) => lexicon.get(key)).find((entry) => entry !== undefined);
+  for (const key of keys) {
+    equivalentKeys.set(key, keys);
+    sameThingKey.set(key, first);
+    if (known !== undefined && !lexicon.has(key)) lexicon.set(key, known);
+  }
+}
+
+for (const term of writtenWithCapitals) {
+  const firstWord = tokenise(term)[0]?.raw;
+  if (firstWord === undefined) continue;
+  for (const key of ownKeys(term)) capitalFirstWords.set(key, firstWord);
+}
+
+// Every key that means this term, short forms and full forms included.
+function keysOfTerm(term: string): string[] {
+  const keys = new Set<string>();
+  for (const key of ownKeys(term)) {
+    keys.add(key);
+    for (const other of equivalentKeys.get(key) ?? []) keys.add(other);
+  }
+  return [...keys];
+}
+
+// Two terms with the same identity are one term for the test.
+function identityOf(term: string): string | null {
+  const key = ownKeys(term)[0];
+  return key === undefined ? null : (sameThingKey.get(key) ?? key);
+}
+
+function readPage(source: string): Page {
+  const text = tidy(source, MAX_TEXT_LENGTH);
+  const tokens = tokenise(text);
+  const words = new Set<string>();
+  const spans = new Map<string, Span[]>();
+  for (let start = 0; start < tokens.length; start++) {
+    const first = tokens[start]!;
+    words.add(first.word);
+    for (let length = 1; length <= MAX_SPAN_TOKENS; length++) {
+      const last = tokens[start + length - 1];
+      if (last === undefined || last.segment !== first.segment) break;
+      for (const key of keysOf(tokens, start, length)) {
+        const list = spans.get(key);
+        if (list === undefined) spans.set(key, [{ start, length }]);
+        else list.push({ start, length });
+      }
+    }
+  }
+  return { text, tokens, words, spans };
+}
+
+function labelOf(page: Page, span: Span): string {
+  const first = page.tokens[span.start]!;
+  const last = page.tokens[span.start + span.length - 1]!;
+  return page.text.slice(first.start, last.end).replace(/\s+/g, " ");
+}
+
+// "Go" is the language and "go" is not; "IT" is the field and "it" is not.
+function writtenAsName(page: Page, span: Span, firstWord: string): boolean {
+  const first = page.tokens[span.start]!;
+  const next = page.tokens[span.start + span.length];
+  if (first.glued || next?.glued === true) return false;
+  // "John R. Smith" is an initial.
+  if (firstWord.length === 1 && page.text.charAt(first.end) === ".") return false;
+  // "Excel" needs its capital; "IT" and "BEd" need their exact letters.
+  if (/^\p{Lu}\p{Ll}+$/u.test(firstWord)) return /^\p{Lu}/u.test(first.raw);
+  return first.raw === firstWord || first.raw === `${firstWord}s`;
+}
+
+// The first place the page says one of these keys. `guardUpTo` limits the capital-letter rule
+// to matched words of that length or shorter.
+function findOnPage(page: Page, keys: readonly string[], guardUpTo: number): Span | null {
+  let best: Span | null = null;
+  for (const key of keys) {
+    const firstWord = key.length <= guardUpTo ? capitalFirstWords.get(key) : undefined;
+    for (const span of page.spans.get(key) ?? []) {
+      if (best !== null && span.start >= best.start) break;
+      if (firstWord === undefined || writtenAsName(page, span, firstWord)) {
+        best = span;
+        break;
+      }
+    }
+  }
+  return best;
+}
+
+type Found = Span & {
+  identity: string;
+  category: TermCategory;
+  generic: boolean;
+  occupations: readonly string[];
+  fromLexicon: boolean;
+};
+
+type Candidate = CandidateTerm & Span & { identity: string; occupations: readonly string[] };
+
+function isCapitalised(token: Token): boolean {
+  return /^\p{Lu}/u.test(token.raw);
+}
+
+// How many capitalised words follow `from` without a break.
+function namesAfter(tokens: readonly Token[], from: number, limit: number): number {
+  const segment = tokens[from - 1]?.segment;
+  let count = 0;
+  while (count < limit) {
+    const token = tokens[from + count];
+    if (token === undefined || token.segment !== segment || !isCapitalised(token)) break;
+    count++;
+  }
+  return count;
+}
+
+function namesBefore(tokens: readonly Token[], index: number, limit: number): number {
+  const segment = tokens[index]?.segment;
+  let count = 0;
+  while (count < limit) {
+    const token = tokens[index - count - 1];
+    if (token === undefined || token.segment !== segment || !isCapitalised(token)) break;
+    count++;
+  }
+  return count;
+}
+
+// The whole segment this word sits in, or null when it is longer than `limit` words.
+function segmentAround(tokens: readonly Token[], index: number, limit: number): Span | null {
+  const segment = tokens[index]!.segment;
+  let start = index;
+  let end = index;
+  while (tokens[start - 1]?.segment === segment && end - start < limit) start--;
+  while (tokens[end + 1]?.segment === segment && end - start < limit) end++;
+  return end - start < limit ? { start, length: end - start + 1 } : null;
+}
+
+// "Royal College of Nursing", "Acme Widgets Ltd": the name around an organisation word.
+function organisationAround(tokens: readonly Token[], head: number): Span | null {
+  const segment = tokens[head]!.segment;
+  let start = head;
+  while (start > 0 && head - start < 4) {
+    const token = tokens[start - 1]!;
+    if (token.segment !== segment) break;
+    const connector = nameConnectors.has(token.word);
+    // On a page in capitals, "AT" and "IN" still end a name.
+    if (!connector && (!isCapitalised(token) || smallWords.has(token.word))) break;
+    start--;
+  }
+  while (start < head && nameConnectors.has(tokens[start]!.word)) start++;
+  let end = head;
+  const linking = tokens[head + 1];
+  if (linking !== undefined && linking.word === "of" && linking.segment === segment) {
+    end += 1 + namesAfter(tokens, head + 2, 2);
+    if (end === head + 1) end = head;
+  }
+  return start === head && end === head ? null : { start, length: end - start + 1 };
+}
+
+// A whole segment beside a job title on the same line: "Tesco, Sales Assistant, 2019 to 2021".
+function looksLikeEmployer(
+  tokens: readonly Token[],
+  range: Span,
+  inLexicon: readonly boolean[],
+): boolean {
+  const last = range.start + range.length - 1;
+  let knownWords = 0;
+  for (let index = range.start; index <= last; index++) {
+    const token = tokens[index]!;
+    const atEdge = index === range.start || index === last;
+    const connector = !atEdge && nameConnectors.has(token.word);
+    if (!connector && !isCapitalised(token)) return false;
+    if (notOrganisations.has(token.word) || /\d/.test(token.raw)) return false;
+    if (inLexicon[index] === true) knownWords++;
+  }
+  // "Greenbank Logistics" is an employer; "Customer Service" alone is a skill.
+  if (knownWords === range.length) return false;
+  if (range.length === 1 && tokens[range.start]!.raw.length <= 2) return false;
+  // "Chicago, IL" is a place.
+  const next = tokens[last + 1];
+  const isStateCode =
+    next !== undefined && next.line === tokens[last]!.line && /^[A-Z]{2}$/.test(next.raw);
+  return !isStateCode || segmentAround(tokens, last + 1, 1) === null;
+}
+
+// "QuickBooks", "ServiceNow", "NHS": a tool or an employer the word lists do not know.
+function looksLikeProductName(token: Token, lineHasLowerCase: boolean): boolean {
+  const raw = token.raw;
+  if (/^[A-Za-z0-9]+$/.test(raw) && /[a-z][A-Z]/.test(raw)) {
+    return !/^(Mc|Mac|De|Di|La|Le|Van|Du|O)[A-Z]/.test(raw);
+  }
+  return /^[A-Z]{3,6}$/.test(raw) && !ignoredAcronyms.has(raw) && lineHasLowerCase;
+}
+
+// The words of a name at the top of a resume, so that "Sarah Baker" is not read as a baker.
+function nameAtTop(tokens: readonly Token[], found: readonly Found[]): Span | null {
+  if (tokens.length === 0) return null;
+  const top = segmentAround(tokens, 0, MAX_LABEL_WORDS);
+  if (top === null || top.length < 2) return null;
+  for (let index = 0; index < top.length; index++) {
+    if (!/^\p{Lu}[\p{L}.]*$/u.test(tokens[index]!.raw)) return null;
+  }
+  const holdsLongTerm = found.some(
+    (item) => item.fromLexicon && item.length >= 2 && item.start < top.length,
+  );
+  return holdsLongTerm ? null : top;
+}
+
+function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
+  const { tokens } = page;
+  let found: Found[] = [];
+  const inLexicon = new Array<boolean>(tokens.length).fill(false);
+
+  for (const [key, spans] of page.spans) {
+    const entry = lexicon.get(key);
+    if (entry === undefined) continue;
+    const firstWord = capitalFirstWords.get(key);
+    for (const span of spans) {
+      if (firstWord !== undefined && !writtenAsName(page, span, firstWord)) continue;
+      found.push({
+        start: span.start,
+        length: span.length,
+        identity: sameThingKey.get(key) ?? key,
+        category: entry.category,
+        generic: entry.generic,
+        occupations: entry.occupations,
+        fromLexicon: true,
+      });
+      for (let offset = 0; offset < span.length; offset++) inLexicon[span.start + offset] = true;
+    }
+  }
+
+  const addByRule = (start: number, wanted: number, category: TermCategory): void => {
+    let length = Math.min(wanted, MAX_LABEL_WORDS);
+    while (length > 0 && nameConnectors.has(tokens[start + length - 1]!.word)) length--;
+    if (length === 0) return;
+    found.push({
+      start,
+      length,
+      identity: keysOf(tokens, start, length)[0]!,
+      category,
+      generic: false,
+      occupations: [],
+      fromLexicon: false,
+    });
+  };
+
+  const linesWithLowerCase = new Set<number>();
+  for (const token of tokens) {
+    if (/\p{Ll}/u.test(token.raw)) linesWithLowerCase.add(token.line);
+  }
+
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
+    if (!isCapitalised(token)) continue;
+    if (organisationWords.has(token.word)) {
+      const span = organisationAround(tokens, index);
+      if (span !== null) addByRule(span.start, span.length, "organisation");
+    }
+    if (certificateLeads.has(token.word)) {
+      const names = namesAfter(tokens, index + 1, 3);
+      if (names > 0) addByRule(index, names + 1, "certificate");
+    }
+    if (certificateWords.has(token.word)) {
+      const names = namesBefore(tokens, index, 3);
+      if (names > 0) addByRule(index - names, names + 1, "certificate");
+    }
+    const next = tokens[index + 1];
+    if (studyWords.has(token.word) && next?.word === "in" && next.segment === token.segment) {
+      const names = namesAfter(tokens, index + 2, 2);
+      const isDegree = token.word === "degree" || token.word === "diploma";
+      if (names > 0) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
+    }
+    if (inLexicon[index] !== true && looksLikeProductName(token, linesWithLowerCase.has(token.line))) {
+      addByRule(index, 1, "name");
+    }
+  }
+
+  for (const title of found.filter((item) => item.category === "title")) {
+    const first = tokens[title.start]!;
+    const at = tokens[title.start + title.length];
+    if (at !== undefined && at.word === "at" && at.segment === first.segment) {
+      const names = namesAfter(tokens, title.start + title.length + 1, MAX_LABEL_WORDS);
+      if (names > 0) addByRule(title.start + title.length + 1, names, "organisation");
+    }
+    const own = segmentAround(tokens, title.start, 5);
+    if (own === null) continue;
+    for (const index of [own.start - 1, own.start + own.length]) {
+      const neighbour = tokens[index];
+      if (neighbour === undefined || neighbour.line !== first.line) continue;
+      const range = segmentAround(tokens, index, MAX_LABEL_WORDS);
+      if (range !== null && looksLikeEmployer(tokens, range, inLexicon)) {
+        addByRule(range.start, range.length, "organisation");
+        break;
+      }
+    }
+  }
+
+  if (skipNameAtTop) {
+    const name = nameAtTop(tokens, found);
+    if (name !== null) found = found.filter((item) => item.start >= name.length);
+  }
+
+  // Longer terms win; at equal length the word lists win over the rules.
+  found.sort(
+    (a, b) =>
+      b.length - a.length || Number(b.fromLexicon) - Number(a.fromLexicon) || a.start - b.start,
+  );
+  const taken = new Array<boolean>(tokens.length).fill(false);
+  const kept = found.filter((item) => {
+    for (let offset = 0; offset < item.length; offset++) {
+      if (taken[item.start + offset] === true) return false;
+    }
+    for (let offset = 0; offset < item.length; offset++) taken[item.start + offset] = true;
+    return true;
+  });
+  kept.sort((a, b) => a.start - b.start);
+
+  const byIdentity = new Map<string, Candidate>();
+  for (const item of kept) {
+    const label = labelOf(page, item);
+    if (label.length > MAX_LABEL_LENGTH || label.split(" ").length > MAX_LABEL_WORDS) continue;
+    const earlier = byIdentity.get(item.identity);
+    if (earlier === undefined) {
+      byIdentity.set(item.identity, {
+        label,
+        category: item.category,
+        generic: item.generic,
+        offset: tokens[item.start]!.start,
+        start: item.start,
+        length: item.length,
+        identity: item.identity,
+        occupations: item.occupations,
+      });
+    } else if (!/^\p{Lu}/u.test(earlier.label) && /^\p{Lu}/u.test(label)) {
+      // A heading says it better than a sentence does: "Sales Associate" over "sales associate".
+      earlier.label = label;
+      earlier.start = item.start;
+      earlier.length = item.length;
+    }
+  }
+  return [...byIdentity.values()];
+}
+
+// Terms a reader could remember from this text, in the order the text gives them.
+// A resume starts with a name, which is skipped; a posting does not.
+export function candidateTerms(text: string, kind: "resume" | "posting"): CandidateTerm[] {
+  return candidatesOn(readPage(text), kind === "resume").map(
+    ({ label, category, generic, offset }) => ({ label, category, generic, offset }),
+  );
+}
+
+// Job titles, skills, tools, qualifications, languages, employers and schools in resume text.
+// Labels are one to four words, written as the text writes them, each once.
+export function termsFromText(text: string): string[] {
+  return candidateTerms(text, "resume").map((term) => term.label);
+}
+
+// Which of these terms the text says, as whole words. Case, plural, hyphen and the short forms
+// in the word lists do not matter, except that a term which is also an ordinary word
+// ("IT", "Excel") must be written with its capitals. Reads the first 40,000 characters.
+export function matchTerms(terms: readonly string[], text: string): string[] {
+  const page = readPage(text);
+  return terms.filter((term) => findOnPage(page, keysOfTerm(term), GUARD_ALL) !== null);
+}
+
+function contentWords(term: string): string[] {
+  return tokenise(tidy(term, MAX_TERM_LENGTH))
+    .map((token) => token.word)
+    .filter((word) => !smallWords.has(word));
+}
+
+// Which of these terms a person named in their own words. Lower case counts, and so does
+// naming every word of a term in another order.
+export function namedTerms(terms: readonly string[], text: string): string[] {
+  const page = readPage(text);
+  return terms.filter((term) => {
+    if (findOnPage(page, keysOfTerm(term), GUARD_SHORT) !== null) return true;
+    const words = contentWords(term);
+    return (
+      words.length >= 2 && words.every((word) => word.length >= 3 && page.words.has(word))
+    );
+  });
+}
+
+// "nurse" and "nursing", "sql" and "mysql", "java" and "javascript".
+function sameWordFamily(word: string, pageWord: string): boolean {
+  if (word === pageWord) return true;
+  if (word.length < 3 || pageWord.length < 3) return false;
+  const short = word.length <= pageWord.length ? word : pageWord;
+  const long = short === word ? pageWord : word;
+  if (long.startsWith(short) || long.endsWith(short)) return short === word || short.length >= 4;
+  const needed = Math.max(4, short.length - 2);
+  return short.length >= needed && long.slice(0, needed) === short.slice(0, needed);
+}
+
+// Wider than matchTerms on purpose: a decoy must not even resemble something on the page.
+function mightBeOnPage(page: Page, term: string): boolean {
+  const keys = keysOfTerm(term);
+  if (keys.length === 0) return true;
+  if (findOnPage(page, keys, GUARD_NONE) !== null) return true;
+  const words = contentWords(term);
+  return words.every((word) => {
+    for (const pageWord of page.words) {
+      if (sameWordFamily(word, pageWord)) return true;
+    }
+    return false;
+  });
+}
+
+// One term says the other, in either direction.
+function overlaps(term: string, others: readonly string[]): boolean {
+  if (others.length === 0) return false;
+  const keys = keysOfTerm(term);
+  if (keys.length === 0) return true;
+  if (findOnPage(readPage(others.join("\n")), keys, GUARD_NONE) !== null) return true;
+  const own = readPage(term);
+  return others.some((other) => findOnPage(own, keysOfTerm(other), GUARD_NONE) !== null);
+}
+
+function seededRandom(seed: string): () => number {
+  let state = 2166136261;
+  for (let index = 0; index < seed.length; index++) {
+    state = Math.imul(state ^ seed.charCodeAt(index), 16777619);
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffled<Item>(items: readonly Item[], random: () => number): Item[] {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1));
+    const held = result[index]!;
+    result[index] = result[other]!;
+    result[other] = held;
+  }
+  return result;
+}
+
+function tidyLabel(term: string): string {
+  return tidy(term, MAX_TERM_LENGTH)
+    .replace(/<[^>]{0,200}>|[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function fitsAsLabel(label: string): boolean {
+  return (
+    label.length > 0 &&
+    label.length <= MAX_LABEL_LENGTH &&
+    label.split(" ").length <= MAX_LABEL_WORDS
+  );
+}
+
+// Terms shown beside the targets that the page does not say. Terms the posting asks for and the
+// page lacks come first, then skills and certificates from the same line of work.
+export function pickDecoys(input: {
+  pageText: string;
+  missingTerms: readonly string[];
+  occupation: string;
+  avoid: readonly string[]; // labels a decoy must not repeat, such as the role options
+  count: number;
+  seed: string | number;
+}): TestTerm[] {
+  const chosen: TestTerm[] = [];
+  // Past the limit the page is not fully read, so no term can be called absent.
+  if (input.pageText.length > MAX_TEXT_LENGTH) return chosen;
+  const page = readPage(input.pageText);
+  const consider = (term: string, asked: boolean): void => {
+    const label = tidyLabel(term);
+    if (chosen.length >= input.count || !fitsAsLabel(label)) return;
+    if (mightBeOnPage(page, label) || overlaps(label, input.avoid)) return;
+    const others = chosen.map((decoy) => decoy.label);
+    if (others.length > 0 && mightBeOnPage(readPage(others.join("\n")), label)) return;
+    chosen.push({ label, kind: "decoy", asked });
+  };
+  for (const term of input.missingTerms) consider(term, true);
+  const field = occupations.find((occupation) => occupation.id === input.occupation);
+  if (field !== undefined) {
+    const neighbours = [...field.skills, ...field.certificates];
+    const random = seededRandom(`${input.seed}|decoys`);
+    for (const term of shuffled(neighbours, random)) consider(term, false);
+  }
+  return chosen;
+}
+
+// The longest job title from the word lists inside this text, under every line of work that has it.
+function roleGroupsIn(text: string): RoleGroup[] {
+  let groups: RoleGroup[] = [];
+  let longest = 0;
+  for (const [key, spans] of readPage(text).spans) {
+    const length = spans[0]?.length ?? 0;
+    const known = roleGroupsByKey.get(key);
+    if (known !== undefined && length > longest) {
+      groups = known;
+      longest = length;
+    }
+  }
+  return groups;
+}
+
+// "Senior Software Engineer (Remote) - Platform" becomes "Senior Software Engineer".
+function tidyRoleTitle(written: string): string {
+  const parts = tidyLabel(written)
+    .split(/\s[-\u2013\u2014|\/]\s|[(),:;|\[\]]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  const part = parts.find((candidate) => roleGroupsIn(candidate).length > 0) ?? parts[0] ?? "";
+  return part.slice(0, MAX_ROLE_LENGTH).trim();
+}
+
+function capitalise(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+function seniorityOf(role: string): string | null {
+  const lower = role.toLowerCase();
+  return seniorityWords.find((word) => lower.startsWith(`${word} `)) ?? null;
+}
+
+// A title typed all in one case is shown the way the other options are written.
+function shownRole(role: string, seniority: string | null): string {
+  if (role !== role.toLowerCase() && role !== role.toUpperCase()) return role;
+  const rest = seniority === null ? role : role.slice(seniority.length + 1);
+  const key = ownKeys(rest)[0];
+  const spelling = key === undefined ? undefined : titleSpellings.get(key);
+  const prefix = seniority === null ? "" : `${capitalise(seniority)} `;
+  if (spelling !== undefined) return prefix + spelling;
+  return role === role.toLowerCase() ? role.split(" ").map(capitalise).join(" ") : role;
+}
+
+function occupationFor(
+  ownGroups: readonly RoleGroup[],
+  candidates: readonly Candidate[],
+  postingTerms: readonly string[],
+): string | null {
+  const votes = new Map<string, number>();
+  const vote = (ids: readonly string[], weight: number): void => {
+    for (const id of ids) votes.set(id, (votes.get(id) ?? 0) + weight);
+  };
+  for (const candidate of candidates) vote(candidate.occupations, 1);
+  for (const term of postingTerms) {
+    const entry = ownKeys(term)
+      .map((key) => lexicon.get(key))
+      .find((known) => known !== undefined);
+    if (entry !== undefined) vote(entry.occupations, 2);
+  }
+  const allowed = ownGroups.length > 0 ? new Set(ownGroups.map((group) => group.occupation)) : null;
+  let best: string | null = null;
+  let most = allowed === null ? 0 : -1;
+  for (const occupation of occupations) {
+    if (allowed !== null && !allowed.has(occupation.id)) continue;
+    const count = votes.get(occupation.id) ?? 0;
+    if (count > most) {
+      best = occupation.id;
+      most = count;
+    }
+  }
+  return best;
+}
+
+// Three other jobs from the same line of work. None is another name for the role, contains it,
+// or is written on the page, so only one option can be right.
+function otherRoles(
+  role: string,
+  occupation: string,
+  page: Page,
+  random: () => number,
+): string[] | null {
+  const field = occupations.find((candidate) => candidate.id === occupation);
+  if (field === undefined) return null;
+  const eligible = field.titles.filter((names) =>
+    names.every(
+      (name) =>
+        findOnPage(page, keysOfTerm(name), GUARD_NONE) === null && !overlaps(name, [role]),
+    ),
+  );
+  if (eligible.length < 3) return null;
+  return shuffled(eligible, random)
+    .slice(0, 3)
+    .map((names) => names[0]!);
+}
+
+function failure(error: string): BuiltTest {
+  return { ok: false, error };
+}
+
+// Builds one test: four role options and up to twelve terms, about seven that the page says
+// and five that it does not. The same input and seed always give the same test.
+export function buildTest(input: {
+  resumeText: string;
+  posting: TestPosting | null;
+  roleTitle: string | null;
+  seed: string | number;
+}): BuiltTest {
+  const written = input.roleTitle?.trim() || input.posting?.title?.trim() || "";
+  const role = tidyRoleTitle(written);
+  if (role === "") return failure("Add the title of the job you are applying for.");
+  // Text past the limit would go unread, and a decoy could then be on the page.
+  if (input.resumeText.length > MAX_TEXT_LENGTH) {
+    return failure("This page holds too much text to test. Use a single page.");
+  }
+
+  const page = readPage(input.resumeText);
+  const candidates = candidatesOn(page, true);
+  const postingTerms = (input.posting?.terms ?? [])
+    .slice(0, MAX_POSTING_TERMS)
+    .map(tidyLabel)
+    .filter(fitsAsLabel);
+
+  const occupation = occupationFor(roleGroupsIn(role), candidates, postingTerms);
+  if (occupation === null) {
+    return failure(
+      "We could not tell what kind of work this page is for. Check the job title and the posting.",
+    );
+  }
+  const others = otherRoles(role, occupation, page, seededRandom(`${input.seed}|roles`));
+  if (others === null) {
+    return failure(
+      "We could not find three other jobs to show beside this one. Try a more common job title.",
+    );
+  }
+  const seniority = seniorityOf(role);
+  const trueRole = shownRole(role, seniority);
+  const roleOptions = shuffled(
+    [
+      trueRole,
+      ...others.map((name) => (seniority === null ? name : `${capitalise(seniority)} ${name}`)),
+    ],
+    seededRandom(`${input.seed}|order`),
+  );
+
+  const targets: TestTerm[] = [];
+  const missingTerms: string[] = [];
+  const usedIdentities = new Set<string>();
+  const usedTokens = new Array<boolean>(page.tokens.length).fill(false);
+  const addTarget = (span: Span, asked: boolean): void => {
+    const label = labelOf(page, span);
+    const identity = identityOf(label);
+    if (targets.length >= TARGETS_WANTED || identity === null || usedIdentities.has(identity)) return;
+    if (!fitsAsLabel(label) || overlaps(label, roleOptions)) return;
+    for (let offset = 0; offset < span.length; offset++) {
+      if (usedTokens[span.start + offset] === true) return;
+    }
+    for (let offset = 0; offset < span.length; offset++) usedTokens[span.start + offset] = true;
+    usedIdentities.add(identity);
+    targets.push({ label, kind: "target", asked });
+  };
+
+  const seenPostingTerms = new Set<string>();
+  for (const term of postingTerms) {
+    const identity = identityOf(term);
+    if (identity === null || seenPostingTerms.has(identity)) continue;
+    seenPostingTerms.add(identity);
+    const span = findOnPage(page, keysOfTerm(term), GUARD_ALL);
+    if (span === null) missingTerms.push(term);
+    else addTarget(span, true);
+  }
+
+  // The page's own terms, one category at a time so the test is not all skills.
+  const order: TermCategory[] = [
+    "title",
+    "organisation",
+    "skill",
+    "certificate",
+    "degree",
+    "language",
+    "name",
+  ];
+  // General skills, and job titles only mentioned in a sentence ("reported to the head chef"),
+  // are used when nothing stronger is left.
+  const isWeak = (candidate: Candidate): boolean =>
+    candidate.generic || (candidate.category === "title" && !/^\p{Lu}/u.test(candidate.label));
+  const strong = candidates.filter((candidate) => !isWeak(candidate));
+  const queues = order.map((category) => strong.filter((candidate) => candidate.category === category));
+  while (targets.length < TARGETS_WANTED && queues.some((queue) => queue.length > 0)) {
+    for (const queue of queues) {
+      const before = targets.length;
+      while (queue.length > 0 && targets.length === before) addTarget(queue.shift()!, false);
+    }
+  }
+  for (const candidate of candidates) {
+    if (isWeak(candidate)) addTarget(candidate, false);
+  }
+
+  if (targets.length < FEWEST_TARGETS) {
+    return failure(
+      "This page has too few clear terms to test. We need at least four, such as job titles, skills, employers or qualifications.",
+    );
+  }
+
+  const decoys = pickDecoys({
+    pageText: input.resumeText,
+    missingTerms,
+    occupation,
+    avoid: roleOptions,
+    count: TEST_SIZE - targets.length,
+    seed: input.seed,
+  });
+  if (decoys.length < FEWEST_DECOYS) {
+    return failure("We could not build a fair set of terms for this page. Add the job posting and try again.");
+  }
+
+  return {
+    ok: true,
+    roleOptions,
+    roleAnswer: roleOptions.indexOf(trueRole),
+    terms: [...targets, ...decoys],
+    missingTerms,
+  };
+}

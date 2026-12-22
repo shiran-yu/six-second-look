@@ -1,0 +1,327 @@
+/* Button */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-5);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 680;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick);
+}
+
+.button:not(:disabled, [aria-disabled="true"]):hover {
+  border-color: var(--ink-soft);
+  background: var(--ink-soft);
+}
+
+.button:not(:disabled, [aria-disabled="true"]):active {
+  transform: translateY(1px);
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.button--quiet:not(:disabled, [aria-disabled="true"]):hover {
+  border-color: var(--ink);
+  background: var(--surface-shade);
+}
+
+.button--large {
+  min-height: 3.75rem;
+  padding-inline: var(--space-6);
+  font-size: var(--size-lede);
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Text field and text area: you write on paper in both themes. */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field__label {
+  font-weight: 680;
+}
+
+.field__control {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--paper-ink);
+  color-scheme: light;
+}
+
+textarea.field__control {
+  display: block;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field__control::placeholder {
+  color: var(--paper-ink-soft);
+  opacity: 1;
+}
+
+.field__control:disabled {
+  background: var(--paper-shade);
+  cursor: not-allowed;
+}
+
+.field--problem .field__control {
+  border-color: var(--paper-ink);
+  box-shadow: inset 0 0 0 1px var(--paper-ink);
+}
+
+.field__hint {
+  font-size: var(--size-small);
+  color: var(--ink-soft);
+}
+
+.field__problem {
+  padding-left: var(--space-3);
+  border-left: 4px solid var(--ink);
+  font-size: var(--size-small);
+  font-weight: 680;
+}
+
+/* Notice */
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--edge);
+  background: var(--surface-shade);
+}
+
+.notice--problem {
+  border-left-color: var(--ink);
+}
+
+.notice__title {
+  font-weight: 720;
+}
+
+/* Chip: a scrap of paper you highlight when you remember it. */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--quick);
+}
+
+.chip:hover {
+  background: var(--paper-shade);
+}
+
+.chip__box {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--paper);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--paper-ink);
+  background: var(--highlight);
+  box-shadow: inset 0 0 0 1px var(--paper-ink);
+}
+
+.chip[aria-pressed="true"] .chip__box {
+  border-color: var(--paper-ink);
+  background: var(--paper-ink);
+}
+
+.chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Choice: one answer from a short list */
+
+.choice__legend {
+  margin-bottom: var(--space-3);
+  font-weight: 680;
+}
+
+.choice__options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choice--row .choice__options {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.choice__option {
+  position: relative;
+  display: block;
+}
+
+.choice__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice__face {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  line-height: 1.25;
+  transition: background-color var(--quick);
+}
+
+/* Three short answers must fit side by side on a 360 px phone. */
+.choice--row .choice__face {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  text-align: center;
+}
+
+.choice__dot {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+
+.choice__hint {
+  display: block;
+  font-size: var(--size-small);
+  color: var(--ink-soft);
+}
+
+.choice__input:hover + .choice__face {
+  background: var(--surface-shade);
+}
+
+.choice__input:checked + .choice__face {
+  border-color: var(--ink);
+  background: var(--surface-shade);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 680;
+}
+
+.choice__input:checked + .choice__face .choice__dot {
+  border: 0.3125rem solid var(--ink);
+}
+
+.choice__input:focus-visible + .choice__face {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.choice__input:disabled {
+  cursor: not-allowed;
+}
+
+.choice__input:disabled + .choice__face {
+  opacity: 0.6;
+}
+
+/* Skeleton */
+
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeleton__line,
+.skeleton__sheet {
+  border-radius: 2px;
+  background: var(--surface-shade);
+  animation: skeleton-wait 900ms ease-in-out infinite alternate;
+}
+
+.skeleton__line {
+  height: 1.125rem;
+}
+
+.skeleton__line:last-child:not(:first-child) {
+  width: 60%;
+}
+
+.skeleton__sheet {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+}
+
+@keyframes skeleton-wait {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Mark: one term outside the sheet */
+
+.mark {
+  padding: 0.05em 0.3em;
+  border-radius: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mark--remembered {
+  background: var(--highlight);
+  background: color-mix(in srgb, var(--highlight) calc(var(--strength) * 100%), var(--paper));
+  color: var(--paper-ink);
+}
+
+.mark--decoy {
+  border: 1px dashed var(--edge);
+  color: inherit;
+}

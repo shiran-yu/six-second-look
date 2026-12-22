@@ -1,0 +1,425 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { occupations } from "../../shared/lexicon.ts";
+import {
+  buildTest,
+  candidateTerms,
+  matchTerms,
+  namedTerms,
+  pickDecoys,
+  termsFromText,
+} from "../../shared/terms.ts";
+import type { BuiltTest } from "../../shared/terms.ts";
+import { fixtures } from "./fixtures.ts";
+
+type PassedTest = Extract<BuiltTest, { ok: true }>;
+
+function passed(built: BuiltTest): PassedTest {
+  if (built.ok) return built;
+  throw new Error(`expected a test, got: ${built.error}`);
+}
+
+// A second, simpler reading of "the page says this", written without the code under test:
+// the words of the label appear in a row, ignoring case, punctuation and a final s.
+function plainWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9+#]+/)
+    .filter((word) => word !== "")
+    .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
+}
+
+function saysInARow(page: string, label: string): boolean {
+  const pageWords = plainWords(page);
+  const labelWords = plainWords(label);
+  if (labelWords.length === 0) return false;
+  for (let start = 0; start + labelWords.length <= pageWords.length; start++) {
+    if (labelWords.every((word, offset) => pageWords[start + offset] === word)) return true;
+  }
+  return false;
+}
+
+function checkTest(resume: string, role: string | null, built: PassedTest): void {
+  assert.equal(built.roleOptions.length, 4);
+  assert.equal(new Set(built.roleOptions.map((option) => option.toLowerCase())).size, 4);
+  assert.ok(built.roleAnswer >= 0 && built.roleAnswer < 4);
+  if (role !== null) {
+    assert.equal(matchTerms([built.roleOptions[built.roleAnswer]!], role).length, 1);
+  }
+
+  const targets = built.terms.filter((term) => term.kind === "target");
+  const decoys = built.terms.filter((term) => term.kind === "decoy");
+  assert.ok(built.terms.length <= 12);
+  assert.ok(targets.length >= 4 && targets.length <= 7, `targets: ${targets.length}`);
+  assert.ok(decoys.length >= 3, `decoys: ${decoys.length}`);
+  assert.equal(new Set(built.terms.map((term) => term.label.toLowerCase())).size, built.terms.length);
+
+  for (const term of built.terms) {
+    const words = term.label.split(" ").length;
+    assert.ok(words >= 1 && words <= 4, `label length: ${term.label}`);
+    assert.ok(!/[<>\n]/.test(term.label));
+  }
+  for (const target of targets) {
+    assert.ok(resume.includes(target.label), `target is not written on the page: ${target.label}`);
+  }
+  for (const decoy of decoys) {
+    assert.deepEqual(matchTerms([decoy.label], resume), [], `decoy matches the page: ${decoy.label}`);
+    assert.ok(!saysInARow(resume, decoy.label), `decoy is written on the page: ${decoy.label}`);
+    assert.deepEqual(namedTerms([decoy.label], resume), [], `decoy is named on the page: ${decoy.label}`);
+  }
+  assert.deepEqual(matchTerms(built.missingTerms, resume), []);
+}
+
+test("termsFromText finds the terms of nine occupations", () => {
+  assert.ok(fixtures.length >= 6);
+  for (const fixture of fixtures) {
+    const terms = termsFromText(fixture.resume);
+    for (const expected of fixture.expectedTerms) {
+      assert.ok(terms.includes(expected), `${fixture.occupation}: missing "${expected}" in ${terms.join(" | ")}`);
+    }
+  }
+});
+
+test("termsFromText returns short, distinct labels and skips the name at the top", () => {
+  for (const fixture of fixtures) {
+    const terms = termsFromText(fixture.resume);
+    assert.equal(new Set(terms).size, terms.length);
+    for (const term of terms) {
+      assert.ok(term.split(" ").length <= 4, term);
+      assert.ok(fixture.resume.includes(term), `not as written: ${term}`);
+    }
+    const name = fixture.resume.split("\n")[0]!;
+    for (const part of name.split(" ")) {
+      assert.ok(!terms.includes(part), `${fixture.occupation}: read the name as a term: ${part}`);
+    }
+  }
+});
+
+test("termsFromText reads employers and schools by pattern", () => {
+  const terms = candidateTerms(
+    [
+      "Jo Marsh",
+      "Barista at Blue Heron Coffee, 2020 - 2022",
+      "Greenbank Logistics, Forklift Operator, 2018 - 2020",
+      "Diploma in Hospitality Management, Royal College of Catering",
+      "Certified Welding Inspector",
+      "Uses QuickBooks and PlanGrid daily, seconded to the NHS",
+      "Line Cook, Chicago, IL",
+    ].join("\n"),
+    "resume",
+  );
+  const byLabel = new Map(terms.map((term) => [term.label, term.category]));
+  assert.equal(byLabel.get("Blue Heron Coffee"), "organisation");
+  assert.equal(byLabel.get("Greenbank Logistics"), "organisation");
+  assert.equal(byLabel.get("Royal College of Catering"), "organisation");
+  assert.equal(byLabel.get("Diploma in Hospitality Management"), "degree");
+  assert.equal(byLabel.get("Certified Welding Inspector"), "certificate");
+  assert.equal(byLabel.get("QuickBooks"), "skill");
+  assert.equal(byLabel.get("PlanGrid"), "name");
+  assert.equal(byLabel.get("NHS"), "name");
+  assert.equal(byLabel.get("Forklift Operator"), "title");
+  assert.ok(!byLabel.has("Chicago"), "a city before a state code is not an employer");
+});
+
+test("matchTerms ignores case, plurals, hyphens and spelling", () => {
+  const page = "Managed front-end builds, bank reconciliations and Health & Safety. Paediatric nursing. E-commerce.";
+  assert.deepEqual(
+    matchTerms(
+      ["Frontend", "Front End", "Bank Reconciliation", "health and safety", "Pediatrics", "ecommerce", "Backend"],
+      page,
+    ),
+    ["Frontend", "Front End", "Bank Reconciliation", "health and safety", "Pediatrics", "ecommerce"],
+  );
+});
+
+test("matchTerms knows short forms in both directions", () => {
+  assert.deepEqual(matchTerms(["Registered Nurse", "Kubernetes", "JavaScript"], "RN. K8s, JS"), [
+    "Registered Nurse",
+    "Kubernetes",
+    "JavaScript",
+  ]);
+  assert.deepEqual(matchTerms(["RN", "AWS", "BSc", "PhD"], "registered nurse; Amazon Web Services; Bachelor of Science; Ph.D."), [
+    "RN",
+    "AWS",
+    "BSc",
+    "PhD",
+  ]);
+});
+
+test("matchTerms matches whole words only", () => {
+  assert.deepEqual(matchTerms(["Java", "SQL", "Art", "Excel"], "JavaScript, MySQL, department, excellent"), []);
+  assert.deepEqual(matchTerms(["C++", "C#", ".NET", "Node.js"], "C++, C# and .NET; Node.js"), [
+    "C++",
+    "C#",
+    ".NET",
+    "Node.js",
+  ]);
+  assert.deepEqual(matchTerms(["Python SQL"], "Python, SQL"), [], "a comma ends a term");
+});
+
+test("matchTerms wants capitals on terms that are also ordinary words", () => {
+  assert.deepEqual(matchTerms(["IT", "Excel", "Go", "R", "Word"], "it was time to go and excel, in a word. John R. Smith"), []);
+  assert.deepEqual(matchTerms(["IT", "Excel", "Go", "R", "Word"], "IT support. Excel, Word, Go and R"), [
+    "IT",
+    "Excel",
+    "Go",
+    "R",
+    "Word",
+  ]);
+  assert.deepEqual(matchTerms(["Go", "R", "BEd"], "Go-to-market plans, R&D, a 30-bed unit"), []);
+});
+
+test("matchTerms is safe on odd input", () => {
+  assert.deepEqual(matchTerms(["constructor", "__proto__", "valueOf", "", "   ", "a".repeat(5000)], "constructor toString __proto__"), [
+    "constructor",
+    "__proto__",
+  ]);
+  assert.deepEqual(matchTerms(["Python"], ""), []);
+  assert.deepEqual(termsFromText(""), []);
+  assert.deepEqual(termsFromText("\u0000\u202e<script>alert(1)</script>"), []);
+});
+
+test("namedTerms accepts lower case and reordered words, but not half a term", () => {
+  const targets = ["Epic", "Wound Care", "IT", "Staff Nurse", "Project Management"];
+  assert.deepEqual(namedTerms(targets, "a nurse, epic, care of wounds, and it had management of projects"), [
+    "Epic",
+    "Wound Care",
+    "Project Management",
+  ]);
+});
+
+for (const fixture of fixtures) {
+  test(`buildTest makes a fair test for ${fixture.occupation}`, () => {
+    const posting = { title: fixture.role, terms: fixture.postingTerms };
+    const built = passed(buildTest({ resumeText: fixture.resume, posting, roleTitle: fixture.role, seed: "s1" }));
+    checkTest(fixture.resume, fixture.role, built);
+
+    assert.deepEqual(built.missingTerms, fixture.notOnPage);
+    const asked = built.terms.filter((term) => term.asked);
+    const askedTargets = asked.filter((term) => term.kind === "target");
+    const askedDecoys = asked.filter((term) => term.kind === "decoy");
+    assert.equal(askedTargets.length, fixture.onPage.length, "every asked term on the page is a target");
+    assert.deepEqual(
+      built.terms.slice(0, askedTargets.length).map((term) => term.asked),
+      askedTargets.map(() => true),
+      "asked targets come first",
+    );
+    for (const decoy of askedDecoys) assert.ok(fixture.notOnPage.includes(decoy.label));
+    const firstDecoy = built.terms.findIndex((term) => term.kind === "decoy");
+    assert.ok(built.terms.slice(firstDecoy).every((term) => term.kind === "decoy"), "targets, then decoys");
+    assert.ok(built.terms[firstDecoy]!.asked, "asked decoys come first");
+
+    const field = occupations.find((occupation) => occupation.id === fixture.occupation)!;
+    const names = field.titles.flat();
+    for (const option of built.roleOptions) {
+      if (option === built.roleOptions[built.roleAnswer]) continue;
+      assert.ok(
+        names.some((name) => option.endsWith(name)),
+        `role option is not from the same line of work: ${option}`,
+      );
+      assert.deepEqual(matchTerms([option], fixture.resume), [], `role option is on the page: ${option}`);
+    }
+  });
+}
+
+test("buildTest is the same for the same seed and differs across seeds", () => {
+  const fixture = fixtures[0]!;
+  const input = { resumeText: fixture.resume, posting: null, roleTitle: fixture.role };
+  const first = buildTest({ ...input, seed: "alpha" });
+  assert.deepEqual(buildTest({ ...input, seed: "alpha" }), first);
+  const variants = new Set<string>();
+  for (let seed = 0; seed < 12; seed++) variants.add(JSON.stringify(buildTest({ ...input, seed })));
+  assert.ok(variants.size > 6, `only ${variants.size} different tests from 12 seeds`);
+});
+
+test("buildTest works without a posting and reads the role from the posting title", () => {
+  const fixture = fixtures[6]!;
+  const withoutPosting = passed(
+    buildTest({ resumeText: fixture.resume, posting: null, roleTitle: "senior software engineer", seed: 1 }),
+  );
+  checkTest(fixture.resume, null, withoutPosting);
+  assert.equal(withoutPosting.roleOptions[withoutPosting.roleAnswer], "Senior Software Engineer");
+  assert.ok(withoutPosting.roleOptions.every((option) => option.startsWith("Senior ")));
+  assert.ok(withoutPosting.terms.every((term) => !term.asked));
+  assert.deepEqual(withoutPosting.missingTerms, []);
+
+  const fromPostingTitle = passed(
+    buildTest({
+      resumeText: fixture.resume,
+      posting: { title: "Backend Engineer (Remote, UK) - Payments", terms: [] },
+      roleTitle: null,
+      seed: 1,
+    }),
+  );
+  assert.equal(fromPostingTitle.roleOptions[fromPostingTitle.roleAnswer], "Backend Engineer");
+});
+
+test("buildTest places a title it does not know by the rest of the page", () => {
+  const fixture = fixtures[4]!;
+  const built = passed(
+    buildTest({ resumeText: fixture.resume, posting: null, roleTitle: "Ledger Wrangler", seed: 3 }),
+  );
+  checkTest(fixture.resume, "Ledger Wrangler", built);
+  const finance = occupations.find((occupation) => occupation.id === "finance")!.titles.flat();
+  const others = built.roleOptions.filter((_, index) => index !== built.roleAnswer);
+  assert.ok(others.every((option) => finance.includes(option)));
+});
+
+test("buildTest keeps role options apart from the true role", () => {
+  const nurse = fixtures[0]!;
+  for (let seed = 0; seed < 30; seed++) {
+    const built = passed(buildTest({ resumeText: nurse.resume, posting: null, roleTitle: "Nurse", seed }));
+    const others = built.roleOptions.filter((_, index) => index !== built.roleAnswer);
+    for (const option of others) {
+      assert.ok(!/nurse/i.test(option), `"${option}" is too close to "Nurse"`);
+      assert.ok(!/healthcare assistant/i.test(option), "a job on the page is not offered as a wrong answer");
+    }
+  }
+});
+
+test("buildTest fails in plain words on a sparse page", () => {
+  const cases = [
+    { resumeText: "", roleTitle: "Cashier" },
+    { resumeText: "   \n\n  ", roleTitle: "Cashier" },
+    { resumeText: "Sam Poole\nHard worker. Available now.\nCashier", roleTitle: "Cashier" },
+    { resumeText: fixtures[1]!.resume, roleTitle: "" },
+    { resumeText: "lorem ipsum dolor sit amet ".repeat(200), roleTitle: "Zzyzx" },
+  ];
+  for (const input of cases) {
+    const built = buildTest({ ...input, posting: null, seed: "x" });
+    assert.equal(built.ok, false);
+    if (!built.ok) {
+      assert.match(built.error, /^[A-Z][^!]+\.$/);
+      assert.ok(built.error.length < 160);
+    }
+  }
+});
+
+test("buildTest survives hostile input", () => {
+  const hostile = [
+    "<script>alert(1)</script> ".repeat(500),
+    "constructor __proto__ toString valueOf hasOwnProperty ".repeat(200),
+    "A".repeat(200_000),
+    "Nurse ".repeat(50_000),
+    "\u202e\u0000\ud83d\ude00 ".repeat(1000),
+    "Python, ".repeat(20_000),
+    "-".repeat(100_000),
+    "& ".repeat(50_000),
+  ];
+  const posting = { title: "<b>Nurse</b>", terms: ["<img src=x>", "a".repeat(10_000), "Python", "\u0000"] };
+  for (const text of hostile) {
+    const started = performance.now();
+    const labels = [...termsFromText(text), ...matchTerms(["Nurse", "Python", "constructor"], text)];
+    const built = buildTest({ resumeText: text.slice(0, 39_000), posting, roleTitle: null, seed: "h" });
+    assert.ok(performance.now() - started < 5000, "took too long");
+    if (built.ok) labels.push(...built.roleOptions, ...built.terms.map((term) => term.label));
+    for (const label of labels) assert.ok(!/[<>\u0000]/.test(label), label);
+
+    const whole = buildTest({ resumeText: text, posting, roleTitle: null, seed: "h" });
+    if (text.length > 40_000) assert.deepEqual(whole, { ok: false, error: "This page holds too much text to test. Use a single page." });
+  }
+});
+
+test("pickDecoys offers nothing for a page too long to read in full", () => {
+  const pageText = `${"word ".repeat(9_000)} Upselling`;
+  const input = { missingTerms: ["Upselling"], occupation: "retail", avoid: [], count: 5, seed: 1 };
+  assert.deepEqual(pickDecoys({ ...input, pageText }), []);
+  assert.equal(pickDecoys({ ...input, pageText: "Cash handling" }).length, 5);
+});
+
+test("pickDecoys never returns a term the page says or nearly says", () => {
+  const page = "Stock control and stocktaking. Cash-handling. Customer services desk. Uses Shopify.";
+  const decoys = pickDecoys({
+    pageText: page,
+    missingTerms: ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Upselling", "Stock"],
+    occupation: "retail",
+    avoid: ["Cashier", "Store Manager"],
+    count: 40,
+    seed: 7,
+  });
+  const labels = decoys.map((decoy) => decoy.label);
+  assert.ok(labels.includes("Upselling"));
+  for (const blocked of ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Stock", "Stocktaking"]) {
+    assert.ok(!labels.includes(blocked), blocked);
+  }
+  assert.ok(decoys.filter((decoy) => decoy.asked).every((decoy) => decoy.label === "Upselling"));
+  assert.ok(labels.length > 10);
+});
+
+// Small generator for the invariant test below. Mulberry32, seeded per case.
+function generator(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generatedCase(index: number): {
+  resumeText: string;
+  posting: { title: string; terms: string[] };
+  roleTitle: string | null;
+} {
+  const random = generator(index + 1);
+  const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)]!;
+  const sample = <Item>(items: readonly Item[], count: number): Item[] =>
+    [...items].sort(() => random() - 0.5).slice(0, count);
+
+  const field = occupations[index % occupations.length]!;
+  const otherField = pick(occupations);
+  const title = pick(pick(field.titles));
+  const earlierTitle = pick(pick(field.titles));
+  const pageSkills = sample(field.skills, 5 + Math.floor(random() * 9));
+  const pageCertificates = sample(field.certificates, Math.floor(random() * 3));
+  const strayTerms = sample(otherField.skills, Math.floor(random() * 3));
+  const written = (term: string): string => {
+    const style = Math.floor(random() * 5);
+    if (style === 0) return term.toLowerCase();
+    if (style === 1) return term.toUpperCase();
+    if (style === 2) return term.replace(" ", "-");
+    return term;
+  };
+  const employer = pick(["Harrow & Finch Ltd", "Brindle Group", "Castle Wharf Hospital", "Larkfield College"]);
+  const skillLines =
+    index % 3 === 0
+      ? pageSkills.map((term) => `- ${written(term)}`).join("\n")
+      : pageSkills.map(written).join(index % 3 === 1 ? ", " : " | ");
+  const resumeText = [
+    pick(["Robin Hale", "ALEX MORGAN", "Priya Nair"]),
+    "robin@example.com",
+    "",
+    `${title}, ${employer}, 2019 - 2024`,
+    skillLines,
+    strayTerms.map(written).join("; "),
+    "",
+    `${earlierTitle} at ${pick(["Fennel Street Bakery", "Orchard Row Clinic", "Tannery Works"])}`,
+    "",
+    pageCertificates.join(", "),
+    pick(["BSc Biology", "High School Diploma", "BA English Literature", ""]),
+  ].join("\n");
+
+  const posting = {
+    title: `${title} - ${pick(["Nights", "Leeds", "Full Time"])}`,
+    terms: [
+      ...sample(pageSkills, Math.floor(random() * 5)),
+      ...sample([...field.skills, ...field.certificates, ...otherField.skills], Math.floor(random() * 9)),
+    ],
+  };
+  const roleTitle = pick([title, title.toLowerCase(), `Senior ${title}`, pick(pick(field.titles)), null]);
+  return { resumeText, posting, roleTitle };
+}
+
+test("no decoy is on the page, over 400 generated resumes and postings", () => {
+  let built = 0;
+  for (let index = 0; index < 400; index++) {
+    const input = generatedCase(index);
+    const result = buildTest({ ...input, seed: index });
+    if (!result.ok) continue;
+    built++;
+    checkTest(input.resumeText, null, result);
+    assert.deepEqual(buildTest({ ...input, seed: index }), result, "same seed, same test");
+  }
+  assert.ok(built >= 360, `only ${built} of 400 generated cases produced a test`);
+});

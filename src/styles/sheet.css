@@ -1,0 +1,176 @@
+/* Sheet: the page, always paper-white */
+
+.sheet {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  aspect-ratio: var(--page-ratio);
+  overflow: hidden;
+  border: 1px solid var(--paper-rim);
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--paper-rim);
+  container-type: inline-size;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The whole page stays on screen. Set --sheet-reserve to the height of what shares the screen. */
+.sheet--viewport {
+  width: min(100%, max(16rem, calc((100vh - var(--sheet-reserve, 11rem)) * var(--page-ratio))));
+  width: min(100%, max(16rem, calc((100dvh - var(--sheet-reserve, 11rem)) * var(--page-ratio))));
+}
+
+.sheet__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sheet__box {
+  position: absolute;
+}
+
+.sheet__regions {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+
+.sheet__region {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.sheet__region:focus-visible {
+  outline-offset: -6px;
+}
+
+/* Highlighter marks */
+
+.highlights,
+.glance {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Multiply keeps the print under the highlighter black, as on real paper. */
+.highlight {
+  position: absolute;
+  background: rgb(var(--highlight-channels) / var(--strength));
+  box-shadow: 0 2px 0 var(--paper-ink);
+  mix-blend-mode: multiply;
+  transform-origin: left center;
+  animation: highlight-stroke 280ms ease-out both;
+}
+
+.highlight--unmarked {
+  border: 1px solid var(--paper-edge);
+  background: none;
+  box-shadow: none;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+.highlight__label {
+  position: absolute;
+  padding: 0 0.35em;
+  background: var(--paper-ink);
+  color: var(--paper);
+  font-family: var(--font-figure);
+  font-size: clamp(0.6875rem, 2.6cqw, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+@keyframes highlight-stroke {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Where people looked first */
+
+.glance__dot {
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: -0.4375rem 0 0 -0.4375rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--paper-ink);
+}
+
+.glance__dot--own {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: -0.625rem 0 0 -0.625rem;
+  outline: 2px solid var(--paper-ink);
+  outline-offset: 2px;
+}
+
+.glance__dot--sample {
+  border-color: var(--paper-edge);
+  background: var(--paper);
+}
+
+/* Stopwatch */
+
+.stopwatch {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 7.5rem;
+  aspect-ratio: 1;
+}
+
+.stopwatch--small {
+  width: 4rem;
+}
+
+.stopwatch__dial {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.stopwatch__track,
+.stopwatch__arc {
+  fill: none;
+  stroke-width: 7;
+}
+
+.stopwatch__track {
+  stroke: var(--line);
+}
+
+.stopwatch__arc {
+  stroke: var(--ink);
+}
+
+.stopwatch__seconds {
+  grid-area: 1 / 1;
+  font-family: var(--font-figure);
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stopwatch--small .stopwatch__seconds {
+  font-size: 1.5rem;
+}

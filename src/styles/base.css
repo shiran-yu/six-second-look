@@ -1,0 +1,288 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--size-text);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 720;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--size-title);
+}
+
+h2 {
+  font-size: var(--size-lede);
+}
+
+ul,
+ol {
+  padding-left: 1.25em;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Type */
+
+.display {
+  font-size: var(--size-display);
+  font-weight: 760;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.title {
+  font-size: var(--size-title);
+  font-weight: 720;
+  letter-spacing: -0.01em;
+}
+
+.lede {
+  font-size: var(--size-lede);
+  line-height: 1.4;
+}
+
+.eyebrow {
+  font-family: var(--font-figure);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.figure {
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layout */
+
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+.stack--tight > * + * {
+  margin-top: var(--space-2);
+}
+
+.stack--loose > * + * {
+  margin-top: var(--space-6);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.split {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 56rem) {
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page frame */
+
+.page {
+  --page-column: calc(var(--column-text) + 2 * var(--gutter));
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.page--wide {
+  --page-column: var(--column-wide);
+}
+
+.page__header,
+.page__main,
+.page__footer {
+  width: 100%;
+  max-width: var(--page-column);
+  margin-inline: auto;
+  padding: var(--space-4) var(--gutter);
+}
+
+.page__footer {
+  padding-block: var(--space-5);
+  font-size: var(--size-small);
+  color: var(--ink-soft);
+}
+
+.page__footer a {
+  display: inline-block;
+  padding-block: var(--space-3);
+}
+
+.page--minimal .page__header {
+  padding-block: var(--space-2);
+}
+
+.wordmark {
+  display: inline-block;
+  padding-block: var(--space-2);
+  font-weight: 760;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.wordmark:hover {
+  text-decoration: underline;
+}
+
+.page__main {
+  padding-block: var(--space-5) var(--space-7);
+}
+
+/* Focus is moved here after a route change, so the frame itself shows no ring. */
+.page__main:focus {
+  outline: none;
+}
+
+.page--minimal .page__main {
+  padding-block: var(--space-2) var(--space-5);
+}
+
+/* Tables */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-small);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  font-family: var(--font-figure);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.table .is-own {
+  background: var(--surface-shade);
+  font-weight: 700;
+}
+
+.table .is-own > :first-child {
+  box-shadow: inset 4px 0 0 var(--ink);
+}
+
+.is-sample {
+  color: var(--ink-soft);
+}
+
+/* Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

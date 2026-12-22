@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  callSentence,
+  headline,
+  lookingNowSentence,
+  rankedDecoys,
+  rankedTargets,
+  rememberedCount,
+  scoreSentence,
+  termReadout,
+  verdictFor,
+} from "./words.ts";
+import type { TermCounts, Totals } from "./words.ts";
+
+function target(label: string, shown: number, tapped: number, recalled = 0): TermCounts {
+  return { label, kind: "target", asked: false, shown, tapped, recalled, sampleShown: 0, sampleTapped: 0 };
+}
+
+function decoy(label: string, shown: number, tapped: number): TermCounts {
+  return { label, kind: "decoy", asked: true, shown, tapped, recalled: 0, sampleShown: 0, sampleTapped: 0 };
+}
+
+function totals(
+  realCount: number,
+  roleCorrect: number,
+  callYes: number,
+  score: number,
+  terms: TermCounts[],
+): Totals {
+  if (realCount === 0) {
+    return { realCount, summary: { roleCorrectRate: null, callYesRate: null, score: null }, terms };
+  }
+  return {
+    realCount,
+    summary: { roleCorrectRate: roleCorrect / realCount, callYesRate: callYes / realCount, score },
+    terms,
+  };
+}
+
+test("a term counts once when the same people tapped and named it", () => {
+  assert.equal(rememberedCount(target("Python", 5, 3, 2)), 3);
+  assert.equal(rememberedCount(target("Python", 5, 1, 4)), 4);
+});
+
+test("a term is never remembered by more people than saw it", () => {
+  assert.equal(rememberedCount(target("Python", 2, 1, 3)), 2);
+});
+
+test("targets are ranked by the share who remembered, decoys are left out", () => {
+  const ranked = rankedTargets([
+    target("SQL", 6, 1),
+    decoy("Kubernetes", 6, 6),
+    target("Python", 6, 5),
+    target("BSc Physics", 6, 0),
+  ]);
+  assert.deepEqual(
+    ranked.map((term) => term.label),
+    ["Python", "SQL", "BSc Physics"],
+  );
+});
+
+test("a term seen by fewer people is ranked by share, not by count", () => {
+  const ranked = rankedTargets([target("SQL", 10, 4), target("Python", 2, 2)]);
+  assert.deepEqual(
+    ranked.map((term) => term.label),
+    ["Python", "SQL"],
+  );
+});
+
+test("decoys are ranked by taps", () => {
+  const ranked = rankedDecoys([decoy("Go", 4, 1), target("Python", 4, 4), decoy("Rust", 4, 3)]);
+  assert.deepEqual(
+    ranked.map((term) => term.label),
+    ["Rust", "Go"],
+  );
+});
+
+test("the headline with no answers", () => {
+  assert.equal(headline(totals(0, 0, 0, 0, [target("Python", 0, 0)])), "Nobody has looked yet.");
+});
+
+test("the headline names the count and one forgotten term", () => {
+  const terms = [target("Python", 6, 5), target("BSc Physics", 6, 0)];
+  assert.equal(
+    headline(totals(6, 4, 2, 0.4, terms)),
+    "4 of 6 people could name the job. Nobody remembered BSc Physics.",
+  );
+});
+
+test("the headline names forgotten terms the posting asks for first", () => {
+  const asked = { ...target("Tableau", 5, 0), asked: true };
+  const terms = [target("Excel", 5, 0), target("SQL", 5, 0), asked, target("Python", 5, 5)];
+  assert.equal(
+    headline(totals(5, 5, 0, 0.2, terms)),
+    "All 5 people could name the job. Nobody remembered Tableau, Excel or 1 other term.",
+  );
+});
+
+test("the headline for one answer does not say nobody", () => {
+  const terms = [target("Python", 1, 1), target("SQL", 1, 0)];
+  assert.equal(
+    headline(totals(1, 0, 0, 0.5, terms)),
+    "1 person has looked, and could not name the job. They did not remember SQL.",
+  );
+});
+
+test("the headline names the best term when none was forgotten", () => {
+  const terms = [target("SQL", 4, 1), target("Python", 4, 3)];
+  assert.equal(
+    headline(totals(4, 0, 0, 0.5, terms)),
+    "None of the 4 people could name the job. Python was remembered most, by 3 of 4.",
+  );
+});
+
+test("the headline when every term was remembered by everyone, and by no one", () => {
+  assert.equal(
+    headline(totals(3, 3, 3, 1, [target("SQL", 3, 3), target("Python", 3, 0, 3)])),
+    "All 3 people could name the job. Everyone remembered every term.",
+  );
+  assert.equal(
+    headline(totals(3, 1, 0, 0, [target("SQL", 3, 0), target("Python", 3, 0)])),
+    "1 of 3 people could name the job. Nobody remembered any of the terms.",
+  );
+});
+
+test("the headline says nothing about terms when they all tie", () => {
+  const terms = [target("SQL", 4, 2), target("Python", 4, 2)];
+  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people could name the job.");
+});
+
+test("no sentence in the view carries a percentage below five answers", () => {
+  const few = totals(4, 3, 1, 0.42, [target("Python", 4, 3), target("SQL", 4, 0)]);
+  assert.equal(scoreSentence(few), null);
+  for (const sentence of [headline(few), callSentence(few)]) {
+    assert.doesNotMatch(String(sentence), /percent|%/);
+  }
+});
+
+test("the score sentence from five answers on", () => {
+  assert.equal(
+    scoreSentence(totals(5, 3, 1, 0.424, [])),
+    "With guesses taken out, 42 percent of the page stuck.",
+  );
+  assert.equal(scoreSentence(totals(5, 3, 1, -0.1, [])), "Their taps were no better than guessing.");
+});
+
+test("the call sentence", () => {
+  assert.equal(callSentence(totals(0, 0, 0, 0, [])), null);
+  assert.equal(callSentence(totals(1, 1, 1, 0, [])), "They would call.");
+  assert.equal(callSentence(totals(6, 1, 0, 0, [])), "Nobody said yes to a call.");
+  assert.equal(callSentence(totals(6, 1, 2, 0, [])), "2 of 6 would call.");
+  assert.equal(callSentence(totals(6, 1, 6, 0, [])), "All 6 would call.");
+});
+
+test("counts survive the trip through a rate", () => {
+  for (let all = 1; all <= 400; all++) {
+    for (const yes of [0, 1, Math.floor(all / 3), all - 1, all]) {
+      const sentence = callSentence(totals(all, 0, yes, 0, []));
+      if (all === 1 || yes === 0 || yes === all) continue;
+      assert.equal(sentence, `${yes} of ${all} would call.`);
+    }
+  }
+});
+
+test("looking now is singular for one", () => {
+  assert.equal(lookingNowSentence(1), "1 person is looking right now.");
+  assert.equal(lookingNowSentence(2), "2 people are looking right now.");
+});
+
+test("the readout of one term", () => {
+  assert.equal(termReadout(target("Python", 0, 0)), "Python: no answers yet.");
+  assert.equal(termReadout(target("Python", 5, 3)), "Python: remembered by 3 of 5.");
+  assert.equal(
+    termReadout(target("Python", 5, 3, 1)),
+    "Python: remembered by 3 of 5. 1 person named it before seeing the list.",
+  );
+});
+
+test("the verdict waits for three answers", () => {
+  assert.equal(verdictFor(totals(2, 2, 2, 0.5, [target("Python", 2, 2)])), null);
+});
+
+test("the verdict names the best and the least remembered terms, never the same one", () => {
+  const terms = [
+    target("SQL", 6, 1),
+    target("Python", 6, 5),
+    target("Tableau", 6, 4),
+    target("BSc Physics", 6, 0),
+  ];
+  const script = verdictFor(totals(6, 4, 2, 0.4, terms));
+  assert.equal(
+    script,
+    "6 people saw your page for six seconds each. 4 people picked the right job. " +
+      "2 people would call you. They remembered Python and Tableau best. " +
+      "Least noticed were BSc Physics and SQL. With guesses taken out, 40 percent of your page stuck.",
+  );
+});
+
+test("the verdict names no least remembered term when every term ties", () => {
+  const script = verdictFor(totals(3, 3, 0, 1, [target("SQL", 3, 3), target("Python", 3, 3)]));
+  assert.ok(script !== null);
+  assert.doesNotMatch(script, /Least noticed/);
+  assert.match(script, /They remembered SQL and Python best\./);
+});

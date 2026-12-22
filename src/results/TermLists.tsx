@@ -1,0 +1,153 @@
+import { Meter } from "../ui/index.ts";
+import type { Results, TermResult } from "./types.ts";
+import { rankedDecoys, rankedTargets, rememberedCount } from "./words.ts";
+
+const ASKED_NOTE = "the posting asks for this";
+
+interface TermMetersProps {
+  label: string;
+  tone: "remembered" | "decoy";
+  count: number;
+  total: number;
+  note: string | undefined;
+  sampleCount: number;
+  sampleTotal: number;
+  showSamples: boolean;
+}
+
+// People and samples get a strip each, so the two counts are never added together.
+function TermMeters({
+  label,
+  tone,
+  count,
+  total,
+  note,
+  sampleCount,
+  sampleTotal,
+  showSamples,
+}: TermMetersProps) {
+  const sampleVisible = showSamples && sampleTotal > 0;
+  return (
+    <>
+      {total > 0 && <Meter label={label} count={count} total={total} tone={tone} note={note} />}
+      {sampleVisible && (
+        <Meter label={label} count={sampleCount} total={sampleTotal} tone="sample" note="sample" />
+      )}
+      {total === 0 && !sampleVisible && (
+        <p className="results-term__waiting">
+          {label} <span className="muted">no answers yet</span>
+        </p>
+      )}
+    </>
+  );
+}
+
+function targetNote(term: TermResult): string | undefined {
+  const notes = [
+    term.asked ? ASKED_NOTE : null,
+    term.recalled > 0 ? `named from memory by ${term.recalled}` : null,
+  ].filter((note) => note !== null);
+  return notes.length === 0 ? undefined : notes.join(", ");
+}
+
+// Only a link a browser opens as a web page is shown as a link.
+function webAddress(url: string | null | undefined): string | null {
+  return url != null && /^https?:\/\//i.test(url) ? url : null;
+}
+
+export interface TermListsProps {
+  results: Results;
+  showSamples: boolean;
+  linkedTermId: string | null;
+  onLink: (termId: string | null) => void;
+}
+
+export function TermLists({ results, showSamples, linkedTermId, onLink }: TermListsProps) {
+  const targets = rankedTargets(results.terms);
+  const decoys = rankedDecoys(results.terms);
+  const page = results.kind === "demo" ? "this page" : "your page";
+  const posting = results.posting;
+  const postingName =
+    posting === null ? "" : [posting.title, posting.employer].filter(Boolean).join(", ");
+  const postingAddress = posting === null ? null : webAddress(posting.url);
+
+  return (
+    <>
+      <section className="stack">
+        <h3>What people remembered</h3>
+        <p className="muted">
+          Terms from {page}, most remembered first. A term counts when a person named it from
+          memory or picked it from a list afterwards.
+        </p>
+        <ol className="results-terms" role="list">
+          {targets.map((term) => (
+            <li
+              key={term.termId}
+              className={term.termId === linkedTermId ? "results-term is-linked" : "results-term"}
+              onPointerEnter={() => onLink(term.termId)}
+              onPointerLeave={() => onLink(null)}
+            >
+              <TermMeters
+                label={term.label}
+                tone="remembered"
+                count={rememberedCount(term)}
+                total={term.shown}
+                note={targetNote(term)}
+                sampleCount={term.sampleTapped}
+                sampleTotal={term.sampleShown}
+                showSamples={showSamples}
+              />
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {decoys.length > 0 && (
+        <section className="stack">
+          <h3>Never on the page</h3>
+          <p className="muted">
+            These terms were mixed into the list, and {page} does not say them. A tap here is a
+            guess. Few taps mean the counts above can be trusted.
+          </p>
+          <ul className="results-terms" role="list">
+            {decoys.map((term) => (
+              <li key={term.termId} className="results-term">
+                <TermMeters
+                  label={term.label}
+                  tone="decoy"
+                  count={term.tapped}
+                  total={term.shown}
+                  note={term.asked ? ASKED_NOTE : undefined}
+                  sampleCount={term.sampleTapped}
+                  sampleTotal={term.sampleShown}
+                  showSamples={showSamples}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {results.missingTerms.length > 0 && (
+        <section className="stack">
+          <h3>The posting asks for these and {page} does not say them</h3>
+          <ul className="results-missing cluster" role="list">
+            {results.missingTerms.map((term) => (
+              <li key={term}>{term}</li>
+            ))}
+          </ul>
+          {(postingName !== "" || postingAddress !== null) && (
+            <p className="muted">
+              {postingName !== "" && `The posting: ${postingName}. `}
+              {postingAddress !== null && (
+                <a href={postingAddress} target="_blank" rel="noreferrer">
+                  Open the posting
+                </a>
+              )}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

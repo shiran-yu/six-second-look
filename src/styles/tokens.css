@@ -1,0 +1,105 @@
+/* Atkinson Hyperlegible Next and Mono, SIL Open Font License 1.1. Licences are in public/fonts. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* The desk: what the page sits on. These change with the theme. */
+  --desk: #e2e5e9;
+  --desk-shade: #d2d7dd;
+  --line: #b3bac2;
+  --edge: #69717b;
+  --ink: #14171a;
+  --ink-soft: #474e56;
+
+  /* Paper: the same in both themes. */
+  --paper: #ffffff;
+  --paper-shade: #d9dde2;
+  --paper-line: #c9ced4;
+  --paper-edge: #69717b;
+  --paper-ink: #14171a;
+  --paper-ink-soft: #4a5159;
+
+  /* The rim keeps white paper apart from the light desk. The dark desk needs none. */
+  --paper-rim: #b3bac2;
+
+  /* The highlighter means "remembered". Do not use it for anything else. */
+  --highlight: #ffe500;
+  --highlight-channels: 255 229 0;
+
+  /* What the current element sits on: the desk here, paper inside .on-paper. */
+  --surface: var(--desk);
+  --surface-shade: var(--desk-shade);
+
+  --font-text:
+    "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-figure:
+    "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas,
+    monospace;
+
+  --size-small: 0.9375rem;
+  --size-text: 1.125rem;
+  --size-lede: 1.375rem;
+  --size-title: 1.75rem;
+  --size-display: clamp(2.5rem, 1.4rem + 5.5vw, 5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius: 3px;
+  --tap: 2.75rem;
+  --column-text: 38rem;
+  --column-wide: 70rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --quick: 120ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #1a1e23;
+    --desk-shade: #272c33;
+    --line: #3b424b;
+    --edge: #89919b;
+    --ink: #eceef1;
+    --ink-soft: #aeb5be;
+    --paper-rim: #ffffff;
+  }
+}
+
+/* Anything that sits on paper reads in paper ink, whatever the theme. */
+.on-paper {
+  color-scheme: light;
+  --surface: var(--paper);
+  --surface-shade: var(--paper-shade);
+  --line: var(--paper-line);
+  --edge: var(--paper-edge);
+  --ink: var(--paper-ink);
+  --ink-soft: var(--paper-ink-soft);
+  color: var(--ink);
+}
