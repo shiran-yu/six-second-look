@@ -931,6 +931,10 @@ const PIECE_END =
 const DENIAL =
   /\b(?:no(?!\.? ?\d| (?:more|less) than)|not|never|without|lack(?:s|ed|ing)?|hardly any|barely any|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
 
+// "Not sure about Excel", "I forgot whether Excel was there"
+const DOUBT =
+  /(?:(?:\bnot|n't) (?:sure|certain|know|remember|recall)|\b(?:unsure|uncertain|forg[eo]t|no idea)) (?:about|if|whether)(?: +(?!(?:and|but|or|i)\b)[^ ,;.!?\n]+){1,6}/gi;
+
 // "Excel wasn't there", "ACCA not present", "ACCA was missing", "Forklift: no"
 const NAMED_AS_ABSENT =
   /^(.*?)(?:\b(?:(?:was|is|were|are)(?:n't|nt| not)|not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))\b|(?: (?:was|is|were|are))? (?:missing|absent)\b|: ?no *$)/i;
@@ -957,6 +961,7 @@ function deniedRanges(text: string, isKnown: (term: string) => boolean): [number
     return piece !== undefined && isTerm(plain.slice(piece.start, piece.end));
   };
   const denied: [number, number][] = [];
+  for (const { 0: doubt, index } of plain.matchAll(DOUBT)) denied.push([index, index + doubt.length]);
   pieces.forEach((piece, index) => {
     const said = plain.slice(piece.start, piece.end);
     const absent = NAMED_AS_ABSENT.exec(said);
@@ -996,15 +1001,20 @@ function withoutDenied(text: string, terms: readonly string[]): string {
   return characters.join("");
 }
 
+// "I saw food", "there was some food"
+const BEFORE_A_MEMORY =
+  /^.*\b(?:saw|see|seen|remember|recall|noticed|read|think|was|were|had|has|about|like|the|an?|some|something)\s+/i;
+
 // Speech to text can write "food, hygiene" for "food hygiene". Only whole pieces are joined, so
 // that "patient care, planning" does not say "care planning".
 function keysAcrossCommas(text: string): Set<string> {
   const pieces = text.split(/,| and /i);
   return new Set(
     pieces.flatMap((piece, index) => {
+      const first = piece.replace(BEFORE_A_MEMORY, "");
       const next = pieces[index + 1];
       const isOneWord = (part: string): boolean => /^\s*[^\s;.]+\s*\.?\s*$/.test(part);
-      return next !== undefined && isOneWord(piece) && isOneWord(next) ? ownKeys(`${piece} ${next}`) : [];
+      return next !== undefined && isOneWord(first) && isOneWord(next) ? ownKeys(`${first} ${next}`) : [];
     }),
   );
 }

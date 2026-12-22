@@ -296,6 +296,10 @@ const ABOUT_APPLYING =
 // "Experience running a pension scheme" is still a requirement.
 const ASKS_IN_LINE = /\b(?:experience|knowledge|understanding|proficien\w{1,4}|administer|process|familiar\w{0,4})\b/;
 
+// "You will build flows": after pay named early, the job goes on. "You will get" is more of the offer.
+const BACK_TO_THE_JOB =
+  /\b(?:you(?:'ll| will| must| should| can| need|'re| are)(?! (?:also )?(?:get|receive|enjoy|earn|be (?:paid|offered|eligible|entitled)|eligible|entitled))|must (?:have|be|hold)|looking for|duties|responsib\w{1,8}|requirements?)\b/;
+
 // A stop inside "Node.js" or after "e.g." ends no sentence.
 const SENTENCES = /(?:[^.!?;\n]|[.!?;](?=\S)|(?<=\b(?:Inc|Ltd|Corp|e\.g|i\.e))\.)+/g;
 
@@ -431,15 +435,16 @@ function isPerk(sentence: string): boolean {
 // The sentences of a line that may ask for something. A posting pasted as one paragraph is one line,
 // so a sentence about pay or the law must not take the others with it.
 function sentencesThatAsk(line: string): string {
-  let isClosing = false; // what follows the legal text and the perks is more of the same
+  let isClosing = false; // what follows the legal text and the perks is more of the same, until the job is back
   return line.replace(SENTENCES, (written) => {
     const sentence = ELIGIBILITY_ITEM.test(lowerCase(written))
       ? written.split(/,|\band\b/).filter((item) => !ELIGIBILITY_ITEM.test(lowerCase(item))).join(",")
       : written;
     const lower = lowerCase(sentence);
     const asks = ASKS_IN_LINE.test(lower);
+    const isBack = BACK_TO_THE_JOB.test(lower) || startsWithDuty(sentence.trim());
     if (LEGAL_TEXT.test(lower) || (!asks && (ELIGIBILITY.test(lower) || isPerk(sentence)))) isClosing = true;
-    else if (asks) isClosing = false;
+    else if (asks || isBack) isClosing = false;
     if (isClosing || ABOUT_APPLYING.test(lower) || PHYSICAL_CONDITIONS.test(lower)) return "";
     return !asks && WHOM_TO_ASK.test(lower) ? "" : withoutDenied(sentence);
   });

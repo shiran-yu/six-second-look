@@ -42,10 +42,10 @@ Four Convex components, each with one job:
 2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
-5. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
-5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions are sent only after that.
-6. The answer is accepted once, within 15 minutes.
-7. The same browser can try once more, within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
+5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
+6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
+7. The answer is accepted once, within 15 minutes.
+8. The same browser can try once more, within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
 
 The example resumes can be looked at again. There one browser is one answer: a new answer replaces the earlier one.
 

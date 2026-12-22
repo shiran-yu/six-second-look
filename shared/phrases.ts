@@ -6,6 +6,7 @@ import {
   bindingAdjectives,
   calendarAndPlaces,
   functionWords,
+  harms,
   nounsLikeAdjectives,
   nounVerbs,
   personNouns,
@@ -487,7 +488,7 @@ function phraseFrom(chunk: Chunk, line: Line, text: string, items: number): Phra
   if (label.length > MAX_LENGTH || UNFIT_FOR_LABEL.test(label) || INITIALS.test(label)) return null;
   const offset = first.start;
   if (isCertificate(words, chunk.lead)) return { label, offset, kind: "certificate", confidence: 3 };
-  if (isPerson(last.lower)) return null;
+  if (isPerson(last.lower) || harms.has(last.lower) || harms.has(singular(last.lower))) return null;
   // Three words in capitals may be a list of names.
   const isMixedCase = line.hasLowerCase || line.words.length <= 3;
   const named = isMixedCase && isName(words, first === line.words[0]);

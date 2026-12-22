@@ -104,11 +104,12 @@ export const putPage = internalMutation({
 /**
  * Deletes every real answer on the example pages, a batch at a time. The samples stay.
  * For the owner to run by hand: npx convex run seed:clearRealAnswers
+ * With {"reviewerKey": "..."} only the answers of that browser go.
  */
 export const clearRealAnswers = internalMutation({
-  args: {},
+  args: { reviewerKey: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx): Promise<null> => {
+  handler: async (ctx, { reviewerKey }): Promise<null> => {
     const pages = await ctx.db
       .query("resumes")
       .withIndex("by_kind", (q) => q.eq("kind", "demo"))
@@ -123,11 +124,13 @@ export const clearRealAnswers = internalMutation({
         .take(ANSWER_BATCH);
       const real = newest.filter((answer) => !answer.isSample);
       for (const answer of real) {
+        const look = answer.lookId === undefined ? null : await ctx.db.get("looks", answer.lookId);
+        if (reviewerKey !== undefined && look?.reviewerKey !== reviewerKey) continue;
         await uncountFinishedLook(ctx, answer);
         await ctx.db.delete("answers", answer._id);
         if (answer.lookId !== undefined) await deleteLook(ctx, answer.lookId);
       }
-      if (real.length === ANSWER_BATCH) mayHaveMore = true;
+      if (reviewerKey === undefined && real.length === ANSWER_BATCH) mayHaveMore = true;
     }
     if (mayHaveMore) await ctx.scheduler.runAfter(0, internal.seed.clearRealAnswers, {});
     return null;

@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T22:41:06Z
+- **Last updated:** 2026-12-22T22:53:38Z
 
 ## Partner evidence
 
@@ -137,7 +137,14 @@ certificates. It now also reads the grammar of the lines: lists after "experienc
 with", the objects of duties, licences by the work they are for
 (`shared/phrases.ts`, `shared/grammar.ts`). Pay, perks and legal text are cut
 sentence by sentence, so a posting pasted as one paragraph keeps its requirements
-(`shared/posting.ts`). On the 32 postings no rule was written for it finds 51%,
-and 74% of its terms were marked by a reader. Three of the 12 published resumes now
+(`shared/posting.ts`). On the 32 postings it had not seen it found 52%,
+and 73% of its terms were marked by a reader (`tests/data/real-postings.json`). Three of the 12 published resumes now
 get other test terms, so we measured those again with new readers: 7 of 60 absent
 terms hinted at, guessers at 62 and 53 (`tests/data/absent-terms.json`).
+
+### 2026-12-22 - another cold read
+Pay named early in a one-paragraph posting ended the job; now the duties after it
+are read (`shared/posting.ts`). A safety job listed "Suicide" among its
+requirements; what a job protects people from is no longer a term
+(`shared/grammar.ts`). "I saw food, hygiene" is credited, and "not sure about
+Excel" does not name Excel (`shared/terms.ts`).

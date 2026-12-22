@@ -492,6 +492,12 @@ test("the owner can clear the real answers on examples, and samples and user pag
   }
   expect(await t.query(api.results.forDemo, { slug: demo.slug })).toMatchObject({ realCount: 1 });
 
+  const realAnswers = () => t.run(async (ctx) =>
+    (await ctx.db.query("answers").take(50)).filter((answer) => !answer.isSample).length,
+  );
+  const before = await realAnswers();
+  await t.mutation(internal.seed.clearRealAnswers, { reviewerKey: "reviewer-29" });
+  expect(await realAnswers()).toBe(before - 1);
   await t.mutation(internal.seed.clearRealAnswers, {});
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 

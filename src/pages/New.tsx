@@ -136,6 +136,7 @@ export default function New() {
 
   // The results key of the version before. It comes after the #, as on the results page.
   const previousKey = useLocation().hash.slice(1);
+  const readsLinks = useQuery(api.postings.enabled, {}) === true;
   const earlier = useQuery(
     api.resumes.forNextVersion,
     previousKey === "" ? "skip" : { ownerKey: previousKey },
@@ -315,7 +316,7 @@ export default function New() {
           <p className="lede">
             {postingWasKept
               ? "You only need the PDF of your new page."
-              : "You need a PDF of your resume, and the text or the link of a job posting."}
+              : `You need a PDF of your resume, and the text${readsLinks ? " or the link" : ""} of a job posting.`}
           </p>
           <p>
             Your file and its text stay in this browser. Nothing from your resume is sent until you

@@ -190,8 +190,22 @@ test("namedTerms joins two words that a transcript split with a comma", () => {
     "Food Hygiene",
     "First Aid",
   ]);
+  for (const said of ["I saw food, hygiene", "There was food, hygiene", "I remember some food, hygiene."]) {
+    assert.deepEqual(namedTerms(terms, said), ["Food Hygiene"], said);
+  }
   assert.deepEqual(namedTerms(terms, "patient care, planning"), []);
+  assert.deepEqual(namedTerms(terms, "I saw patient care, planning"), []);
   assert.deepEqual(namedTerms(terms, "no food, hygiene"), []);
+});
+
+test("a doubt about a term does not name it, and a guess does", () => {
+  const terms = ["Excel", "Word processing"];
+  for (const said of ["Not sure about Excel", "I forgot whether Excel was there", "I can't remember if Excel was on it"]) {
+    assert.deepEqual(namedTerms(terms, said), [], said);
+  }
+  for (const said of ["Not sure, Excel", "Maybe Excel", "Not sure about the job but Excel", "Not sure if it helps, Excel"]) {
+    assert.deepEqual(namedTerms(terms, said), ["Excel"], said);
+  }
 });
 
 test("namedTerms accepts lower case and reordered words, but not half a term", () => {

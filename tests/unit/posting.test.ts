@@ -726,3 +726,24 @@ test("half sentences do not come out as terms", () => {
   assert.ok(terms.includes("Figma"));
   for (const term of terms) assert.doesNotMatch(term, /isn|won|paced|team|associated|targeting|1000/, term);
 });
+
+test("pay named early in a paragraph does not end the job", () => {
+  const admin = parsePastedPosting(
+    "Salesforce Administrator. Competitive salary, pension match and stock options. You will build flows, write SOQL and manage HubSpot. Tableau a plus.",
+  ).terms;
+  for (const term of ["HubSpot", "Tableau"]) assert.ok(admin.includes(term), `${term} in ${admin.join()}`);
+  const cook = parsePastedPosting(
+    "Line Cook. $22 an hour, medical and dental, paid time off. You will work the grill, check stock control and follow HACCP. You will also get free meals. ServSafe card.",
+  ).terms;
+  for (const term of ["HACCP", "stock control"]) assert.ok(cook.includes(term), `${term} in ${cook.join()}`);
+  assert.ok(!cook.some((term) => /dental|medical|meals|time off/i.test(term)), cook.join());
+});
+
+test("what a job protects people from is no requirement", () => {
+  const terms = askedOf(
+    "Experience with sensitive reports including Domestic Violence, Suicide, Self Harm, Human Trafficking and Discrimination",
+    "Experience of suicide prevention and Zendesk",
+  );
+  assert.ok(terms.includes("Zendesk"));
+  for (const term of terms) assert.doesNotMatch(term, /violence|suicide$|harm|trafficking|discrimination/i);
+});
