@@ -72,7 +72,7 @@
 }
 
 .highlight--unmarked {
-  border: 1px solid var(--paper-edge);
+  outline: 1px solid var(--paper-edge); /* outside the box, so it does not cross the letters */
   background: none;
   box-shadow: none;
   mix-blend-mode: normal;
