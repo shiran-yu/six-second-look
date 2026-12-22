@@ -119,7 +119,7 @@ We published the resumes and every verdict, and changed the texts that claimed
 more (`tests/data/absent-terms.json`, `tests/unit/absent-terms.test.ts`). An upload is
 now refused unless its header gives a width and a height (`convex/imageSize.ts`).
 
-### 2026-12-22 - 6 commits up to this one: two cold reads
+### 2026-12-22 - d6a1056, 1df9468: two cold reads
 We had two AI models judge the entry cold, and fixed what they found. The browser
 alone kept the first question ahead of the list of terms; now `looks.recall`
 stores that answer, and `looks.questions` returns nothing before it
