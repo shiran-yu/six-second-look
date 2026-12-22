@@ -1883,6 +1883,33 @@ export const standardsBodies: ReadonlySet<string> = new Set([
 ]);
 
 // Two words that are also written as one.
+// Names that belong to one country. They look out of place on a page from the other.
+export const britishNames: readonly string[] = [
+  "SystmOne", "EMIS", "NMC Registration", "Immediate Life Support", "Care Certificate", "DBS Check",
+  "HCPC Registration", "GDC Registration", "GPhC Registration", "RSCN", "Datix", "NEWS2", "Liquidlogic", "Famly",
+  "Tapestry", "CareDocs", "Social Work England Registration", "CACHE Level 3", "ASYE", "SATs", "Bromcom", "CPOMS",
+  "Read Write Inc", "White Rose Maths", "Numicon", "Twinkl", "Qualified Teacher Status", "PGCE", "HLTA", "Team Teach",
+  "Challenge 25", "Personal Licence", "Worcester Bosch", "OFTEC", "CSCS Card", "18th Edition", "City & Guilds",
+  "Gas Safe Registered", "IPAF", "PASMA", "SSSTS", "SMSTS", "ECS Card", "AM2", "Part P", "CPCS Card", "COSHH",
+  "BS 7671", "JIB Card", "JIB Gold Card", "NICEIC", "CCNSG Safety Passport", "BrightPay", "FreeAgent", "Acturis",
+  "AAT", "CeMAP", "ICAEW", "Cert CII", "Dip CII", "CIPP", "HGV Class 1", "HGV Class 2", "Driver CPC", "ADR", "CPC Card",
+  "Transport Manager CPC", "Microlise", "Mandata", "SIA Licence", "Tevalis", "TUPE", "iTrent", "CIPD", "CIPD Level 3",
+  "CIPD Level 5", "CIPD Level 7", "NEBOSH", "IOSH Managing Safely", "NEC Contracts", "JCT Contracts", "MicroDrainage",
+  "Legal Practice Course", "Solicitors Qualifying Examination", "CILEX", "CILEX Level 3", "Proclaim", "Lexcel",
+  "Rightmove", "Zoopla", "Reapit", "Jupix", "OnTheMarket", "Goodlord", "Fixflo", "NAEA Propertymark",
+  "ARLA Propertymark", "MRICS", "AssocRICS", "RIBA Plan of Work", "RIBA Part 1", "RIBA Part 2", "RIBA Part 3",
+  "ARB Registration", "HTM 01-05", "GOC Registration", "NEBDN", "Dentally", "Software of Excellence", "Natasha's Law",
+  "Red Tractor", "PA1", "PA2", "PA6", "NPTC", "Lantra", "BICSc", "NCTJ", "NCTJ Diploma", "NPLQ", "CIMSPA Membership",
+];
+export const americanNames: readonly string[] = [
+  "HIPAA", "NCLEX", "CCRN", "TNCC", "Pediatric Advanced Life Support", "PointClickCare", "Common Core", "NGSS",
+  "Praxis", "PowerSchool", "National Electrical Code", "WHMIS", "OSHA 10", "OSHA 30", "EPA 608", "ASE Certification",
+  "Journeyman Licence", "Sarbanes-Oxley", "GAAP", "Certified Public Accountant", "Series 7", "Series 63",
+  "Enrolled Agent", "CDL Class A", "Commercial Driver's License", "Hazmat Endorsement", "TWIC Card", "ServSafe",
+  "Food Handler Card", "TIPS Certification", "FMLA", "SHRM-CP", "SHRM-SCP", "PHR", "SPHR", "Paycom", "PACER",
+  "Professional Engineer", "FE Exam", "NCIDQ", "Real Estate Licence",
+];
+
 export const compoundWords: readonly (readonly [string, string])[] = [
   ["front end", "frontend"], ["back end", "backend"], ["full stack", "fullstack"],
   ["health care", "healthcare"], ["book keeping", "bookkeeping"], ["e commerce", "ecommerce"],
@@ -1894,7 +1921,7 @@ export const compoundWords: readonly (readonly [string, string])[] = [
   ["child care", "childcare"], ["care giver", "caregiver"], ["sub editor", "subeditor"],
   ["well being", "wellbeing"], ["mail room", "mailroom"], ["white board", "whiteboard"],
   ["multi disciplinary", "multidisciplinary"], ["work force", "workforce"], ["life cycle", "lifecycle"],
-  ["pipe work", "pipework"], ["steel work", "steelwork"], ["news letter", "newsletter"],
+  ["pipe work", "pipework"], ["steel work", "steelwork"], ["news letter", "newsletter"], ["quick book", "quickbook"], ["power point", "powerpoint"],
 ];
 
 // British spelling to American, for words already made singular.

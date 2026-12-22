@@ -49,7 +49,7 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 
 ## The score
 
-Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys), and they come first from what the posting asks for and the page never says.
+Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). A decoy is a name, such as a tool, a certificate or a language, because a page either gives a name or does not, while an ability can be told in many ways. Names the posting asks for come first.
 
 ```
 score = targets remembered / targets shown - decoys tapped or named / decoys shown
@@ -68,7 +68,7 @@ The three example resumes, their job postings and their sample answers are inven
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
 - The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
-- A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept.
+- A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
 - A recording is deleted from storage once its words are back, and about two minutes later we ask AssemblyAI to delete its transcript. Our copy of the transcript is deleted when the answer is given, or within two days if no answer is given.

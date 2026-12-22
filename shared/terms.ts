@@ -2,6 +2,8 @@
 // Runs in the browser, in Convex and in Node: no imports beyond the word lists.
 
 import {
+  americanNames,
+  britishNames,
   certificateLeads,
   certificateWords,
   compoundWords,
@@ -435,6 +437,10 @@ function writtenAsName(page: Page, span: Span, firstWord: string): boolean {
   const first = page.tokens[span.start]!;
   const next = page.tokens[span.start + span.length];
   if (first.glued || next?.glued === true) return false;
+  // "Go through the wording"
+  if (firstWord === "Go" && /^(?:through|over|to|into|out|on|the|beyond|from|back|above|round|around|live)$/.test(next?.raw ?? "")) {
+    return false;
+  }
   // "John R. Smith" is an initial.
   if (firstWord.length === 1 && page.text.charAt(first.end) === ".") return false;
   // "Excel" needs its capital; "IT" and "BEd" need their exact letters.
@@ -594,25 +600,38 @@ const SITE = /^(?:github|gitlab|linkedin)$/i;
 const STUDIED_BEFORE =
   /\b(?:BA|B\.A|MA|M\.A|BSc|degree|GCSEs?|A[- ]levels?|learn(?:ing)?|teach(?:ing)?|taught|stud(?:y|ied|ying))\b[^\n;|]{0,30}$/i;
 
+// "no downtime using Kubernetes" denies the downtime. "no experience with Kubernetes" is not praise.
+const PRAISE =
+  /\b(?:no|without|zero) (?!(?:\w+ )?(?:experience|knowledge|exposure|background|training)\b)[^\n.;,]{0,40}?\b(?:using|in|with|across|on|for|through|via|by|from)\b/gi;
+
 // Which places on a resume claim what they name. "Not done any heat pump work" and "learning
 // English" do not, nor does "github:" or "Montreal QC" among the contact details.
 function claimsOn(page: Page): SpanTest {
   const { text, tokens } = page;
   const denied = new Uint8Array(text.length);
   // A denial goes on over a line break inside a sentence.
-  for (const [start, end] of deniedRanges(text.replace(/\n(?=\p{Ll})/gu, " "), inWordLists)) {
-    denied.fill(1, start, end);
+  const sentences = text.replace(/\n(?=\p{Ll})/gu, " ").replace(PRAISE, (words) => words.slice(0, -1) + ";");
+  for (const [start, end] of deniedRanges(sentences, inWordLists)) denied.fill(1, start, end);
+  // The "BI" of "Power BI" is no state code.
+  const inLongerTerm = new Set<number>();
+  for (const [key, spans] of page.spans) {
+    if (!lexicon.has(key)) continue;
+    for (const { start, length } of spans) {
+      for (let offset = 0; length > 1 && offset < length; offset++) inLongerTerm.add(start + offset);
+    }
   }
   const claimed = tokens.map((token, index) => {
     if (denied[token.start] === 1) return false;
     if (languageKeys.has(token.word)) {
-      return !STUDIED_BEFORE.test(text.slice(Math.max(0, token.start - 45), token.start));
+      const before = text.slice(Math.max(0, token.start - 45), token.start);
+      return !STUDIED_BEFORE.test(before.replace(/(,|:|\b(?:including|in|and|of))\n/g, "$1 "));
     }
     if (SITE.test(token.raw)) return token.line >= HEADER_LINES && !/[:/]/.test(text.charAt(token.end));
     const before = tokens[index - 1];
     const isPlaceCode =
       token.line < HEADER_LINES &&
       /^[A-Z]{2}$/.test(token.raw) &&
+      !inLongerTerm.has(index) &&
       before?.segment === token.segment &&
       isCapitalised(before) &&
       !lexicon.has(before.word);
@@ -876,11 +895,11 @@ const PIECE_END =
 
 // "no Excel", "didn't see ACCA", and the six words after it, but not "no-code" or "no 1"
 const DENIAL =
-  /\b(?:no(?!\.? ?\d)|not|never|without|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
+  /\b(?:no(?!\.? ?\d| (?:more|less) than)|not|never|without|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
 
 // "Excel wasn't there", "ACCA was missing", "Forklift: no"
 const NAMED_AS_ABSENT =
-  /^(.*?)(?:\b(?:was|is|were|are)(?:(?:n't|nt| not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))| missing| absent)\b|: ?no *$)/i;
+  /^(.*?)(?:\b(?:was|is|were|are)(?:(?:n't|nt| not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))| missing| absent)\b| missing\b|: ?no *$)/i;
 
 // The parts of a text that say something is not there, as pairs of start and end. A list goes on
 // only from one known term to the next: "no Python, SQL or Java", but not "no photo, SQL or Java".
@@ -1161,6 +1180,20 @@ function resemblesPage(page: Page, term: string): boolean {
   });
 }
 
+const BRITISH = /£|\+44|\b(?:UK|England|Scotland|Wales|London|GCSEs?|A[- ]levels?|NVQ|BTEC|NHS|[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2})\b/;
+const AMERICAN =
+  /\b(?:USA|GPA)\b|, (?:A[KLRZ]|C[AOT]|DC|DE|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/;
+
+// An American exam gives itself away beside a British registration, and the other way round.
+function namesFromElsewhere(page: Page): (term: string) => boolean {
+  const says = (names: readonly string[]): boolean =>
+    names.some((name) => pageSays(page, keysOfTerm(name), GUARD_ALL));
+  const isBritish = BRITISH.test(page.text) || says(britishNames);
+  const isAmerican = AMERICAN.test(page.text) || says(americanNames);
+  if (isBritish === isAmerican) return () => false;
+  return oneOf(isBritish ? americanNames : britishNames);
+}
+
 // Terms shown beside the targets that the page neither says nor suggests: names the posting asks
 // for, then names from the same line of work. An ability is used only when a test would otherwise
 // have too few, and never a general one.
@@ -1192,9 +1225,11 @@ export function pickDecoys(input: {
   };
   const field = occupations.find((occupation) => occupation.id === input.occupation);
   const random = seededRandom(`${input.seed}|decoys`);
+  const isForeign = namesFromElsewhere(page);
   add(input.missingTerms.filter(isName), true, input.count);
   if (field === undefined) return chosen;
-  add(shuffled([...field.names, ...field.certificates].filter(isName), random), false, input.count);
+  const names = [...field.names, ...field.certificates].filter((name) => isName(name) && !isForeign(name));
+  add(shuffled(names, random), false, input.count);
 
   const abilities = field.skills.filter((skill) => skill.includes(" ") && !isVague(skill));
   const fewest = Math.min(input.count, FEWEST_DECOYS);

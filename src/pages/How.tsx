@@ -26,9 +26,10 @@ export default function How() {
             eye went first, and whether they would call.
           </p>
           <p>
-            The terms come from the resume. Mixed in are terms that sound right for the job but are
-            not on the page. People tap things they expect to see, and those extra terms show how
-            much of an answer is guessing.
+            The terms come from the resume. Mixed in are names from the same line of work that the
+            page never gives, such as a tool, a certificate or a language, first of all those the
+            posting asks for. People tap things they expect to see, and these show how much of an
+            answer is guessing.
           </p>
         </section>
 
@@ -95,8 +96,8 @@ export default function How() {
               the page does not say, the job titles offered, and a random key for this browser.
             </li>
             <li>
-              Answers are stored with the page, and so is how far down the page was on the
-              reviewer's screen. The words a reviewer types or says from memory are stored too, and
+              Answers are stored with the page, and so is the part of the page that was on the
+              reviewer's screen, which tells the owner which terms nobody scrolled to. The words a reviewer types or says from memory are stored too, and
               only the page's owner sees them. We do not ask reviewers for a name. A
               random key in the browser keeps it to one answer per browser.
             </li>
@@ -105,7 +106,7 @@ export default function How() {
               your results page.
             </li>
             <li>
-              Answers to the made-up resumes are kept, but not the words. Those are compared with the
+              Answers to the made-up resumes are kept until we change that resume, but not the words. Those are compared with the
               resume and then dropped.
             </li>
             <li>

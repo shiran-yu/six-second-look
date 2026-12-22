@@ -33,8 +33,8 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
             : `They are going for ${reveal.roleAnswer}. You picked another job, which is useful for them to know.`}
         </p>
         <p className="muted">
-          The owner sees your answers without a name, including anything you wrote or said. The page
-          itself stays closed.
+          The owner sees your answers without a name, including anything you wrote or said and
+          how far you scrolled. The page itself stays closed.
         </p>
       </section>
       <section className="stack">

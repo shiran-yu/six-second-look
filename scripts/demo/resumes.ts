@@ -279,7 +279,8 @@ What we ask for
 - IV therapy and cannulation
 - Triage of acutely unwell adults
 - Telemetry and ECG monitoring
-- Experience with Epic
+- Experience with Epic, SystmOne or Datix
+- NEWS2 scoring
 - Palliative care experience
 - Wound care`,
   },

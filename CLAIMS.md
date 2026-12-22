@@ -10,6 +10,7 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
 | An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
 | Tapping every term scores 0 | MEASURED | `tests/unit/score.test.ts` |
+| An absent term is rarely hinted at by the page | 8 of 120 on 12 invented resumes, 2026-12-22, judged by one AI reader. The first version had 66 of 120 on the same resumes. The resumes are not in this repository | `shared/terms.ts` |
 | Emails, phone numbers, links and street addresses it recognises are covered before upload. Names are not | MEASURED on invented resumes | `tests/unit/new-redaction.test.ts`, `tests/e2e/walkthrough.ts` |
 | A page, its picture and its answers go after 30 days, or on request | MEASURED | "a page goes after 30 days, a demo stays" and "removing a page leaves nothing behind" in `tests/convex/core.test.ts` |
 | Pasted posting text is not stored | MEASURED | "pasted text becomes terms, and the text itself is not stored" in `tests/convex/partners.test.ts` |

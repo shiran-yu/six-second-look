@@ -264,3 +264,10 @@ test("verdictScript does not let one endless word through", () => {
   const script = verdictScript(summaryOf(8, 5, 3, 0.4), endless, endless)!;
   assert.ok(script.length < 400, `${script.length} characters`);
 });
+
+test("hurried spellings and phrases are read as they are meant", () => {
+  const named = (text: string) => recalledTerms(text, [{ id: "q", label: "QuickBooks" }, { id: "e", label: "Excel" }]);
+  assert.deepEqual(named("no more than quickbooks and excel tbh"), ["q", "e"]);
+  assert.deepEqual(named("bookkeeper w/ quick books"), ["q"]);
+  assert.deepEqual(named("a teller. excel missing i think"), []);
+});

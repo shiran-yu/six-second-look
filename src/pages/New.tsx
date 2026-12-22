@@ -78,7 +78,7 @@ function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
             The four job titles and every term above, tested or not, and where each term is on the
             page
           </li>
-          <li>Words the posting uses and your page does not</li>
+          <li>What the posting asks for and we did not find on your page</li>
           <li>The posting was already sent in step 3, to read what the job asks for</li>
         </ul>
         <p>

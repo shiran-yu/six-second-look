@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T18:39:51Z
+- **Last updated:** 2026-12-22T19:35:34Z
 
 ## Partner evidence
 
@@ -26,7 +26,7 @@
 
 - **Try it first:** the first screen is the test itself, on an invented resume. No account, no setup.
 - **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`). The browser counts the six seconds from the moment the page is on screen (`src/look/Glimpse.tsx`).
-- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from twelve: about seven are on the page, the rest are not and catch guessing. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
+- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from up to twelve: about seven are on the page, the rest are not and catch guessing. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
 - **What the job asks for:** the posting decides which terms are tested, and the owner sees which requirements the page never says (`shared/posting.ts`).
 - **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
 - **Privacy:** the file and its text stay in the browser. Contact details are found and covered there, and the server gets a picture with the covers painted in and a short list of terms. Pages are deleted after 30 days or on request.
@@ -84,3 +84,15 @@ Uploaded the current interface and turned on AssemblyAI in the live app. The
 first real recording, 6 seconds of a synthetic voice, came back as text in about
 4 seconds (`convex/speech.ts`). The same request without the speaker's agreement
 was refused (`convex/http.ts`).
+
+### 2026-12-22 - absent terms are names
+A review of our own test found that many of the absent terms were on the page in
+other words, so a careful reader looked like a guesser. An absent term is now a
+name (a tool, a certificate, a language), because a page either gives a name or
+does not (`shared/terms.ts`). On 12 invented resumes kept aside for this, hinted
+terms fell from 66 to 8 of 120. A true term that was not tested but was named
+from memory is now shown (`convex/looks.ts`). The app records which part of the
+page was on screen, and says when nobody scrolled to a term (`src/look/onScreen.ts`).
+A denial such as "no Excel" is no longer credited, and an absent term named from
+memory counts as a guess (`shared/score.ts`). Uploads are checked by their first
+bytes (`convex/http.ts`).

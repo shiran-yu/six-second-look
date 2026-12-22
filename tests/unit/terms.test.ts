@@ -665,6 +665,46 @@ test("a term the page denies is no target and no extra", () => {
   }
 });
 
+test("praise that says no or without denies nothing", () => {
+  const lines: [string, string][] = [
+    ["Migrated 40 services with no downtime using Kubernetes and Terraform", "Kubernetes"],
+    ["Closed month end without errors in Xero", "Xero"],
+    ["Handled 40 accounts without errors using Salesforce", "Salesforce"],
+  ];
+  for (const [line, term] of lines) assert.ok(labelsWith(line, [term]).includes(term), line);
+  assert.ok(!labelsWith("No experience with Kubernetes", ["Kubernetes"]).includes("Kubernetes"));
+});
+
+test("two capitals inside a longer name are no state code", () => {
+  for (const term of ["Power BI", "Adobe XD"]) {
+    const labels = passed(
+      buildTest({
+        resumeText: `Ines Marlow\nAnalyst | ${term}, SQL, Excel\n\nData Analyst, Harbour Foods\nBuilt dashboards in Tableau and Python`,
+        posting: { title: "Data Analyst", terms: [term, "Snowflake"] },
+        roleTitle: null,
+        seed: 1,
+      }),
+    ).terms.map(({ label }) => label);
+    assert.ok(labels.includes(term), labels.join(", "));
+  }
+});
+
+test("the verb go is not the language", () => {
+  assert.deepEqual(matchTerms(["Go"], "Go through the wording with the claimant"), []);
+  assert.deepEqual(matchTerms(["Go"], "Services in Go and Python"), ["Go"]);
+});
+
+test("a decoy does not come from the other country", () => {
+  const decoysFor = (pageText: string): string[] =>
+    Array.from({ length: 30 }, (_, seed) =>
+      pickDecoys({ pageText, missingTerms: [], occupation: "healthcare", avoid: [], count: 5, seed }),
+    ).flatMap((decoys) => decoys.map(({ label }) => label));
+  const british = decoysFor("Staff Nurse, Leeds. NMC Registration. IV therapy.");
+  assert.ok(!british.includes("NCLEX") && !british.includes("CCRN"));
+  const american = decoysFor("Registered Nurse, Dayton, OH. NCLEX passed 2019.");
+  assert.ok(!american.includes("GDC Registration") && !american.includes("SystmOne"));
+});
+
 test("a language that was only studied is no language skill", () => {
   assert.ok(labelsWith("Languages: English, Welsh", ["English"]).includes("English"));
   for (const line of ["BA English and History", "Learning English at evening class", "GCSEs in Maths and English"]) {

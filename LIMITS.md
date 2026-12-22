@@ -8,6 +8,9 @@
 - **Friends are not recruiters.** The result says what one reader kept, not whether the resume is good.
 - **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
 - **The posting reader misses a lot.** Terms come from word lists and rules. On postings it had never seen it found fewer than half of the terms we would have marked ourselves. Most of what it does find is right.
+- **Some absent terms are not quite absent.** On 12 invented resumes the rules had not been tuned on, 8 of 120 absent terms were hinted at by the page, such as Intune beside Autopilot. One AI reader judged them, no person did. The owner is asked to remove such terms before sending.
+- **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
+- **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" is not credited for "Notary Public".
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
 - **A photo or a scan gets no automatic covers.** It has no text to search, so the owner places every cover.

@@ -67,9 +67,9 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
   const missingComesFirst = results.kind === "user" && results.realCount === 0;
   const missing = results.missingTerms.length > 0 && (
     <section className="stack">
-      <h3>Words the posting uses and {page} does not</h3>
+      <h3>The posting asks for these and we did not find them on {page}</h3>
       {results.kind === "user" && (
-        <p className="muted">If you have it, say it in their words.</p>
+        <p className="muted">If one of these is true of you, use the posting's own words for it.</p>
       )}
       <ul className="results-missing cluster" role="list">
         {results.missingTerms.map((term) => (

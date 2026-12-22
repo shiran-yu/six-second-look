@@ -31,7 +31,10 @@ export const demoPages: DemoPage[] = [
         "Triage",
         "Telemetry",
         "ECG",
-        "Epic"
+        "Epic",
+        "SystmOne",
+        "Datix",
+        "NEWS2"
       ]
     },
     "missingTerms": [
@@ -39,7 +42,10 @@ export const demoPages: DemoPage[] = [
       "Wound care",
       "Telemetry",
       "ECG",
-      "Epic"
+      "Epic",
+      "SystmOne",
+      "Datix",
+      "NEWS2"
     ],
     "terms": [
       {
@@ -125,22 +131,22 @@ export const demoPages: DemoPage[] = [
         "asked": true
       },
       {
-        "label": "PointClickCare",
+        "label": "SystmOne",
         "kind": "decoy",
-        "asked": false
+        "asked": true
       },
       {
         "label": "Datix",
         "kind": "decoy",
-        "asked": false
+        "asked": true
       },
       {
-        "label": "NCLEX",
+        "label": "NEWS2",
         "kind": "decoy",
-        "asked": false
+        "asked": true
       },
       {
-        "label": "CCRN",
+        "label": "RSCN",
         "kind": "decoy",
         "asked": false
       },
@@ -394,7 +400,7 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "a1dfc8d80fde0c1b"
+    "fingerprint": "74501a2fd7e9f237"
   },
   {
     "slug": "demo-2",
@@ -787,7 +793,7 @@ export const demoPages: DemoPage[] = [
     "title": "A page that hides its best fact",
     "width": 595,
     "height": 842,
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"595\" height=\"842\" viewBox=\"0 0 595 842\">\n<rect width=\"595\" height=\"842\" fill=\"#ffffff\"/>\n<g fill=\"#1a1a1a\" font-family=\"Times, 'Times New Roman', 'Liberation Serif', serif\">\n<g font-size=\"13\" font-weight=\"700\">\n<text x=\"229.44\" y=\"53\" textLength=\"136.12\" lengthAdjust=\"spacingAndGlyphs\">CURRICULUM VITAE</text>\n</g>\n<g font-size=\"17\" font-weight=\"700\">\n<text x=\"233.5\" y=\"76.25\" textLength=\"127.99\" lengthAdjust=\"spacingAndGlyphs\">Rosalind Averhill</text>\n</g>\n<g font-size=\"12\">\n<text x=\"108.84\" y=\"92.5\" textLength=\"377.33\" lengthAdjust=\"spacingAndGlyphs\">14 Example Lane, Marlbeck · 07700 900461 · rosalind.averhill@example.com</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"119.5\" textLength=\"122.06\" lengthAdjust=\"spacingAndGlyphs\">Personal statement</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"139.25\" textLength=\"480.58\" lengthAdjust=\"spacingAndGlyphs\">I am a hard-working, reliable and friendly person who has worked in hospitality since</text>\n<text x=\"50\" y=\"156.75\" textLength=\"480.2\" lengthAdjust=\"spacingAndGlyphs\">leaving school. I enjoy meeting people and I take pride in giving good service. I work</text>\n<text x=\"50\" y=\"174.25\" textLength=\"478.25\" lengthAdjust=\"spacingAndGlyphs\">well on my own and as part of a team, I learn quickly and I am always willing to take</text>\n<text x=\"50\" y=\"191.75\" textLength=\"491.46\" lengthAdjust=\"spacingAndGlyphs\">on something new. I am now looking for a position where I can use what I have learned</text>\n<text x=\"50\" y=\"209.25\" textLength=\"119.36\" lengthAdjust=\"spacingAndGlyphs\">and keep developing.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"236.75\" textLength=\"65.85\" lengthAdjust=\"spacingAndGlyphs\">Education</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"256.5\" textLength=\"73.89\" lengthAdjust=\"spacingAndGlyphs\">2006 – 2011:</text>\n<text x=\"127.39\" y=\"256.5\" textLength=\"166.45\" lengthAdjust=\"spacingAndGlyphs\">Marlbeck Community School</text>\n<text x=\"293.84\" y=\"256.5\" textLength=\"14\" lengthAdjust=\"spacingAndGlyphs\">. 9</text>\n<text x=\"311.34\" y=\"256.5\" textLength=\"41.23\" lengthAdjust=\"spacingAndGlyphs\">GCSEs</text>\n<text x=\"356.07\" y=\"256.5\" textLength=\"150.88\" lengthAdjust=\"spacingAndGlyphs\">at grades A to C, including</text>\n<text x=\"50\" y=\"274\" textLength=\"42.78\" lengthAdjust=\"spacingAndGlyphs\">English</text>\n<text x=\"96.28\" y=\"274\" textLength=\"62.22\" lengthAdjust=\"spacingAndGlyphs\">and Maths.</text>\n<text x=\"50\" y=\"291.5\" textLength=\"73.89\" lengthAdjust=\"spacingAndGlyphs\">2011 – 2013:</text>\n<text x=\"127.39\" y=\"291.5\" textLength=\"100.7\" lengthAdjust=\"spacingAndGlyphs\">Marlbeck College</text>\n<text x=\"228.09\" y=\"291.5\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">.</text>\n<text x=\"235.09\" y=\"291.5\" textLength=\"81.66\" lengthAdjust=\"spacingAndGlyphs\">BTEC Level 3</text>\n<text x=\"320.26\" y=\"291.5\" textLength=\"129.12\" lengthAdjust=\"spacingAndGlyphs\">Diploma in Hospitality</text>\n<text x=\"449.38\" y=\"291.5\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"319\" textLength=\"82.5\" lengthAdjust=\"spacingAndGlyphs\">Employment</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"338.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2011 – 2014:</text>\n<text x=\"128.16\" y=\"338.75\" textLength=\"49\" lengthAdjust=\"spacingAndGlyphs\">Waitress</text>\n<text x=\"180.66\" y=\"338.75\" textLength=\"188.59\" lengthAdjust=\"spacingAndGlyphs\">(part time), Wrenfield Tea Rooms</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"356.25\" textLength=\"484.85\" lengthAdjust=\"spacingAndGlyphs\">I served customers at the tables and at the counter, took payments and cashed up at the</text>\n<text x=\"50\" y=\"373.75\" textLength=\"461.9\" lengthAdjust=\"spacingAndGlyphs\">end of the day. On Saturdays I opened the tea rooms and looked after two younger</text>\n<text x=\"50\" y=\"391.25\" textLength=\"98.36\" lengthAdjust=\"spacingAndGlyphs\">members of staff.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"414.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2014 – 2017:</text>\n<text x=\"128.16\" y=\"414.75\" textLength=\"85.16\" lengthAdjust=\"spacingAndGlyphs\">Bar Supervisor</text>\n<text x=\"213.32\" y=\"414.75\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">,</text>\n<text x=\"220.32\" y=\"414.75\" textLength=\"134.18\" lengthAdjust=\"spacingAndGlyphs\">The Lantern Yard Hotel</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"432.25\" textLength=\"462.67\" lengthAdjust=\"spacingAndGlyphs\">I ran the hotel bar on evening shifts with a team of four, looked after the cellar and</text>\n<text x=\"50\" y=\"449.75\" textLength=\"489.9\" lengthAdjust=\"spacingAndGlyphs\">placed the weekly drinks order. I also worked at weddings and other functions for up to</text>\n<text x=\"50\" y=\"467.25\" textLength=\"217.34\" lengthAdjust=\"spacingAndGlyphs\">150 guests, and I trained new bar staff.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"490.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2017 – 2020:</text>\n<text x=\"128.16\" y=\"490.75\" textLength=\"105.39\" lengthAdjust=\"spacingAndGlyphs\">Assistant Manager</text>\n<text x=\"233.55\" y=\"490.75\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">,</text>\n<text x=\"240.55\" y=\"490.75\" textLength=\"97.22\" lengthAdjust=\"spacingAndGlyphs\">Quince &amp; Cinder</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"508.25\" textLength=\"489.1\" lengthAdjust=\"spacingAndGlyphs\">I joined when the restaurant opened. I was in charge of the floor on busy services, dealt</text>\n<text x=\"50\" y=\"525.75\" textLength=\"491.06\" lengthAdjust=\"spacingAndGlyphs\">with bookings and complaints, and covered for the manager on her days off. I wrote the</text>\n<text x=\"50\" y=\"543.25\" textLength=\"112.77\" lengthAdjust=\"spacingAndGlyphs\">opening and closing</text>\n<text x=\"166.27\" y=\"543.25\" textLength=\"164.88\" lengthAdjust=\"spacingAndGlyphs\">checklists that are still in use.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"566.75\" textLength=\"87.88\" lengthAdjust=\"spacingAndGlyphs\">2020 – present:</text>\n<text x=\"141.38\" y=\"566.75\" textLength=\"100.7\" lengthAdjust=\"spacingAndGlyphs\">General Manager</text>\n<text x=\"242.08\" y=\"566.75\" textLength=\"104.22\" lengthAdjust=\"spacingAndGlyphs\">, Quince &amp; Cinder</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"584.25\" textLength=\"386.86\" lengthAdjust=\"spacingAndGlyphs\">I run the whole restaurant, with 110 covers and a team of 26. I do the</text>\n<text x=\"440.36\" y=\"584.25\" textLength=\"74.27\" lengthAdjust=\"spacingAndGlyphs\">rota planning</text>\n<text x=\"514.63\" y=\"584.25\" textLength=\"24.11\" lengthAdjust=\"spacingAndGlyphs\">, the</text>\n<text x=\"50\" y=\"601.75\" textLength=\"141.93\" lengthAdjust=\"spacingAndGlyphs\">ordering and the monthly</text>\n<text x=\"195.43\" y=\"601.75\" textLength=\"52.88\" lengthAdjust=\"spacingAndGlyphs\">stocktake</text>\n<text x=\"248.31\" y=\"601.75\" textLength=\"145.8\" lengthAdjust=\"spacingAndGlyphs\">, and I recruit and train all</text>\n<text x=\"397.61\" y=\"601.75\" textLength=\"78.54\" lengthAdjust=\"spacingAndGlyphs\">front of house</text>\n<text x=\"479.65\" y=\"601.75\" textLength=\"62.99\" lengthAdjust=\"spacingAndGlyphs\">staff. Since</text>\n<text x=\"50\" y=\"619.25\" textLength=\"484.47\" lengthAdjust=\"spacingAndGlyphs\">I took over, sales have grown by 18% and food cost has come down from 34% to 29%</text>\n<text x=\"50\" y=\"636.75\" textLength=\"136.07\" lengthAdjust=\"spacingAndGlyphs\">of sales. We have kept a</text>\n<text x=\"189.57\" y=\"636.75\" textLength=\"73.49\" lengthAdjust=\"spacingAndGlyphs\">food hygiene</text>\n<text x=\"266.55\" y=\"636.75\" textLength=\"239.89\" lengthAdjust=\"spacingAndGlyphs\">rating of 5 at each of our three inspections.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"664.25\" textLength=\"118.74\" lengthAdjust=\"spacingAndGlyphs\">Other information</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"684\" textLength=\"42.77\" lengthAdjust=\"spacingAndGlyphs\">I hold a</text>\n<text x=\"96.27\" y=\"684\" textLength=\"96.03\" lengthAdjust=\"spacingAndGlyphs\">Personal Licence</text>\n<text x=\"195.8\" y=\"684\" textLength=\"320\" lengthAdjust=\"spacingAndGlyphs\">and I am the designated premises supervisor at Quince &amp;</text>\n<text x=\"50\" y=\"701.5\" textLength=\"265.93\" lengthAdjust=\"spacingAndGlyphs\">Cinder. I have a full clean driving licence and a</text>\n<text x=\"319.43\" y=\"701.5\" textLength=\"50.18\" lengthAdjust=\"spacingAndGlyphs\">First Aid</text>\n<text x=\"373.11\" y=\"701.5\" textLength=\"145.01\" lengthAdjust=\"spacingAndGlyphs\">at Work certificate. In my</text>\n<text x=\"50\" y=\"719\" textLength=\"477.89\" lengthAdjust=\"spacingAndGlyphs\">spare time I enjoy hill walking, baking and singing in a community choir. References</text>\n<text x=\"50\" y=\"736.5\" textLength=\"136.07\" lengthAdjust=\"spacingAndGlyphs\">are available on request.</text>\n</g>\n</g>\n</svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"595\" height=\"842\" viewBox=\"0 0 595 842\">\n<rect width=\"595\" height=\"842\" fill=\"#ffffff\"/>\n<g fill=\"#1a1a1a\" font-family=\"Times, 'Times New Roman', 'Liberation Serif', serif\">\n<g font-size=\"13\" font-weight=\"700\">\n<text x=\"229.44\" y=\"53\" textLength=\"136.12\" lengthAdjust=\"spacingAndGlyphs\">CURRICULUM VITAE</text>\n</g>\n<g font-size=\"17\" font-weight=\"700\">\n<text x=\"233.5\" y=\"76.25\" textLength=\"127.99\" lengthAdjust=\"spacingAndGlyphs\">Rosalind Averhill</text>\n</g>\n<g font-size=\"12\">\n<text x=\"108.84\" y=\"92.5\" textLength=\"377.33\" lengthAdjust=\"spacingAndGlyphs\">14 Example Lane, Marlbeck · 07700 900461 · rosalind.averhill@example.com</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"119.5\" textLength=\"122.06\" lengthAdjust=\"spacingAndGlyphs\">Personal statement</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"139.25\" textLength=\"480.58\" lengthAdjust=\"spacingAndGlyphs\">I am a hard-working, reliable and friendly person who has worked in hospitality since</text>\n<text x=\"50\" y=\"156.75\" textLength=\"480.2\" lengthAdjust=\"spacingAndGlyphs\">leaving school. I enjoy meeting people and I take pride in giving good service. I work</text>\n<text x=\"50\" y=\"174.25\" textLength=\"478.25\" lengthAdjust=\"spacingAndGlyphs\">well on my own and as part of a team, I learn quickly and I am always willing to take</text>\n<text x=\"50\" y=\"191.75\" textLength=\"491.46\" lengthAdjust=\"spacingAndGlyphs\">on something new. I am now looking for a position where I can use what I have learned</text>\n<text x=\"50\" y=\"209.25\" textLength=\"119.36\" lengthAdjust=\"spacingAndGlyphs\">and keep developing.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"236.75\" textLength=\"65.85\" lengthAdjust=\"spacingAndGlyphs\">Education</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"256.5\" textLength=\"73.89\" lengthAdjust=\"spacingAndGlyphs\">2006 – 2011:</text>\n<text x=\"127.39\" y=\"256.5\" textLength=\"166.45\" lengthAdjust=\"spacingAndGlyphs\">Marlbeck Community School</text>\n<text x=\"293.84\" y=\"256.5\" textLength=\"14\" lengthAdjust=\"spacingAndGlyphs\">. 9</text>\n<text x=\"311.34\" y=\"256.5\" textLength=\"41.23\" lengthAdjust=\"spacingAndGlyphs\">GCSEs</text>\n<text x=\"356.07\" y=\"256.5\" textLength=\"150.88\" lengthAdjust=\"spacingAndGlyphs\">at grades A to C, including</text>\n<text x=\"50\" y=\"274\" textLength=\"108.5\" lengthAdjust=\"spacingAndGlyphs\">English and Maths.</text>\n<text x=\"50\" y=\"291.5\" textLength=\"73.89\" lengthAdjust=\"spacingAndGlyphs\">2011 – 2013:</text>\n<text x=\"127.39\" y=\"291.5\" textLength=\"100.7\" lengthAdjust=\"spacingAndGlyphs\">Marlbeck College</text>\n<text x=\"228.09\" y=\"291.5\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">.</text>\n<text x=\"235.09\" y=\"291.5\" textLength=\"81.66\" lengthAdjust=\"spacingAndGlyphs\">BTEC Level 3</text>\n<text x=\"320.26\" y=\"291.5\" textLength=\"129.12\" lengthAdjust=\"spacingAndGlyphs\">Diploma in Hospitality</text>\n<text x=\"449.38\" y=\"291.5\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"319\" textLength=\"82.5\" lengthAdjust=\"spacingAndGlyphs\">Employment</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"338.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2011 – 2014:</text>\n<text x=\"128.16\" y=\"338.75\" textLength=\"49\" lengthAdjust=\"spacingAndGlyphs\">Waitress</text>\n<text x=\"180.66\" y=\"338.75\" textLength=\"188.59\" lengthAdjust=\"spacingAndGlyphs\">(part time), Wrenfield Tea Rooms</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"356.25\" textLength=\"484.85\" lengthAdjust=\"spacingAndGlyphs\">I served customers at the tables and at the counter, took payments and cashed up at the</text>\n<text x=\"50\" y=\"373.75\" textLength=\"461.9\" lengthAdjust=\"spacingAndGlyphs\">end of the day. On Saturdays I opened the tea rooms and looked after two younger</text>\n<text x=\"50\" y=\"391.25\" textLength=\"98.36\" lengthAdjust=\"spacingAndGlyphs\">members of staff.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"414.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2014 – 2017:</text>\n<text x=\"128.16\" y=\"414.75\" textLength=\"85.16\" lengthAdjust=\"spacingAndGlyphs\">Bar Supervisor</text>\n<text x=\"213.32\" y=\"414.75\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">,</text>\n<text x=\"220.32\" y=\"414.75\" textLength=\"134.18\" lengthAdjust=\"spacingAndGlyphs\">The Lantern Yard Hotel</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"432.25\" textLength=\"462.67\" lengthAdjust=\"spacingAndGlyphs\">I ran the hotel bar on evening shifts with a team of four, looked after the cellar and</text>\n<text x=\"50\" y=\"449.75\" textLength=\"489.9\" lengthAdjust=\"spacingAndGlyphs\">placed the weekly drinks order. I also worked at weddings and other functions for up to</text>\n<text x=\"50\" y=\"467.25\" textLength=\"217.34\" lengthAdjust=\"spacingAndGlyphs\">150 guests, and I trained new bar staff.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"490.75\" textLength=\"74.66\" lengthAdjust=\"spacingAndGlyphs\">2017 – 2020:</text>\n<text x=\"128.16\" y=\"490.75\" textLength=\"105.39\" lengthAdjust=\"spacingAndGlyphs\">Assistant Manager</text>\n<text x=\"233.55\" y=\"490.75\" textLength=\"3.5\" lengthAdjust=\"spacingAndGlyphs\">,</text>\n<text x=\"240.55\" y=\"490.75\" textLength=\"97.22\" lengthAdjust=\"spacingAndGlyphs\">Quince &amp; Cinder</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"508.25\" textLength=\"489.1\" lengthAdjust=\"spacingAndGlyphs\">I joined when the restaurant opened. I was in charge of the floor on busy services, dealt</text>\n<text x=\"50\" y=\"525.75\" textLength=\"491.06\" lengthAdjust=\"spacingAndGlyphs\">with bookings and complaints, and covered for the manager on her days off. I wrote the</text>\n<text x=\"50\" y=\"543.25\" textLength=\"112.77\" lengthAdjust=\"spacingAndGlyphs\">opening and closing</text>\n<text x=\"166.27\" y=\"543.25\" textLength=\"164.88\" lengthAdjust=\"spacingAndGlyphs\">checklists that are still in use.</text>\n</g>\n<g font-size=\"14\" font-style=\"italic\">\n<text x=\"50\" y=\"566.75\" textLength=\"87.88\" lengthAdjust=\"spacingAndGlyphs\">2020 – present:</text>\n<text x=\"141.38\" y=\"566.75\" textLength=\"100.7\" lengthAdjust=\"spacingAndGlyphs\">General Manager</text>\n<text x=\"242.08\" y=\"566.75\" textLength=\"104.22\" lengthAdjust=\"spacingAndGlyphs\">, Quince &amp; Cinder</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"584.25\" textLength=\"386.86\" lengthAdjust=\"spacingAndGlyphs\">I run the whole restaurant, with 110 covers and a team of 26. I do the</text>\n<text x=\"440.36\" y=\"584.25\" textLength=\"74.27\" lengthAdjust=\"spacingAndGlyphs\">rota planning</text>\n<text x=\"514.63\" y=\"584.25\" textLength=\"24.11\" lengthAdjust=\"spacingAndGlyphs\">, the</text>\n<text x=\"50\" y=\"601.75\" textLength=\"141.93\" lengthAdjust=\"spacingAndGlyphs\">ordering and the monthly</text>\n<text x=\"195.43\" y=\"601.75\" textLength=\"52.88\" lengthAdjust=\"spacingAndGlyphs\">stocktake</text>\n<text x=\"248.31\" y=\"601.75\" textLength=\"145.8\" lengthAdjust=\"spacingAndGlyphs\">, and I recruit and train all</text>\n<text x=\"397.61\" y=\"601.75\" textLength=\"78.54\" lengthAdjust=\"spacingAndGlyphs\">front of house</text>\n<text x=\"479.65\" y=\"601.75\" textLength=\"62.99\" lengthAdjust=\"spacingAndGlyphs\">staff. Since</text>\n<text x=\"50\" y=\"619.25\" textLength=\"235.23\" lengthAdjust=\"spacingAndGlyphs\">I took over, sales have grown by 18% and</text>\n<text x=\"288.73\" y=\"619.25\" textLength=\"51.72\" lengthAdjust=\"spacingAndGlyphs\">food cost</text>\n<text x=\"343.94\" y=\"619.25\" textLength=\"190.53\" lengthAdjust=\"spacingAndGlyphs\">has come down from 34% to 29%</text>\n<text x=\"50\" y=\"636.75\" textLength=\"136.07\" lengthAdjust=\"spacingAndGlyphs\">of sales. We have kept a</text>\n<text x=\"189.57\" y=\"636.75\" textLength=\"73.49\" lengthAdjust=\"spacingAndGlyphs\">food hygiene</text>\n<text x=\"266.55\" y=\"636.75\" textLength=\"239.89\" lengthAdjust=\"spacingAndGlyphs\">rating of 5 at each of our three inspections.</text>\n</g>\n<g font-size=\"15\" font-weight=\"700\">\n<text x=\"50\" y=\"664.25\" textLength=\"118.74\" lengthAdjust=\"spacingAndGlyphs\">Other information</text>\n</g>\n<g font-size=\"14\">\n<text x=\"50\" y=\"684\" textLength=\"42.77\" lengthAdjust=\"spacingAndGlyphs\">I hold a</text>\n<text x=\"96.27\" y=\"684\" textLength=\"96.03\" lengthAdjust=\"spacingAndGlyphs\">Personal Licence</text>\n<text x=\"195.8\" y=\"684\" textLength=\"320\" lengthAdjust=\"spacingAndGlyphs\">and I am the designated premises supervisor at Quince &amp;</text>\n<text x=\"50\" y=\"701.5\" textLength=\"265.93\" lengthAdjust=\"spacingAndGlyphs\">Cinder. I have a full clean driving licence and a</text>\n<text x=\"319.43\" y=\"701.5\" textLength=\"50.18\" lengthAdjust=\"spacingAndGlyphs\">First Aid</text>\n<text x=\"373.11\" y=\"701.5\" textLength=\"145.01\" lengthAdjust=\"spacingAndGlyphs\">at Work certificate. In my</text>\n<text x=\"50\" y=\"719\" textLength=\"477.89\" lengthAdjust=\"spacingAndGlyphs\">spare time I enjoy hill walking, baking and singing in a community choir. References</text>\n<text x=\"50\" y=\"736.5\" textLength=\"136.07\" lengthAdjust=\"spacingAndGlyphs\">are available on request.</text>\n</g>\n</g>\n</svg>",
     "blurDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA5CAAAAABhHzaPAAABOklEQVR42tXV0UvCQBzAcf//vUVvvfa0J6msfMgwWmMyc144bS4nJqPMJQVJsWBx3p3O7be734qIPo/jC7vfcbtVEqTKr4fGHmcowmCXCwrC0GPIBUf4gzATzsYFZqmwvsM0VcM8+kwwgc1F6FtyQxF2juSuRWhX5VxsWA14SOrMVDX1x5KJVWFN07R9zKGYEKk4yeyjcwf7XIe3lysD5asl2+NvhU/0lNwjhrF0XdcPECH46ka5Na4cinDQlAoz+9iKCryvw2mPcr83zBkUklOpUYL8ZtrdFzgc5bzx0DPSzFLDmGA4NBVekReA9VwctjtpEQ+d45w5uMZeIy+CQmiNN/2UJXaYBQ/dc4Ux8oTXkJ9CXP6HRC8pqv+Dm4JqbQ7FlZSDPeH2IhfaDuhBhN0TzvvTH/u/Dr8AKyndBmX98v0AAAAASUVORK5CYII=",
     "roleOptions": [
       "Hotel Manager",
@@ -936,17 +942,6 @@ export const demoPages: DemoPage[] = [
         }
       },
       {
-        "label": "English",
-        "asked": false,
-        "kind": "extra",
-        "box": {
-          "x": 0.08403,
-          "y": 0.31211,
-          "width": 0.07191,
-          "height": 0.01729
-        }
-      },
-      {
         "label": "Marlbeck College",
         "asked": false,
         "kind": "extra",
@@ -1053,6 +1048,17 @@ export const demoPages: DemoPage[] = [
           "x": 0.32846,
           "y": 0.70137,
           "width": 0.08887,
+          "height": 0.01729
+        }
+      },
+      {
+        "label": "food cost",
+        "asked": false,
+        "kind": "extra",
+        "box": {
+          "x": 0.48526,
+          "y": 0.72215,
+          "width": 0.08692,
           "height": 0.01729
         }
       }
@@ -1168,6 +1174,6 @@ export const demoPages: DemoPage[] = [
         ]
       }
     ],
-    "fingerprint": "24c25d873cefe99a"
+    "fingerprint": "cd04ae1b81aac0f8"
   }
 ];
