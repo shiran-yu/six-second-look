@@ -19,7 +19,7 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 | An absent term that the owner adds to the page is tested in the new version | MEASURED on nine invented resumes, one term added at a time | "an absent term that was added to the page is tested in the new version" in `tests/unit/terms.test.ts` |
 | A browser that opened one of the ten versions before is refused the next one | MEASURED | "someone who saw an earlier version is refused, however far back it was" in `tests/convex/core.test.ts` |
 | Pasted posting text is not stored | MEASURED | "pasted text becomes terms, and the text itself is not stored" in `tests/convex/partners.test.ts` |
-| AssemblyAI turns a spoken answer into text | One real run, 2026-12-22 18:39 UTC: a 6-second recording of a synthetic voice, back as text in about 4 seconds, every word right. Without the agreement the server answered 400. The run is not recorded in this repository | `convex/speech.ts`, `convex/http.ts` |
+| AssemblyAI turns a spoken answer into text | One recorded run on the live app, 2026-12-22 21:42 UTC: 6.5 seconds of a synthetic voice came back as text in 3.9 seconds. Every word was right but for "license" in place of "licence", and one comma was added. Without the agreement the server answered 400 | `tests/data/partner-runs.json`, `tests/e2e/partners.ts`, `convex/speech.ts` |
 | Firecrawl and Hedra are called as the code says | Tested against stand-ins, not against the services | `tests/convex/partners.test.ts` |
 | Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
 

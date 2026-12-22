@@ -13,20 +13,20 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T21:05:37Z
+- **Last updated:** 2026-12-22T21:43:15Z
 
 ## Partner evidence
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22 (`convex/speech.ts`, `src/look/VoiceNote.tsx`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with a recorded run (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `tests/data/partner-runs.json`)
 - **Hedra:** wired but off, because the wallet is not funded; it would film a spoken summary, reads the balance before anything that costs money, and has made no film (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
 
 ## How it works
 
 - **Try it first:** the first screen is the test itself, on an invented resume. No account, no setup.
 - **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`). The browser counts the six seconds from the moment the page is on screen (`src/look/Glimpse.tsx`).
-- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
+- **What is measured:** reviewers write what they remember before they see any terms, and the server sends the terms only once it has that answer. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
 - **What the job asks for:** what the posting asks for is tested first, and the owner sees which requirements we did not find on the page (`shared/posting.ts`).
 - **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
 - **Privacy:** the file and its text stay in the browser. Contact details are found and covered there, and the server gets a picture with the covers painted in and a short list of terms. Pages are deleted after 30 days or on request.
@@ -118,3 +118,14 @@ averaged 58 and 49, no better than before. 10 of 60 absent terms were hinted at.
 We published the resumes and every verdict, and changed the texts that claimed
 more (`tests/data/absent-terms.json`, `tests/unit/absent-terms.test.ts`). An upload is
 now refused unless its header gives a width and a height (`convex/imageSize.ts`).
+
+### 2026-12-22 - 6 commits up to this one: two cold reads
+We had two AI models judge the entry cold, and fixed what they found. The browser
+alone kept the first question ahead of the list of terms; now `looks.recall`
+stores that answer, and `looks.questions` returns nothing before it
+(`convex/looks.ts`). The link field shows only where Firecrawl has a key
+(`postings.enabled`). A slow test machine showed that every function built the
+whole word index as it loaded; it is now built on first use, about 20 ms in
+place of 100 (`shared/terms.ts`). A real AssemblyAI run is recorded, and its
+stray comma showed that "food, hygiene" was not credited as "food hygiene". It is
+now (`tests/e2e/partners.ts`, `tests/data/partner-runs.json`).

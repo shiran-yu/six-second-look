@@ -14,7 +14,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
-The app runs on a cloud development deployment. AssemblyAI is on there. Firecrawl and Hedra have not been called from a running deployment.
+The app runs on a cloud development deployment. AssemblyAI is on there, and [a real run](tests/data/partner-runs.json) is recorded. Firecrawl and Hedra have not been called from a running deployment.
 
 ## Partners
 
@@ -42,6 +42,7 @@ Four Convex components, each with one job:
 2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
+5. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions are sent only after that.
 6. The answer is accepted once, within 15 minutes.
 7. The same browser can try once more, within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
@@ -81,7 +82,7 @@ The three example resumes, their job postings and their sample answers are inven
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
 - A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the counts of that version, never its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
-- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
+- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and deleted when the answer is given, or within two days if none is given.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.

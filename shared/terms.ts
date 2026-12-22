@@ -996,16 +996,32 @@ function withoutDenied(text: string, terms: readonly string[]): string {
   return characters.join("");
 }
 
+// Speech to text can write "food, hygiene" for "food hygiene". Only whole pieces are joined, so
+// that "patient care, planning" does not say "care planning".
+function keysAcrossCommas(text: string): Set<string> {
+  const pieces = text.split(/,| and /i);
+  return new Set(
+    pieces.flatMap((piece, index) => {
+      const next = pieces[index + 1];
+      const isOneWord = (part: string): boolean => /^\s*[^\s;.]+\s*\.?\s*$/.test(part);
+      return next !== undefined && isOneWord(piece) && isOneWord(next) ? ownKeys(`${piece} ${next}`) : [];
+    }),
+  );
+}
+
 // Which of these terms a person named in their own words. Lower case counts, and so does
 // naming every word of a term in another order. What they say was not there is not named.
 export function namedTerms(terms: readonly string[], text: string): string[] {
-  const page = readPage(withoutDenied(text, terms));
+  const said = withoutDenied(text, terms);
+  const page = readPage(said);
+  const rejoined = keysAcrossCommas(said);
   const phrases = new Map<number, Set<string>>();
   for (const { segment, word } of page.running?.tokens ?? page.tokens) {
     phrases.set(segment, (phrases.get(segment) ?? new Set<string>()).add(word));
   }
   return terms.filter((term) => {
-    if (pageSays(page, keysOfTerm(term), GUARD_SHORT)) return true;
+    const keys = keysOfTerm(term);
+    if (pageSays(page, keys, GUARD_SHORT) || keys.some((key) => rejoined.has(key))) return true;
     const words = contentWords(term);
     if (words.length < 2 || words.some((word) => word.length < 3)) return false;
     return [...phrases.values()].some((phrase) => words.every((word) => phrase.has(word)));

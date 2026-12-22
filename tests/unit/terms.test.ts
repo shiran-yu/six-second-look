@@ -183,6 +183,17 @@ test("matchTerms is safe on odd input", () => {
   assert.deepEqual(termsFromText("\u0000\u202e<script>alert(1)</script>"), []);
 });
 
+test("namedTerms joins two words that a transcript split with a comma", () => {
+  const terms = ["Food Hygiene", "First Aid", "care planning"];
+  // What AssemblyAI heard on 2026-12-22, see tests/data/partner-runs.json.
+  assert.deepEqual(namedTerms(terms, "I saw first aid, food, hygiene and a personal license."), [
+    "Food Hygiene",
+    "First Aid",
+  ]);
+  assert.deepEqual(namedTerms(terms, "patient care, planning"), []);
+  assert.deepEqual(namedTerms(terms, "no food, hygiene"), []);
+});
+
 test("namedTerms accepts lower case and reordered words, but not half a term", () => {
   const targets = ["Epic", "Wound Care", "IT", "Staff Nurse", "Project Management"];
   assert.deepEqual(namedTerms(targets, "a nurse, epic, care of wounds, and it had management of projects"), [

@@ -23,7 +23,7 @@
 ## Partner services
 
 - **Firecrawl** has not been called from a running deployment yet. Pasted postings work without it.
-- **AssemblyAI** has transcribed one recording on the live deployment, spoken by a synthetic voice in clear English. We have not measured accents, noise or other languages.
+- **AssemblyAI** has transcribed two recordings on the live deployment, both spoken by a synthetic voice in clear English. It split "food hygiene" with a comma in one of them ([the record](tests/data/partner-runs.json)). We have not measured accents, noise or other languages.
 - **Hedra** is off. The wallet is not funded, and the app has made no film.
 
 ## Not built, on purpose
