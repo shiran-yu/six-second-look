@@ -257,6 +257,16 @@ export const follow = internalMutation({
   },
 });
 
+/** False once the page is deleted or the film has been given up, so that nothing more is bought. */
+export const isWanted = internalQuery({
+  args: { verdictId: v.id("verdicts") },
+  returns: v.boolean(),
+  handler: async (ctx, { verdictId }) => {
+    const film = await ctx.db.get("verdicts", verdictId);
+    return film !== null && film.status !== "failed" && film.status !== "ready";
+  },
+});
+
 type Job = {
   status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
   outputs?: { asset_id: string | null; url: string | null }[];
@@ -273,6 +283,8 @@ export const poll = internalAction({
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     const { verdictId, stage, jobId, portraitUrl, attempt } = args;
+    const isWanted: boolean = await ctx.runQuery(internal.verdicts.isWanted, { verdictId });
+    if (!isWanted) return null;
     const job = await callHedra<Job>(`/jobs/${jobId}`);
     if (job?.status !== "COMPLETED" && job?.status !== "FAILED") {
       if (attempt >= POLLING[stage].mostPolls) {

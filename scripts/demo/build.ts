@@ -1,7 +1,7 @@
 // Turns the demo resumes into finished pages: the drawing, its test, and the sample answers.
 
 import { createHash } from "node:crypto";
-import type { DemoPage } from "../../convex/demo/types.ts";
+import type { DemoPage } from "../../shared/demo/types.ts";
 import { parsePastedPosting } from "../../shared/posting.ts";
 import { buildTest } from "../../shared/terms.ts";
 import { demoResumes } from "./resumes.ts";

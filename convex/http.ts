@@ -129,7 +129,11 @@ acceptUpload("/upload", async (ctx, request, parameters) => {
   return { storageId: await ctx.storage.store(page) };
 });
 
+// AssemblyAI may use recordings to improve its service, so nothing is read before the person agrees.
 acceptUpload("/voice", async (ctx, request, parameters) => {
+  if (parameters.get("agreed") !== "yes") {
+    throw new ConvexError("Agree to send your recording to AssemblyAI, or type what you remember.");
+  }
   const ticket = parameters.get("ticket") ?? "";
   checkAudioType(typeOf(request));
   await ctx.runMutation(internal.speech.admit, { ticket });

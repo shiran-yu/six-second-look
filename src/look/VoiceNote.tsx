@@ -6,6 +6,7 @@ import { Button } from "../ui/index.ts";
 
 const LONGEST_RECORDING_MS = 20_000;
 const LONGEST_WAIT_MS = 25_000;
+const TERMS = "https://www.assemblyai.com/legal/terms-of-service";
 const TYPE_INSTEAD = "That could not be written down. Type it instead.";
 
 export interface VoiceNoteProps {
@@ -17,6 +18,8 @@ export interface VoiceNoteProps {
 
 type Stage =
   | { name: "idle" }
+  | { name: "asking" } // the notice is shown, and nothing is recorded before a yes
+  | { name: "opening" } // the browser asks for the microphone
   | { name: "recording" }
   | { name: "writing" }
   | { name: "done" }
@@ -31,6 +34,7 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   const [stage, setStage] = useState<Stage>({ name: "idle" });
   const recorder = useRef<MediaRecorder | null>(null);
   const hasLeft = useRef(false);
+  const block = useRef<HTMLDivElement>(null);
   const note = useQuery(api.speech.get, stage.name === "writing" ? { ticket } : "skip");
 
   useEffect(() => {
@@ -59,6 +63,11 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
     return () => clearTimeout(timer);
   }, [stage.name]);
 
+  // The button that was pressed is gone, so focus moves to what replaced it.
+  useEffect(() => {
+    if (stage.name === "asking" || stage.name === "recording") block.current?.focus();
+  }, [stage.name]);
+
   // Leaving the question switches the microphone off and sends nothing.
   useEffect(() => {
     hasLeft.current = false;
@@ -73,7 +82,9 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   const send = async (recording: Blob) => {
     setStage({ name: "writing" });
     try {
-      const response = await fetch(siteUrl(`/api/voice?ticket=${encodeURIComponent(ticket)}`), {
+      // Only the notice leads to a recording, so the reviewer has agreed.
+      const address = siteUrl(`/api/voice?ticket=${encodeURIComponent(ticket)}&agreed=yes`);
+      const response = await fetch(address, {
         method: "POST",
         headers: { "Content-Type": recording.type },
         body: recording,
@@ -87,6 +98,7 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   };
 
   const record = async () => {
+    setStage({ name: "opening" });
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (hasLeft.current) {
@@ -108,19 +120,47 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
     }
   };
 
+  const typeInstead = () => {
+    block.current?.closest("form")?.querySelector("textarea")?.focus();
+    setStage({ name: "idle" });
+  };
+
+  if (stage.name === "asking") {
+    return (
+      <div ref={block} className="notice look-focus stack stack--tight" tabIndex={-1}>
+        <p className="notice__title">Before you record</p>
+        <p>
+          AssemblyAI turns your recording into text; then we delete our copy and ask them to delete
+          the transcript. <a href={TERMS} target="_blank" rel="noreferrer">Their terms</a> let them
+          use recordings to develop their products and train their AI models, and keep and use data
+          with identities removed as they like. Typing works just as well.
+        </p>
+        <div className="cluster">
+          <Button variant="quiet" onClick={() => void record()}>
+            Agree and record
+          </Button>
+          <Button variant="quiet" onClick={typeInstead}>
+            Type instead
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="stack stack--tight">
-      {(stage.name === "idle" || stage.name === "recording") && (
-        <Button
-          variant="quiet"
-          onClick={() => (stage.name === "idle" ? void record() : recorder.current?.stop())}
-        >
-          {stage.name === "idle" ? "Say it instead" : "Stop recording"}
+    <div ref={block} className="look-focus stack stack--tight" tabIndex={-1}>
+      {stage.name === "idle" && (
+        <Button variant="quiet" onClick={() => setStage({ name: "asking" })}>
+          Say it instead
+        </Button>
+      )}
+      {stage.name === "recording" && (
+        <Button variant="quiet" onClick={() => recorder.current?.stop()}>
+          Stop recording
         </Button>
       )}
       <p role="status" className="muted">
-        {stage.name === "idle" &&
-          "AssemblyAI turns your voice into text. The recording is deleted afterwards."}
+        {stage.name === "opening" && "Your browser may ask for the microphone."}
         {stage.name === "recording" && "Recording, 20 seconds at most."}
         {stage.name === "writing" && "Writing it down"}
         {stage.name === "done" && "Check the words and correct them if you need to."}

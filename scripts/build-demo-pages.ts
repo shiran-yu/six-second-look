@@ -1,4 +1,4 @@
-// Lays out the demo resumes, builds and checks their tests, and writes convex/demo/pages.ts.
+// Lays out the demo resumes, builds and checks their tests, and writes shared/demo/pages.ts.
 // Run after changing anything in scripts/demo or shared: npm run demo:build
 // tests/unit/demo-pages.test.ts fails while the written pages are out of date.
 
@@ -16,7 +16,7 @@ if (problems.length > 0) {
 }
 
 writeFileSync(
-  new URL("../convex/demo/pages.ts", import.meta.url),
+  new URL("../shared/demo/pages.ts", import.meta.url),
   `// Written by scripts/build-demo-pages.ts. Do not edit.
 // Every person, employer, posting and sample answer here is invented.
 

@@ -1,7 +1,7 @@
 // Reads a finished demo page back from its SVG and lists everything wrong with it.
 
 import { matchTerms } from "../../shared/terms.ts";
-import type { DemoPage } from "../../convex/demo/types.ts";
+import type { DemoPage } from "../../shared/demo/types.ts";
 
 type Printed = { text: string; x: number; y: number; width: number; size: number };
 

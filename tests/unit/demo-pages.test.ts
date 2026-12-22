@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoPages } from "../../convex/demo/pages.ts";
-import type { DemoPage } from "../../convex/demo/types.ts";
 import { buildDemoPages } from "../../scripts/demo/build.ts";
 import { problemsWith } from "../../scripts/demo/check.ts";
 import { demoResumes } from "../../scripts/demo/resumes.ts";
+import { demoPages } from "../../shared/demo/pages.ts";
+import type { DemoPage } from "../../shared/demo/types.ts";
 import { recalledTerms } from "../../shared/score.ts";
 
 // The thumbnail's bytes depend on the zlib inside Node, and the fingerprint covers them.
@@ -18,7 +18,7 @@ test("the written demo pages are the ones the script builds", () => {
   assert.deepEqual(
     demoPages.map(comparable),
     buildDemoPages().map(comparable),
-    "convex/demo/pages.ts is out of date: run npm run demo:build",
+    "shared/demo/pages.ts is out of date: run npm run demo:build",
   );
 });
 

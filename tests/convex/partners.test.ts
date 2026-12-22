@@ -252,8 +252,8 @@ describe("speech, with a stubbed AssemblyAI", () => {
     });
   }
 
-  const sendNote = (type = "audio/webm;codecs=opus", size = 2_000) =>
-    t.fetch(`/voice?ticket=${TICKET}`, {
+  const sendNote = (type = "audio/webm;codecs=opus", size = 2_000, consent = "&agreed=yes") =>
+    t.fetch(`/voice?ticket=${TICKET}${consent}`, {
       method: "POST",
       headers: { "Content-Type": type },
       body: new Uint8Array(size),
@@ -300,6 +300,7 @@ describe("speech, with a stubbed AssemblyAI", () => {
       error: null,
     });
     expect(await recordingsLeft()).toBe(0);
+    await runScheduled(); // two minutes on, past where the small steps stop
     expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "GET", "DELETE"]);
     expect(requests.at(-1)?.url).toBe("https://api.assemblyai.com/v2/transcript/stub-transcript");
   });
@@ -319,7 +320,21 @@ describe("speech, with a stubbed AssemblyAI", () => {
       transcript: null,
     });
     expect(await recordingsLeft()).toBe(0);
+    await runScheduled();
     expect(requests.at(-1)?.method).toBe("DELETE");
+  });
+
+  test("when the polling breaks off, the audio and the stubbed transcript still go", async () => {
+    await insertLook("closed");
+    const requests = stubFetch((sent) =>
+      sent.method === "GET" ? new Response("not JSON") : stubTranscript({})(sent),
+    );
+    expect((await sendNote()).status).toBe(200);
+    await runInSteps();
+    await runScheduled();
+    expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({ status: "failed" });
+    expect(await recordingsLeft()).toBe(0);
+    expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "DELETE"]);
   });
 
   test.each(["open", "answered"] as const)("an %s look takes no note", async (state) => {
@@ -327,6 +342,20 @@ describe("speech, with a stubbed AssemblyAI", () => {
     expect(await refusalOf(await sendNote())).toContain("only after the look");
     expect(await recordingsLeft()).toBe(0);
   });
+
+  test.each(["", "&agreed=", "&agreed=no"])(
+    "a recording sent with '%s' in place of consent is neither stored nor sent",
+    async (consent) => {
+      await insertLook("closed");
+      const requests = stubFetch(stubTranscript({ status: "completed", text: "Python" }));
+      expect(await refusalOf(await sendNote("audio/webm", 2_000, consent))).toContain("Agree to send");
+      await runInSteps();
+      expect(await t.query(api.speech.get, { ticket: TICKET })).toBeNull();
+      expect(await recordingsLeft()).toBe(0);
+      expect(requests).toHaveLength(0);
+      expect((await sendNote()).status).toBe(200); // agreeing afterwards still works
+    },
+  );
 
   test("a look takes one note", async () => {
     await insertLook("closed");
@@ -492,6 +521,16 @@ describe("verdicts, with a stubbed Hedra", () => {
     await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
       "This page has already had its one film.",
     );
+  });
+
+  test("no film is bought for a page deleted while the stub speaks", async () => {
+    await insertAnsweredPage(3);
+    const requests = stubHedra({ balance: 5 });
+    await t.action(api.verdicts.render, { ownerKey: OWNER });
+    await t.mutation(api.resumes.remove, { ownerKey: OWNER });
+    await runInSteps();
+    expect(generations(requests)).toHaveLength(1);
+    expect(requests.filter((sent) => /\/jobs\/|hedra-avatar/.test(sent.url))).toHaveLength(0);
   });
 
   test("two people are too few for a film", async () => {

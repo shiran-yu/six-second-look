@@ -5,8 +5,8 @@ import { components } from "./_generated/api";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { demoPages } from "./demo/pages.ts";
 import { boxValidator, callValidator } from "./schema.ts";
+import { demoPages } from "../shared/demo/pages.ts";
 import { scoreAnswer, summarise } from "../shared/score.ts";
 
 export const MOST_TERMS = 24;
@@ -107,6 +107,30 @@ const resultsValidator = v.object({
   }),
 });
 
+export const forOwner = query({
+  args: { ownerKey: v.string() },
+  returns: v.union(v.null(), resultsValidator),
+  handler: async (ctx, { ownerKey }) => {
+    const resume = await ctx.db
+      .query("resumes")
+      .withIndex("by_ownerKey", (q) => q.eq("ownerKey", ownerKey))
+      .unique();
+    return resume === null ? null : await resultsOf(ctx, resume, "owner");
+  },
+});
+
+export const forDemo = query({
+  args: { slug: v.string() },
+  returns: v.union(v.null(), resultsValidator),
+  handler: async (ctx, { slug }) => {
+    const resume = await ctx.db
+      .query("resumes")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    return resume === null || resume.kind !== "demo" ? null : await resultsOf(ctx, resume, "anyone");
+  },
+});
+
 export async function termsOf(ctx: QueryCtx, resumeId: Id<"resumes">): Promise<Doc<"terms">[]> {
   return await ctx.db
     .query("terms")
@@ -203,30 +227,6 @@ async function resultsOf(
     summary: summarise(rows),
   };
 }
-
-export const forOwner = query({
-  args: { ownerKey: v.string() },
-  returns: v.union(v.null(), resultsValidator),
-  handler: async (ctx, { ownerKey }) => {
-    const resume = await ctx.db
-      .query("resumes")
-      .withIndex("by_ownerKey", (q) => q.eq("ownerKey", ownerKey))
-      .unique();
-    return resume === null ? null : await resultsOf(ctx, resume, "owner");
-  },
-});
-
-export const forDemo = query({
-  args: { slug: v.string() },
-  returns: v.union(v.null(), resultsValidator),
-  handler: async (ctx, { slug }) => {
-    const resume = await ctx.db
-      .query("resumes")
-      .withIndex("by_slug", (q) => q.eq("slug", slug))
-      .unique();
-    return resume === null || resume.kind !== "demo" ? null : await resultsOf(ctx, resume, "anyone");
-  },
-});
 
 /** Looks finished by real people, on every page that still exists. */
 export const siteTotal = query({

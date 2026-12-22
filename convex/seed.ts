@@ -7,8 +7,8 @@ import { internalAction, internalMutation, internalQuery } from "./_generated/se
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
-import { demoPages } from "./demo/pages.ts";
-import type { DemoPage } from "./demo/types.ts";
+import { demoPages } from "../shared/demo/pages.ts";
+import type { DemoPage } from "../shared/demo/types.ts";
 import { deleteFile, randomKey } from "./looks.ts";
 
 const NEVER_EXPIRES = Date.UTC(9999, 0, 1);

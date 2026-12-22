@@ -1,5 +1,5 @@
 import type { Infer } from "convex/values";
-import type { boxValidator, callValidator } from "../schema.ts";
+import type { boxValidator, callValidator } from "../../convex/schema.ts";
 
 export type DemoPage = {
   slug: string;

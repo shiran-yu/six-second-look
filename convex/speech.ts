@@ -158,6 +158,11 @@ export const submit = internalAction({
       return null;
     }
     const { id } = (await response.json()) as Transcript;
+    // Scheduled before the polling, so that the transcript goes even if a poll is lost.
+    await ctx.scheduler.runAfter(GIVE_UP_AFTER_MS, internal.speech.forget, {
+      transcriptId: id,
+      attempt: 1,
+    });
     await ctx.scheduler.runAfter(POLL_EVERY_MS, internal.speech.poll, {
       noteId: args.noteId,
       transcriptId: id,
@@ -191,7 +196,6 @@ export const poll = internalAction({
         ? { noteId, error: isTooLong ? NOTE_TOO_LONG : TYPE_INSTEAD }
         : { noteId, transcript: words.slice(0, LONGEST_TRANSCRIPT) },
     );
-    await ctx.scheduler.runAfter(0, internal.speech.forget, { transcriptId, attempt: 1 });
     return null;
   },
 });

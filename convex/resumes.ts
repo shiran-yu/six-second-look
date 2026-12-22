@@ -4,11 +4,11 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { demoPages } from "./demo/pages.ts";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, deleteLook, randomKey } from "./looks.ts";
 import { MOST_TERMS, uncountFinishedLook } from "./results.ts";
 import { boxValidator } from "./schema.ts";
+import { demoPages } from "../shared/demo/pages.ts";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -167,7 +167,7 @@ export const forReview = query({
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
     if (resume === null || resume.expiresAt <= Date.now()) return null;
-    return { kind: resume.kind,pageWidth: resume.pageWidth, pageHeight: resume.pageHeight };
+    return { kind: resume.kind, pageWidth: resume.pageWidth, pageHeight: resume.pageHeight };
   },
 });
 
@@ -227,6 +227,16 @@ async function deletePastedPosting(ctx: MutationCtx, postingId: Id<"postings">):
     .first();
   if (otherPage === null) await ctx.db.delete("postings", postingId);
 }
+
+/** Runs a day after a posting was pasted. Keeps it when a page uses it. */
+export const clearUnusedPosting = internalMutation({
+  args: { postingId: v.id("postings") },
+  returns: v.null(),
+  handler: async (ctx, { postingId }) => {
+    await deletePastedPosting(ctx, postingId);
+    return null;
+  },
+});
 
 export const remove = mutation({
   args: { ownerKey: v.string() },

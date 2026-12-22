@@ -76,7 +76,16 @@ export async function enforceLimit(
 
 // One home gets a whole IPv6 network, so only its first four groups count. IPv4 stays as it is.
 function networkOf(ip: string): string {
-  return ip.split(":").slice(0, 4).join(":");
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.split("::");
+  const groups = head.split(":");
+  // "::" stands for as many zero groups as make eight in all.
+  if (tail !== undefined) {
+    const last = tail.split(":");
+    while (groups.length + last.length < 8) groups.push("0");
+    groups.push(...last);
+  }
+  return groups.slice(0, 4).join(":");
 }
 
 /** Deletes every counter, and the addresses in them. Runs just after midnight UTC. */

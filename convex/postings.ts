@@ -46,43 +46,51 @@ const readResultValidator = v.union(
   }),
 );
 
-const PRIVATE_SUFFIX = /\.(localhost|local|internal|intranet|lan|home|corp|arpa|test|example|invalid|onion)$/;
-const TRACKING_PARAMETER = /^(utm_[^=]*|gclid|fbclid|msclkid|gh_src|lever-source)(=|$)/i;
+const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
-// The address to read, and a key that is the same for every spelling of it.
-function publicAddress(link: string): { url: string; urlKey: string } {
-  const text = link.trim();
-  if (text.length > LONGEST_LINK || !URL.canParse(text)) throw new ConvexError(NOT_A_LINK);
-  const address = new URL(text);
-  if (address.protocol !== "https:") throw new ConvexError(NOT_A_LINK);
-  if (address.username !== "" || address.password !== "") {
-    throw new ConvexError("That link contains a password. Use the public link to the posting.");
-  }
-
-  // The URL parser has already turned every spelling of an IPv4 address into dotted digits.
-  const host = address.hostname.replace(/\.$/, "");
-  const isAddressOnly = host.startsWith("[") || /^[\d.]+$/.test(host);
-  if (address.port !== "" || isAddressOnly || !host.includes(".") || PRIVATE_SUFFIX.test(host)) {
-    throw new ConvexError(NOT_PUBLIC);
-  }
-  // Firecrawl refuses LinkedIn, so asking would only make the visitor wait.
-  if (/(^|\.)(linkedin\.com|lnkd\.in)$/.test(host)) {
-    throw new ConvexError("LinkedIn does not let us read its pages. Paste the text instead.");
-  }
-
-  const parameters = address.search
-    .slice(1)
-    .split("&")
-    .filter((parameter) => parameter !== "" && !TRACKING_PARAMETER.test(parameter));
-  // Some job boards keep the job in a route after the "#"; any other fragment is a scroll position.
-  const route = /^#!?\//.test(address.hash) ? address.hash : "";
-  const withQuery = (path: string, query: string[]): string =>
-    `https://${host}${path}${query.length === 0 ? "" : `?${query.join("&")}`}${route}`;
-  return {
-    url: withQuery(address.pathname, parameters),
-    urlKey: withQuery(address.pathname.replace(/\/+$/, ""), parameters.toSorted()),
+type ScrapeAnswer = {
+  data?: {
+    rawHtml?: string | null;
+    markdown?: string | null;
+    metadata?: { statusCode?: number };
   };
-}
+};
+
+// Throws only when trying again can help. Everything final comes back as `error`.
+export const read = internalAction({
+  args: { url: v.string() },
+  returns: readResultValidator,
+  handler: async (_ctx, args) => {
+    const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.FIRECRAWL_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        url: args.url,
+        formats: ["rawHtml", "markdown"],
+        maxAge: WEEK_IN_MS,
+        timeout: 30_000,
+        parsers: [{ type: "pdf", maxPages: 1 }], // each PDF page costs a credit
+      }),
+    });
+    if (TRANSIENT_STATUSES.has(response.status)) {
+      throw new Error(`Firecrawl answered ${response.status}`);
+    }
+    if (!response.ok) {
+      console.error(`Firecrawl answered ${response.status}`);
+      return { error: response.status === 403 ? SITE_REFUSES : CANNOT_READ };
+    }
+
+    const { data } = (await response.json()) as ScrapeAnswer;
+    const pageStatus = data?.metadata?.statusCode ?? 200;
+    if (pageStatus === 404 || pageStatus === 410) return { error: PAGE_MISSING };
+    if (pageStatus >= 400) return { error: SITE_REFUSES };
+    const posting = parsePosting({ html: data?.rawHtml, markdown: data?.markdown, url: args.url });
+    return posting.terms.length === 0 ? { error: NO_JOB_FOUND } : posting;
+  },
+});
 
 export const request = mutation({
   args: { guestKey: v.string(), url: v.string() },
@@ -140,6 +148,7 @@ export const paste = mutation({
       terms: posting.terms,
       fetchedAt: Date.now(),
     });
+    await ctx.scheduler.runAfter(DAY, internal.resumes.clearUnusedPosting, { postingId });
     return { postingId };
   },
 });
@@ -173,52 +182,6 @@ export const get = query({
   },
 });
 
-const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
-
-type ScrapeAnswer = {
-  data?: {
-    rawHtml?: string | null;
-    markdown?: string | null;
-    metadata?: { statusCode?: number };
-  };
-};
-
-// Throws only when trying again can help. Everything final comes back as `error`.
-export const read = internalAction({
-  args: { url: v.string() },
-  returns: readResultValidator,
-  handler: async (_ctx, args) => {
-    const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.FIRECRAWL_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url: args.url,
-        formats: ["rawHtml", "markdown"],
-        maxAge: WEEK_IN_MS,
-        timeout: 30_000,
-        parsers: [{ type: "pdf", maxPages: 1 }], // each PDF page costs a credit
-      }),
-    });
-    if (TRANSIENT_STATUSES.has(response.status)) {
-      throw new Error(`Firecrawl answered ${response.status}`);
-    }
-    if (!response.ok) {
-      console.error(`Firecrawl answered ${response.status}`);
-      return { error: response.status === 403 ? SITE_REFUSES : CANNOT_READ };
-    }
-
-    const { data } = (await response.json()) as ScrapeAnswer;
-    const pageStatus = data?.metadata?.statusCode ?? 200;
-    if (pageStatus === 404 || pageStatus === 410) return { error: PAGE_MISSING };
-    if (pageStatus >= 400) return { error: SITE_REFUSES };
-    const posting = parsePosting({ html: data?.rawHtml, markdown: data?.markdown, url: args.url });
-    return posting.terms.length === 0 ? { error: NO_JOB_FOUND } : posting;
-  },
-});
-
 export const finish = internalMutation({
   args: vOnCompleteArgs(v.object({ postingId: v.id("postings") }), readResultValidator),
   returns: v.null(),
@@ -244,3 +207,41 @@ export const finish = internalMutation({
     return null;
   },
 });
+
+const PRIVATE_SUFFIX = /\.(localhost|local|internal|intranet|lan|home|corp|arpa|test|example|invalid|onion)$/;
+const TRACKING_PARAMETER = /^(utm_[^=]*|gclid|fbclid|msclkid|gh_src|lever-source)(=|$)/i;
+
+// The address to read, and a key that is the same for every spelling of it.
+function publicAddress(link: string): { url: string; urlKey: string } {
+  const text = link.trim();
+  if (text.length > LONGEST_LINK || !URL.canParse(text)) throw new ConvexError(NOT_A_LINK);
+  const address = new URL(text);
+  if (address.protocol !== "https:") throw new ConvexError(NOT_A_LINK);
+  if (address.username !== "" || address.password !== "") {
+    throw new ConvexError("That link contains a password. Use the public link to the posting.");
+  }
+
+  // The URL parser has already turned every spelling of an IPv4 address into dotted digits.
+  const host = address.hostname.replace(/\.$/, "");
+  const isAddressOnly = host.startsWith("[") || /^[\d.]+$/.test(host);
+  if (address.port !== "" || isAddressOnly || !host.includes(".") || PRIVATE_SUFFIX.test(host)) {
+    throw new ConvexError(NOT_PUBLIC);
+  }
+  // Firecrawl refuses LinkedIn, so asking would only make the visitor wait.
+  if (/(^|\.)(linkedin\.com|lnkd\.in)$/.test(host)) {
+    throw new ConvexError("LinkedIn does not let us read its pages. Paste the text instead.");
+  }
+
+  const parameters = address.search
+    .slice(1)
+    .split("&")
+    .filter((parameter) => parameter !== "" && !TRACKING_PARAMETER.test(parameter));
+  // Some job boards keep the job in a route after the "#"; any other fragment is a scroll position.
+  const route = /^#!?\//.test(address.hash) ? address.hash : "";
+  const withQuery = (path: string, query: string[]): string =>
+    `https://${host}${path}${query.length === 0 ? "" : `?${query.join("&")}`}${route}`;
+  return {
+    url: withQuery(address.pathname, parameters),
+    urlKey: withQuery(address.pathname.replace(/\/+$/, ""), parameters.toSorted()),
+  };
+}

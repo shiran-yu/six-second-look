@@ -9,8 +9,6 @@
  */
 
 import type * as crons from "../crons.js";
-import type * as demo_pages from "../demo/pages.js";
-import type * as demo_types from "../demo/types.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as looks from "../looks.js";
@@ -29,8 +27,6 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   crons: typeof crons;
-  "demo/pages": typeof demo_pages;
-  "demo/types": typeof demo_types;
   http: typeof http;
   limits: typeof limits;
   looks: typeof looks;

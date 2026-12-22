@@ -339,6 +339,18 @@ test("a look that ended over a minute ago cannot be started again on a real page
   expect(await t.query(api.looks.state, { ticket })).toMatchObject({ state: "answered" });
 });
 
+test.each([1, 2])("a real page gives one more try and no other, begun %i times", async (begins) => {
+  const t = startBackend();
+  const { slug } = await createUserPage(t);
+  await seePage(t, slug);
+  let ticket = "";
+  for (let count = 0; count < begins; count++) ticket = await beginLook(t, slug);
+
+  expect((await t.fetch(`/glimpse?ticket=${ticket}`)).status).toBe(200);
+  await expect(beginLook(t, slug)).rejects.toThrow("One look per person");
+  expect(await t.query(api.looks.state, { ticket })).toMatchObject({ state: "open" });
+});
+
 test("a key longer than a browser makes is refused before it is stored", async () => {
   const t = startBackend();
   const { slug } = await createUserPage(t);
@@ -374,6 +386,13 @@ test("new keys do not get one address past its limit, and others are not locked 
   }
   await expect(
     begin(t.withRequestMetadata({ ip: "2001:db8:1:2:ffff::1" }), "invented-again"),
+  ).rejects.toThrow("a lot of tries");
+
+  // Also when its address is written in the short form.
+  const short = t.withRequestMetadata({ ip: "2001:db8::5" });
+  for (let count = 0; count < 120; count++) await begin(short, `invented-${count}`);
+  await expect(
+    begin(t.withRequestMetadata({ ip: "2001:db8::6" }), "invented-again"),
   ).rejects.toThrow("a lot of tries");
 
   await t.mutation(internal.limits.forgetCallers, {});
@@ -545,6 +564,27 @@ test("a pasted posting goes with its last page, one read from a link stays", asy
   expect(await isKept(linked)).toBe(true);
 });
 
+test("a pasted posting that no page uses goes after a day", async () => {
+  const t = startBackend();
+  const paste = async () =>
+    await t.mutation(api.postings.paste, {
+      guestKey: GUEST_KEY,
+      text: "Platform Engineer\n\nRequirements:\nKubernetes\nTerraform",
+    });
+  const unused = await paste();
+  const used = await paste();
+  const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
+  await t.mutation(api.resumes.create, { ...newPage(pageStorageId), ...used });
+
+  vi.advanceTimersByTime(23 * HOUR);
+  await t.finishInProgressScheduledFunctions();
+  expect(await t.query(api.postings.get, unused)).not.toBeNull();
+  vi.advanceTimersByTime(2 * HOUR);
+  await t.finishInProgressScheduledFunctions();
+  expect(await t.query(api.postings.get, unused)).toBeNull();
+  expect(await t.query(api.postings.get, used)).not.toBeNull();
+});
+
 test("a page made from an unsuitable file is refused", async () => {
   const t = startBackend();
   const large = await storeFile(t, "x".repeat(400 * 1024 + 1), "image/webp");
@@ -616,6 +656,8 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   const neverOpened = await beginLook(t, slug, "reviewer-who-turns-back");
   const abandoned = await seePage(t, slug, "reviewer-who-leaves");
   const abandonedDemo = await seePage(t, demo.slug, "reviewer-who-leaves");
+  await seePage(t, slug, "reviewer-who-tries-again");
+  const retry = await beginLook(t, slug, "reviewer-who-tries-again");
   vi.setSystemTime(Date.now() + 25 * HOUR);
 
   await t.mutation(internal.looks.clearAbandoned, {});
@@ -625,4 +667,5 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   expect(await t.query(api.looks.state, { ticket: answered })).toMatchObject({ state: "answered" });
   await expect(beginLook(t, slug, "reviewer-who-leaves")).rejects.toThrow("One look per person");
   expect(await t.query(api.looks.state, { ticket: abandoned })).toMatchObject({ state: "closed" });
+  expect(await t.query(api.looks.state, { ticket: retry })).toMatchObject({ state: "ready" });
 });

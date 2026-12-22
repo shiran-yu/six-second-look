@@ -62,6 +62,7 @@ export default defineSchema({
     chipOrder: v.array(v.id("terms")),
     openedAt: v.optional(v.number()),
     closesAt: v.optional(v.number()),
+    isRetry: v.optional(v.boolean()), // this person has opened the page before
   })
     .index("by_ticket", ["ticket"])
     .index("by_resumeId_and_state", ["resumeId", "state"])

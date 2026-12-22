@@ -8,8 +8,6 @@ import { countFinishedLook, termsOf, uncountFinishedLook } from "./results.ts";
 import { boxValidator, callValidator } from "./schema.ts";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 
-export { MOST_TERMS } from "./results.ts";
-
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -27,66 +25,6 @@ const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bit
 export function randomKey(length: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
   return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
-}
-
-/** Storage refuses to delete a file that is already gone. */
-export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): Promise<void> {
-  if ((await ctx.db.system.get("_storage", storageId)) !== null) {
-    await ctx.storage.delete(storageId);
-  }
-}
-
-async function deleteVoiceNotes(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
-  const notes = await ctx.db
-    .query("voiceNotes")
-    .withIndex("by_lookId", (q) => q.eq("lookId", lookId))
-    .take(10);
-  for (const note of notes) {
-    if (note.storageId !== undefined) await deleteFile(ctx, note.storageId);
-    await ctx.db.delete("voiceNotes", note._id);
-  }
-}
-
-/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
-export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
-  await deleteVoiceNotes(ctx, lookId);
-  await ctx.db.delete("looks", lookId);
-}
-
-/** One browser is one answer on a demo, so a new answer takes the place of the earlier one. */
-async function deleteEarlierAnswer(ctx: MutationCtx, look: Doc<"looks">): Promise<void> {
-  const looks = await ctx.db
-    .query("looks")
-    .withIndex("by_resumeId_and_reviewerKey", (q) =>
-      q.eq("resumeId", look.resumeId).eq("reviewerKey", look.reviewerKey),
-    )
-    .take(10);
-  for (const earlier of looks) {
-    if (earlier._id === look._id) continue;
-    const given = await ctx.db
-      .query("answers")
-      .withIndex("by_lookId", (q) => q.eq("lookId", earlier._id))
-      .unique();
-    if (given !== null) {
-      await uncountFinishedLook(ctx, given);
-      await ctx.db.delete("answers", given._id);
-    }
-    await deleteLook(ctx, earlier._id);
-  }
-}
-
-async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
-  return await ctx.db
-    .query("looks")
-    .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
-    .unique();
-}
-
-function shuffled<Item>(items: readonly Item[]): Item[] {
-  return items
-    .map((item) => ({ item, position: Math.random() }))
-    .sort((first, second) => first.position - second.position)
-    .map(({ item }) => item);
 }
 
 export const begin = mutation({
@@ -114,7 +52,8 @@ export const begin = mutation({
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
-        (previous.closesAt !== undefined && Date.now() > previous.closesAt + RETRY_WINDOW_MS);
+        (previous.closesAt !== undefined &&
+          (previous.isRetry === true || Date.now() > previous.closesAt + RETRY_WINDOW_MS));
       if (isOver && resume.kind === "user") {
         throw new ConvexError("You have already looked at this page. One look per person.");
       }
@@ -129,29 +68,9 @@ export const begin = mutation({
       reviewerKey,
       state: "ready",
       chipOrder: shuffled(terms.map((term) => term._id)),
+      isRetry: previous?.closesAt !== undefined || previous?.isRetry === true,
     });
     return { ticket };
-  },
-});
-
-export const state = query({
-  args: { ticket: v.string() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      state: v.union(
-        v.literal("ready"),
-        v.literal("open"),
-        v.literal("closed"),
-        v.literal("answered"),
-      ),
-      closesAt: v.union(v.number(), v.null()),
-    }),
-  ),
-  handler: async (ctx, { ticket }) => {
-    const look = await lookByTicket(ctx, ticket);
-    if (look === null) return null;
-    return { state: look.state, closesAt: look.closesAt ?? null };
   },
 });
 
@@ -180,6 +99,27 @@ export const close = internalMutation({
     const look = await ctx.db.get("looks", lookId);
     if (look?.state === "open") await ctx.db.patch("looks", lookId, { state: "closed" });
     return null;
+  },
+});
+
+export const state = query({
+  args: { ticket: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      state: v.union(
+        v.literal("ready"),
+        v.literal("open"),
+        v.literal("closed"),
+        v.literal("answered"),
+      ),
+      closesAt: v.union(v.number(), v.null()),
+    }),
+  ),
+  handler: async (ctx, { ticket }) => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null) return null;
+    return { state: look.state, closesAt: look.closesAt ?? null };
   },
 });
 
@@ -216,10 +156,6 @@ export const questions = query({
     };
   },
 });
-
-function isFraction(value: number): boolean {
-  return value >= 0 && value <= 1;
-}
 
 export const answer = mutation({
   args: {
@@ -385,7 +321,8 @@ export const clearAbandoned = internalMutation({
     for (const look of looks) {
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
-      if (look.state !== "ready" && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
+      const hasSeenPage = look.state !== "ready" || look.isRetry === true;
+      if (hasSeenPage && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
       else await deleteLook(ctx, look._id);
     }
     const last = looks.at(-1);
@@ -397,3 +334,67 @@ export const clearAbandoned = internalMutation({
     return null;
   },
 });
+
+/** Storage refuses to delete a file that is already gone. */
+export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): Promise<void> {
+  if ((await ctx.db.system.get("_storage", storageId)) !== null) {
+    await ctx.storage.delete(storageId);
+  }
+}
+
+async function deleteVoiceNotes(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
+  const notes = await ctx.db
+    .query("voiceNotes")
+    .withIndex("by_lookId", (q) => q.eq("lookId", lookId))
+    .take(10);
+  for (const note of notes) {
+    if (note.storageId !== undefined) await deleteFile(ctx, note.storageId);
+    await ctx.db.delete("voiceNotes", note._id);
+  }
+}
+
+/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
+export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
+  await deleteVoiceNotes(ctx, lookId);
+  await ctx.db.delete("looks", lookId);
+}
+
+/** One browser is one answer on a demo, so a new answer takes the place of the earlier one. */
+async function deleteEarlierAnswer(ctx: MutationCtx, look: Doc<"looks">): Promise<void> {
+  const looks = await ctx.db
+    .query("looks")
+    .withIndex("by_resumeId_and_reviewerKey", (q) =>
+      q.eq("resumeId", look.resumeId).eq("reviewerKey", look.reviewerKey),
+    )
+    .take(10);
+  for (const earlier of looks) {
+    if (earlier._id === look._id) continue;
+    const given = await ctx.db
+      .query("answers")
+      .withIndex("by_lookId", (q) => q.eq("lookId", earlier._id))
+      .unique();
+    if (given !== null) {
+      await uncountFinishedLook(ctx, given);
+      await ctx.db.delete("answers", given._id);
+    }
+    await deleteLook(ctx, earlier._id);
+  }
+}
+
+async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
+  return await ctx.db
+    .query("looks")
+    .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
+    .unique();
+}
+
+function shuffled<Item>(items: readonly Item[]): Item[] {
+  return items
+    .map((item) => ({ item, position: Math.random() }))
+    .sort((first, second) => first.position - second.position)
+    .map(({ item }) => item);
+}
+
+function isFraction(value: number): boolean {
+  return value >= 0 && value <= 1;
+}
