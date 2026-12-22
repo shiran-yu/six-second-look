@@ -116,15 +116,37 @@ export const state = query({
         v.literal("answered"),
       ),
       closesAt: v.union(v.number(), v.null()),
+      remembered: v.union(v.string(), v.null()), // null while the first question is open
     }),
   ),
   handler: async (ctx, { ticket }) => {
     const look = await lookByTicket(ctx, ticket);
     if (look === null) return null;
-    return { state: look.state, closesAt: look.closesAt ?? null };
+    return {
+      state: look.state,
+      closesAt: look.closesAt ?? null,
+      remembered: look.remembered ?? null,
+    };
   },
 });
 
+/** Takes the first answer, what was remembered without help. It cannot be changed afterwards. */
+export const recall = mutation({
+  args: { ticket: v.string(), remembered: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const look = await lookToAnswer(ctx, args.ticket);
+    if (look.remembered !== undefined) return null;
+    const remembered = args.remembered.trim();
+    if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
+      throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
+    }
+    await ctx.db.patch("looks", look._id, { remembered });
+    return null;
+  },
+});
+
+/** The questions that give things away. Null until the first answer is in. */
 export const questions = query({
   args: { ticket: v.string() },
   returns: v.union(
@@ -139,7 +161,7 @@ export const questions = query({
   ),
   handler: async (ctx, { ticket }) => {
     const look = await lookByTicket(ctx, ticket);
-    if (look === null || look.state === "ready" || look.state === "open") return null;
+    if (look?.state !== "closed" || look.remembered === undefined) return null;
     const resume = await ctx.db.get("resumes", look.resumeId);
     if (resume === null) return null;
 
@@ -163,7 +185,6 @@ export const answer = mutation({
   args: {
     ticket: v.string(),
     roleChoice: v.number(),
-    remembered: v.optional(v.string()),
     tappedTermIds: v.array(v.id("terms")),
     onScreen: v.optional(stretchValidator), // absent after a reload, which forgets it
     glance: v.object({ x: v.number(), y: v.number() }),
@@ -171,17 +192,9 @@ export const answer = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const look = await lookByTicket(ctx, args.ticket);
-    if (look === null) {
-      throw new ConvexError("This look has ended. Open the link again to start a new one.");
-    }
-    if (look.state === "answered") throw new ConvexError("You have already answered.");
-    if (look.state !== "closed" || look.closesAt === undefined) {
-      throw new ConvexError("The questions open when the six seconds are over.");
-    }
-    if (Date.now() > look.closesAt + ANSWER_WINDOW_MS) {
-      throw new ConvexError("It has been more than 15 minutes since you saw the page. This look is over.");
-    }
+    const look = await lookToAnswer(ctx, args.ticket);
+    const { remembered } = look;
+    if (remembered === undefined) throw new ConvexError("Answer the first question first.");
     const resume = await ctx.db.get("resumes", look.resumeId);
     if (resume === null) throw new ConvexError("This page is no longer available.");
 
@@ -202,10 +215,6 @@ export const answer = mutation({
     const tappedTermIds = [...new Set(args.tappedTermIds)];
     if (tappedTermIds.some((termId) => !shown.has(termId))) {
       throw new ConvexError("One of those answers belongs to another page. Reload and try again.");
-    }
-    const remembered = args.remembered?.trim() ?? "";
-    if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
-      throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
     }
 
     const terms = (await termsOf(ctx, resume._id)).map((term) => ({
@@ -235,7 +244,7 @@ export const answer = mutation({
       call: args.call,
       score,
     });
-    await ctx.db.patch("looks", look._id, { state: "answered" });
+    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined });
     await countFinishedLook(ctx, answerId);
     return null;
   },
@@ -337,8 +346,12 @@ export const clearAbandoned = internalMutation({
     for (const look of looks) {
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
-      if (hasSeenPage(look) && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
-      else await deleteLook(ctx, look._id);
+      if (hasSeenPage(look) && resume?.kind === "user") {
+        await deleteVoiceNotes(ctx, look._id);
+        await ctx.db.patch("looks", look._id, { remembered: undefined });
+      } else {
+        await deleteLook(ctx, look._id);
+      }
     }
     const last = looks.at(-1);
     if (last !== undefined && looks.length === ABANDONED_BATCH) {
@@ -401,6 +414,22 @@ async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">
     .query("looks")
     .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
     .unique();
+}
+
+/** The look this ticket may answer now. */
+async function lookToAnswer(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">> {
+  const look = await lookByTicket(ctx, ticket);
+  if (look === null) {
+    throw new ConvexError("This look has ended. Open the link again to start a new one.");
+  }
+  if (look.state === "answered") throw new ConvexError("You have already answered.");
+  if (look.state !== "closed" || look.closesAt === undefined) {
+    throw new ConvexError("The questions open when the six seconds are over.");
+  }
+  if (Date.now() > look.closesAt + ANSWER_WINDOW_MS) {
+    throw new ConvexError("It has been more than 15 minutes since you saw the page. This look is over.");
+  }
+  return look;
 }
 
 async function newestLook(

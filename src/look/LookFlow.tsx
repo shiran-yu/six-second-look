@@ -74,7 +74,10 @@ export function LookFlow({
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
   // Asked for only when there is something to get, because every subscription costs calls.
-  const questions = useQuery(api.looks.questions, look?.state === "closed" ? forTicket : "skip");
+  const questions = useQuery(
+    api.looks.questions,
+    look?.state === "closed" && look.remembered !== null ? forTicket : "skip",
+  );
   const reveal = useQuery(api.looks.reveal, look?.state === "answered" ? forTicket : "skip");
 
   const request = useRef<AbortController | null>(null);
@@ -189,13 +192,14 @@ export function LookFlow({
     return <Page title={title}>{opening(() => void start(), problem)}</Page>;
   }
 
-  if (look?.state === "closed" && questions != null && ticket !== null) {
+  if (look?.state === "closed" && ticket !== null) {
     return (
       <Page title={title} minimal>
         <Questions
           key={ticket}
           ticket={ticket}
-          questions={questions}
+          firstAnswer={look.remembered}
+          questions={questions ?? null}
           leftTab={leftTab}
           onScreen={onScreen}
           ownerReads={kind === "user"}

@@ -25,3 +25,9 @@ test("the first bytes of a format are not enough", () => {
     assert.equal(imageSize(junk), null);
   }
 });
+
+test("a JPEG with padding before a marker is read", () => {
+  const bytes = Buffer.from(HEADERS.JPEG, "base64");
+  const padded = new Uint8Array([...bytes.subarray(0, 2), 0xff, 0xff, ...bytes.subarray(2)]);
+  assert.deepEqual(imageSize(padded), { width: 37, height: 53 });
+});

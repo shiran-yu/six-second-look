@@ -99,11 +99,18 @@ async function waitForClose(t: Backend): Promise<void> {
   await t.finishInProgressScheduledFunctions();
 }
 
-async function seePage(t: Backend, slug: string, reviewerKey = REVIEWER_KEY): Promise<string> {
+/** The look, and the first answer, which opens the other questions. */
+async function seePage(
+  t: Backend,
+  slug: string,
+  reviewerKey = REVIEWER_KEY,
+  remembered = "",
+): Promise<string> {
   const ticket = await beginLook(t, slug, reviewerKey);
   const response = await t.fetch(`/glimpse?ticket=${ticket}`);
   expect(response.status).toBe(200);
   await waitForClose(t);
+  await t.mutation(api.looks.recall, { ticket, remembered });
   return ticket;
 }
 
@@ -114,11 +121,10 @@ async function chipIds(t: Backend, ticket: string, labels: string[]): Promise<Id
     .map((chip) => chip.termId);
 }
 
-function answerWith(ticket: string, tappedTermIds: Id<"terms">[], remembered?: string) {
+function answerWith(ticket: string, tappedTermIds: Id<"terms">[]) {
   return {
     ticket,
     roleChoice: 0,
-    ...(remembered === undefined ? {} : { remembered }),
     tappedTermIds,
     glance: { x: 0.5, y: 0.25 },
     call: "yes" as const,
@@ -165,7 +171,11 @@ test("nothing about the questions leaks before the look is closed", async () => 
   });
 
   const ticket = await beginLook(t, slug);
-  expect(await t.query(api.looks.state, { ticket })).toEqual({ state: "ready", closesAt: null });
+  expect(await t.query(api.looks.state, { ticket })).toEqual({
+    state: "ready",
+    closesAt: null,
+    remembered: null,
+  });
   expect(await t.query(api.looks.questions, { ticket })).toBeNull();
 
   const openedAt = Date.now();
@@ -178,6 +188,9 @@ test("nothing about the questions leaks before the look is closed", async () => 
   expect(await t.query(api.looks.reveal, { ticket })).toBeNull();
 
   await waitForClose(t);
+  expect(await t.query(api.looks.questions, { ticket })).toBeNull();
+  await expect(t.mutation(api.looks.answer, answerWith(ticket, []))).rejects.toThrow("first question");
+  await t.mutation(api.looks.recall, { ticket, remembered: "a nurse" });
   const questions = await t.query(api.looks.questions, { ticket });
   expect(questions?.roleOptions).toHaveLength(4);
   expect(questions?.chips.map((chip) => chip.label).sort()).toEqual([...TARGETS, ...DECOYS].sort());
@@ -212,11 +225,16 @@ test("an answer is refused more than 15 minutes after the look", async () => {
 test("an answer counts once and is scored on the server", async () => {
   const t = startBackend();
   const { slug, ownerKey } = await createUserPage(t);
-  const ticket = await seePage(t, slug);
+  const words = "They used Kubernetes and Python, I think";
+  const ticket = await seePage(t, slug, REVIEWER_KEY, words);
   const tapped = await chipIds(t, ticket, ["Python", "Kotlin"]);
   expect(tapped).toHaveLength(2);
 
-  const given = answerWith(ticket, tapped, "They used Kubernetes and Python, I think");
+  // Copied from the list, too late: the first answer stays.
+  await t.mutation(api.looks.recall, { ticket, remembered: "Terraform and PostgreSQL" });
+  expect(await t.query(api.looks.state, { ticket })).toMatchObject({ remembered: words });
+
+  const given = answerWith(ticket, tapped);
   await t.mutation(api.looks.answer, given);
   await expect(t.mutation(api.looks.answer, given)).rejects.toThrow("already answered");
 
@@ -263,7 +281,7 @@ test("an untested term counts for nothing until someone names it, and then is sh
       { label: "Grafana", kind: "extra", asked: false },
     ],
   });
-  const ticket = await seePage(t, slug);
+  const ticket = await seePage(t, slug, REVIEWER_KEY, "Python and Xero");
   const questions = await t.query(api.looks.questions, { ticket });
   expect(questions?.chips.map((chip) => chip.label).sort()).toEqual([...TARGETS, ...DECOYS].sort());
 
@@ -278,7 +296,7 @@ test("an untested term counts for nothing until someone names it, and then is sh
   );
 
   const tapped = await chipIds(t, ticket, ["Python"]);
-  await t.mutation(api.looks.answer, answerWith(ticket, tapped, "Python and Xero"));
+  await t.mutation(api.looks.answer, answerWith(ticket, tapped));
   const reveal = await t.query(api.looks.reveal, { ticket });
   expect(reveal).toMatchObject({ targets: 4, hits: 1, falseAlarms: 0, score: 0.25 });
   // The one nobody named stays with the owner.
@@ -304,16 +322,23 @@ test.each(demoPages)("$slug: an untested term is stored, and marked when it is n
   const extra = page.terms.find((term) => term.kind === "extra");
   if (extra === undefined) throw new Error("This example has no untested term.");
 
-  const ticket = await seePage(t, slug);
+  const ticket = await seePage(t, slug, REVIEWER_KEY, `Something with ${extra.label}`);
   const questions = await t.query(api.looks.questions, { ticket });
   expect(questions?.chips.map((chip) => chip.label)).not.toContain(extra.label);
-  await t.mutation(api.looks.answer, answerWith(ticket, [], `Something with ${extra.label}`));
+  await t.mutation(api.looks.answer, answerWith(ticket, []));
 
   const reveal = await t.query(api.looks.reveal, { ticket });
   expect(reveal).toMatchObject({ targets: 7, hits: 0, score: 0 });
   expect(reveal?.terms.filter((term) => term.kind === "extra")).toMatchObject([
     { ...extra, recalled: true },
   ]);
+});
+
+test("one uploaded picture serves one page", async () => {
+  const t = startBackend();
+  const page = newPage(await storeFile(t, PAGE_BYTES, "image/webp"));
+  await t.mutation(api.resumes.create, page);
+  await expect(t.mutation(api.resumes.create, page)).rejects.toThrow("already used");
 });
 
 test("a page takes twelve untested terms and no more", async () => {
@@ -338,9 +363,9 @@ test("a decoy named from memory is one false alarm, tapped as well or not", asyn
     ["reviewer-who-names", []],
     ["reviewer-who-names-and-taps", ["Kotlin"]],
   ] as const) {
-    const ticket = await seePage(t, slug, reviewer);
+    const ticket = await seePage(t, slug, reviewer, "Kotlin");
     const tapped = await chipIds(t, ticket, [...labels]);
-    await t.mutation(api.looks.answer, answerWith(ticket, tapped, "Kotlin"));
+    await t.mutation(api.looks.answer, answerWith(ticket, tapped));
     expect(await t.query(api.looks.reveal, { ticket })).toMatchObject({ hits: 0, falseAlarms: 1 });
   }
   const results = await t.query(api.results.forOwner, { ownerKey });
@@ -409,6 +434,7 @@ test("the test robot sees its own reveal on an example, and nobody else sees its
   await t.fetch(`/glimpse?ticket=${ticket}`);
   expect(await t.query(api.results.forDemo, { slug })).toMatchObject({ lookingNow: 0 });
   await waitForClose(t);
+  await t.mutation(api.looks.recall, { ticket, remembered: "" });
   const tapped = await chipIds(t, ticket, ["Python"]);
   await t.mutation(api.looks.answer, answerWith(ticket, tapped));
 
@@ -489,9 +515,11 @@ test("the owner reads the reviewer's words; a demo never stores them", async () 
   const wordless = await seePage(t, user.slug, "reviewer-without-words");
   await t.mutation(api.looks.answer, answerWith(wordless, []));
   for (const slug of [user.slug, demo.slug]) {
-    const ticket = await seePage(t, slug);
-    await t.mutation(api.looks.answer, answerWith(ticket, [], words));
+    const ticket = await seePage(t, slug, REVIEWER_KEY, words);
+    await t.mutation(api.looks.answer, answerWith(ticket, []));
   }
+  const looks = await t.run(async (ctx) => await ctx.db.query("looks").take(5));
+  expect(looks.map((look) => look.remembered)).toEqual([undefined, undefined, undefined]);
 
   const forOwner = await t.query(api.results.forOwner, { ownerKey: user.ownerKey });
   expect(forOwner?.answers.map((answer) => answer.words)).toEqual([words, null]);
@@ -512,7 +540,7 @@ test("the spoken note goes when the answer is given", async () => {
     await ctx.db.insert("voiceNotes", { lookId: look._id, status: "ready", transcript: "Python" });
   });
 
-  await t.mutation(api.looks.answer, answerWith(ticket, [], "Python"));
+  await t.mutation(api.looks.answer, answerWith(ticket, []));
 
   expect(await t.run(async (ctx) => await ctx.db.query("voiceNotes").first())).toBeNull();
 });
@@ -1022,7 +1050,7 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   const answered = await seePage(t, slug, "reviewer-who-answers");
   await t.mutation(api.looks.answer, answerWith(answered, []));
   const neverOpened = await beginLook(t, slug, "reviewer-who-turns-back");
-  const abandoned = await seePage(t, slug, "reviewer-who-leaves");
+  const abandoned = await seePage(t, slug, "reviewer-who-leaves", "a nurse");
   const abandonedDemo = await seePage(t, demo.slug, "reviewer-who-leaves");
   await seePage(t, slug, "reviewer-who-tries-again");
   const retry = await beginLook(t, slug, "reviewer-who-tries-again");
@@ -1034,6 +1062,9 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   expect(await t.query(api.looks.state, { ticket: abandonedDemo })).toBeNull();
   expect(await t.query(api.looks.state, { ticket: answered })).toMatchObject({ state: "answered" });
   await expect(beginLook(t, slug, "reviewer-who-leaves")).rejects.toThrow("One look per person");
-  expect(await t.query(api.looks.state, { ticket: abandoned })).toMatchObject({ state: "closed" });
+  expect(await t.query(api.looks.state, { ticket: abandoned })).toMatchObject({
+    state: "closed",
+    remembered: null, // the words do not outlive the day
+  });
   expect(await t.query(api.looks.state, { ticket: retry })).toMatchObject({ state: "ready" });
 });

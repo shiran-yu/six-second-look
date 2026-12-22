@@ -5,10 +5,9 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Call } from "../../shared/score.ts";
 import { problemSentence } from "../results/problem.ts";
-import { Button, Chip, Choice, Notice, TextArea } from "../ui/index.ts";
+import { Button, Chip, Choice, Notice, Skeleton, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
-import { closeWords, forgetClosedWords, readClosedWords } from "./memory.ts";
 import type { Stretch } from "./onScreen.ts";
 import { VoiceNote } from "./VoiceNote.tsx";
 import type { QuestionSet } from "./types.ts";
@@ -24,7 +23,10 @@ const callOptions: ChoiceOption<Call>[] = [
 
 export interface QuestionsProps {
   ticket: string;
-  questions: QuestionSet;
+  /** What the server took as the first answer. Null while that question is open. */
+  firstAnswer: string | null;
+  /** The later questions. The server sends them once it has the first answer. */
+  questions: QuestionSet | null;
   leftTab: boolean;
   /** The part of the page that was on screen. Null when it is not known. */
   onScreen: Stretch | null;
@@ -32,12 +34,17 @@ export interface QuestionsProps {
   ownerReads: boolean;
 }
 
-export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: QuestionsProps) {
-  // Set when the first question was left before a reload. It stays closed.
-  const [closedWords] = useState(() => readClosedWords(ticket));
-  const [stepIndex, setStepIndex] = useState(closedWords === null ? 0 : 1);
-  const [memoryLocked, setMemoryLocked] = useState(closedWords !== null);
-  const [remembered, setRemembered] = useState(closedWords ?? "");
+export function Questions({
+  ticket,
+  firstAnswer,
+  questions,
+  leftTab,
+  onScreen,
+  ownerReads,
+}: QuestionsProps) {
+  const memoryLocked = firstAnswer !== null;
+  const [stepIndex, setStepIndex] = useState(memoryLocked ? 1 : 0);
+  const [remembered, setRemembered] = useState(firstAnswer ?? "");
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [roleChoice, setRoleChoice] = useState<string | null>(null);
   const [tappedTermIds, setTappedTermIds] = useState<ReadonlySet<Id<"terms">>>(new Set());
@@ -46,6 +53,7 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const recall = useMutation(api.looks.recall);
   const answer = useMutation(api.looks.answer);
   const speechEnabled = useQuery(api.speech.enabled, {}) === true;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -75,9 +83,17 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
 
   const goOn = async (event: FormEvent) => {
     event.preventDefault();
-    if (step === "remember") {
-      closeWords(ticket, remembered);
-      setMemoryLocked(true);
+    if (step === "remember" && !memoryLocked) {
+      setSending(true);
+      setProblem(null);
+      try {
+        await recall({ ticket, remembered });
+        setStepIndex(1);
+      } catch (error) {
+        setProblem(problemSentence(error, "Your answer did not arrive. Try again."));
+      }
+      setSending(false);
+      return;
     }
     if (step !== "call") {
       setStepIndex(stepIndex + 1);
@@ -86,18 +102,15 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
     if (roleChoice === null || glance === null || call === null) return;
     setSending(true);
     setProblem(null);
-    const words = remembered.trim();
     try {
       await answer({
         ticket,
         roleChoice: Number(roleChoice),
-        ...(words === "" ? {} : { remembered: words }),
         tappedTermIds: [...tappedTermIds],
         ...(onScreen === null ? {} : { onScreen }),
         glance,
         call,
       });
-      forgetClosedWords(ticket);
     } catch (error) {
       setProblem(problemSentence(error, "Your answers did not arrive. Try again."));
       setSending(false);
@@ -144,7 +157,7 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
             onChange={setRemembered}
             rows={3}
             maxLength={500}
-            disabled={memoryLocked || voiceBusy}
+            disabled={memoryLocked || voiceBusy || sending}
             autoFocus={typesAtOnce}
             hint={memoryHint}
           />
@@ -154,7 +167,9 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
         </>
       )}
 
-      {step === "job" && (
+      {step !== "remember" && questions === null && <Skeleton lines={4} />}
+
+      {step === "job" && questions !== null && (
         <>
           <Choice
             legend="Which job is this person going for?"
@@ -166,7 +181,7 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
         </>
       )}
 
-      {step === "seen" && (
+      {step === "seen" && questions !== null && (
         <fieldset className="stack">
           <legend className="look-legend">Tap what you saw on the page</legend>
           <p className="muted">Some of these were never there.</p>
@@ -184,7 +199,7 @@ export function Questions({ ticket, questions, leftTab, onScreen, ownerReads }: 
         </fieldset>
       )}
 
-      {step === "glance" && (
+      {step === "glance" && questions !== null && (
         <>
           <h2 className="look-legend">Tap where your eye went first</h2>
           <p className="muted">

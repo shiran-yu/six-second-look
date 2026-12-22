@@ -26,6 +26,10 @@ function jpegSize(view: DataView): ImageSize | null {
   let at = 2;
   while (view.getUint8(at) === 0xff) {
     const marker = view.getUint8(at + 1);
+    if (marker === 0xff) {
+      at += 1; // a marker may be padded
+      continue;
+    }
     // C0 to CF start a frame, except for three that hold tables or are reserved.
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       return { width: view.getUint16(at + 7), height: view.getUint16(at + 5) };

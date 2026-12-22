@@ -115,6 +115,12 @@ export const create = mutation({
   handler: async (ctx, { terms, previousKey, ...page }) => {
     await enforceLimit(ctx, "createPage", page.guestKey);
     await checkImage(ctx, page.pageStorageId);
+    // Deleting one of two pages would take the picture of the other.
+    const sameImage = await ctx.db
+      .query("resumes")
+      .withIndex("by_pageStorageId", (q) => q.eq("pageStorageId", page.pageStorageId))
+      .first();
+    if (sameImage !== null) throw new ConvexError("This page image is already used. Upload it again.");
     if (!isPixelLength(page.pageWidth) || !isPixelLength(page.pageHeight)) {
       throw new ConvexError("The page image has no usable size.");
     }

@@ -6,6 +6,8 @@ import { Button } from "../ui/index.ts";
 
 const LONGEST_RECORDING_MS = 20_000;
 const LONGEST_WAIT_MS = 25_000;
+// Named, because a browser left to itself may call a recording a video. Safari has only the last.
+const AUDIO_TYPES = ["audio/webm", "audio/mp4"] as const;
 const TERMS = "https://www.assemblyai.com/legal/terms-of-service";
 const TYPE_INSTEAD = "That could not be written down. Type it instead.";
 
@@ -105,12 +107,13 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
         switchOff(stream);
         return;
       }
-      const started = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
+      const mimeType = AUDIO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+      const started = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
       const pieces: Blob[] = [];
       started.ondataavailable = (event) => pieces.push(event.data);
       started.onstop = () => {
         switchOff(stream);
-        void send(new Blob(pieces, { type: started.mimeType }));
+        void send(new Blob(pieces, { type: started.mimeType || AUDIO_TYPES[0] }));
       };
       started.start();
       recorder.current = started;

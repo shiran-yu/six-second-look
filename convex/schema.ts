@@ -75,6 +75,8 @@ export default defineSchema({
     openedAt: v.optional(v.number()),
     closesAt: v.optional(v.number()),
     isRetry: v.optional(v.boolean()), // this person has opened the page before
+    // The first answer, until the rest is in. It is set once, and only then are the terms sent.
+    remembered: v.optional(v.string()),
   })
     .index("by_ticket", ["ticket"])
     .index("by_resumeId_and_state", ["resumeId", "state"])

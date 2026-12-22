@@ -37,8 +37,8 @@ async function lookAwaitingNote(ctx: MutationCtx, ticket: string): Promise<Doc<"
     .query("looks")
     .withIndex("by_ticket", (range) => range.eq("ticket", ticket))
     .unique();
-  if (look === null || look.state !== "closed") {
-    throw new ConvexError("You can record only after the look, before you answer.");
+  if (look?.state !== "closed" || look.remembered !== undefined) {
+    throw new ConvexError("You can record only after the look, before the first answer is in.");
   }
   const note = await ctx.db
     .query("voiceNotes")

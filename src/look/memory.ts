@@ -35,34 +35,3 @@ export function linkMemory(slug: string): LookMemory {
     },
   };
 }
-
-// The first answer closes once the later questions have been seen, and a reload must not reopen it.
-function firstAnswerName(ticket: string): string {
-  return `six-second-look:first-answer:${ticket}`;
-}
-
-/** The words the first answer closed with, or null while it is still open. */
-export function readClosedWords(ticket: string): string | null {
-  try {
-    return window.localStorage.getItem(firstAnswerName(ticket));
-  } catch {
-    return null;
-  }
-}
-
-export function closeWords(ticket: string, words: string): void {
-  try {
-    window.localStorage.setItem(firstAnswerName(ticket), words);
-  } catch {
-    // Storage is blocked: the answer stays closed until a reload.
-  }
-}
-
-/** Called once the answers are in, so the words do not stay in the browser. */
-export function forgetClosedWords(ticket: string): void {
-  try {
-    window.localStorage.removeItem(firstAnswerName(ticket));
-  } catch {
-    // Storage is blocked: nothing was kept.
-  }
-}
