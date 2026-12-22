@@ -114,11 +114,12 @@ async function demo(): Promise<void> {
   await page.goto(site as string);
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(page, "demo-start");
-  // A new browser starts with the first example. One of its untested terms is typed from memory.
-  const untested = demoPages[0]?.terms.find((term) => term.kind === "extra")?.label;
-  assert.ok(untested !== undefined, "the first example has a term that is not tested");
-  // Five taps on seven terms leave at least two that were missed.
-  const seconds = await look(page, "demo", `Something with ${untested}`, 5);
+  // A new browser starts with the first example. Typed from memory: a tested term and an untested one.
+  const labelOf = (kind: string) => demoPages[0]?.terms.find((term) => term.kind === kind)?.label;
+  const [tested, untested] = [labelOf("target"), labelOf("extra")];
+  assert.ok(tested !== undefined && untested !== undefined, "the first example has both kinds");
+  // One of seven terms typed and four tapped leave at least two that were missed.
+  const seconds = await look(page, "demo", `${tested}, and something with ${untested}`, 4);
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
   await page.getByRole("heading", { name: /You caught/ }).waitFor();
 
@@ -126,6 +127,8 @@ async function demo(): Promise<void> {
   await page.locator(".look-blank").waitFor();
   const namedList = page.locator(".look-lists > div").filter({ hasText: "Named without help" });
   await namedList.getByText(untested, { exact: true }).waitFor();
+  const fromMemory = page.locator(".look-lists > div").filter({ hasText: "before you saw the list" });
+  await fromMemory.getByText(tested, { exact: true }).waitFor();
   await page.waitForTimeout(2_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
