@@ -1,8 +1,8 @@
 // Finds contact details by pattern and takes covered text out of what is read for terms.
 // Names are not found: no pattern can tell a name from any other capitalised words.
 
-import { boxesOverlap, containsPoint, cropToPage, growBox } from "./boxes.ts";
-import type { Box, PageSize } from "./boxes.ts";
+import { boxesOverlap, containsPoint, cropToPage, growBox, widenToGaps } from "./boxes.ts";
+import type { Box, Pixels } from "./boxes.ts";
 import { rangeBox } from "./pageText.ts";
 import type { TextLine } from "./pageText.ts";
 
@@ -132,13 +132,15 @@ export function privateSpans(text: string): PrivateSpan[] {
 }
 
 /** A box over every contact detail the patterns find, a little larger than the text. */
-export function findPrivateBoxes(lines: readonly TextLine[], page: PageSize): PrivateBox[] {
+export function findPrivateBoxes(lines: readonly TextLine[], page: Pixels): PrivateBox[] {
   const boxes: PrivateBox[] = [];
   for (const line of lines) {
     for (const span of privateSpans(line.text)) {
       const around = rangeBox(line, span.start, span.end);
       if (around === null) continue;
-      const box = cropToPage(growBox(around, around.height * 0.3, around.height * 0.1), page);
+      // Character places are estimates, so the drawn page decides where the words really end.
+      const words = widenToGaps(page, around, 4 * around.height);
+      const box = cropToPage(growBox(words, words.height * 0.15, words.height * 0.1), page);
       if (box.width > 0 && box.height > 0) boxes.push({ kind: span.kind, box });
     }
   }

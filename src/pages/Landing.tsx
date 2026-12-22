@@ -1,0 +1,31 @@
+import { useConvex, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { Cover } from "../look/Cover.tsx";
+import { chooseDemo } from "../look/demos.ts";
+import { LookFlow } from "../look/LookFlow.tsx";
+import { historyMemory } from "../look/memory.ts";
+import { Link } from "../ui/index.ts";
+
+export default function Landing() {
+  const convex = useConvex();
+  const loadedDemos = useQuery(api.resumes.demos, {});
+
+  return (
+    <LookFlow
+      chooseSlug={async () => chooseDemo(loadedDemos ?? (await convex.query(api.resumes.demos, {})))}
+      memory={historyMemory}
+      offersAnother
+      opening={(start, problem) => (
+        <Cover
+          note="A made-up resume appears here, then it is gone. We ask what you saw."
+          problem={problem}
+          onStart={start}
+        >
+          <p className="look-aside">
+            <Link to="/new">Test your own resume instead</Link>
+          </p>
+        </Cover>
+      )}
+    />
+  );
+}

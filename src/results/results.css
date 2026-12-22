@@ -1,0 +1,211 @@
+.results {
+  overflow-wrap: anywhere;
+}
+
+.results > * {
+  min-width: 0;
+}
+
+/* The answers table scrolls in its own box and never widens the page. */
+.results .table-scroll {
+  contain: inline-size;
+}
+
+.results-note {
+  font-size: var(--size-small);
+}
+
+/* The marked page */
+
+.results-page {
+  --sheet-reserve: 13rem;
+}
+
+/* It stays beside the lists while they scroll, on screens tall enough to hold it. */
+@media (min-width: 56rem) and (min-height: 40rem) {
+  .results-page {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* Room for three lines, so the switch below does not move when a term is selected. */
+.results-caption {
+  min-height: 4.5em;
+  font-size: var(--size-small);
+}
+
+.results-spot {
+  position: absolute;
+  inset: -3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.results-spot.is-linked {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Lists of terms */
+
+.results-terms {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.results-term {
+  display: grid;
+  gap: var(--space-1);
+  border-radius: var(--radius);
+}
+
+.results-term.is-linked {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.results-term__waiting {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+}
+
+.results-missing {
+  padding: 0;
+  list-style: none;
+}
+
+.results-missing li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+
+/* Live area */
+
+.results-looking {
+  font-weight: 680;
+}
+
+.results-looking::before {
+  content: "";
+  display: inline-block;
+  width: 0.625em;
+  height: 0.625em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: results-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes results-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.results-waiting {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+}
+
+.results-answers .is-new {
+  animation: results-arrive 2.5s ease-out;
+}
+
+@keyframes results-arrive {
+  0%,
+  50% {
+    background: var(--surface-shade);
+    box-shadow: inset 4px 0 0 var(--ink);
+  }
+}
+
+@media (max-width: 30rem) {
+  .results-answers th,
+  .results-answers td {
+    padding-inline: var(--space-1);
+  }
+}
+
+/* Switch */
+
+.results-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.results-switch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.results-switch__track {
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0.1875rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  transition: background-color var(--quick);
+}
+
+.results-switch__track::before {
+  content: "";
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform var(--quick);
+}
+
+.results-switch__input:checked + .results-switch__track {
+  background: var(--ink);
+}
+
+.results-switch__input:checked + .results-switch__track::before {
+  background: var(--surface);
+  transform: translateX(1.25rem);
+}
+
+.results-switch__input:focus-visible + .results-switch__track {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Owner controls */
+
+.results-link {
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.results-confirm {
+  padding: var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.results-film video {
+  display: block;
+  width: 100%;
+  max-width: var(--column-text);
+}

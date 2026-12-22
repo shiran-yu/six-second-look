@@ -53,7 +53,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
       <div className="stack stack--loose">
         <section className="stack">
           <p className="eyebrow" aria-live="polite">
-            {realCount === 0 ? "No answers yet" : `${people(realCount)} answered`}
+            {realCount === 0 ? "Live results" : `${people(realCount)} answered`}
           </p>
           <h2 className="title">{headline(results)}</h2>
           {facts !== "" && <p className="lede">{facts}</p>}

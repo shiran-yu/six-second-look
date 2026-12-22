@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+import { Button, Notice, StopwatchRing } from "../ui/index.ts";
+
+export interface CoverProps {
+  eyebrow?: string;
+  /** One line under the button. */
+  note: string;
+  problem: string | null;
+  onStart: () => void;
+  /** What lies on the desk below the paper. */
+  children?: ReactNode;
+}
+
+/** The blank paper before the look. The resume appears on the same spot. */
+export function Cover({ eyebrow, note, problem, onStart, children }: CoverProps) {
+  return (
+    <div className="stack">
+      {problem !== null && <Notice tone="problem">{problem}</Notice>}
+      <div className="look-paper on-paper">
+        <div className="look-cover">
+          <StopwatchRing deadline={null} size="small" />
+          <div className="stack stack--tight">
+            {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
+            <h1 className="look-cover__line">
+              You are the recruiter. <span>You have six seconds.</span>
+            </h1>
+          </div>
+          <div className="stack stack--tight">
+            <Button size="large" onClick={onStart}>
+              Show me the resume
+            </Button>
+            <p className="muted look-cover__note">{note}</p>
+          </div>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}

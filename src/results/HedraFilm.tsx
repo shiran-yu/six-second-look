@@ -51,7 +51,7 @@ export function HedraFilm({ ownerKey }: { ownerKey: string }) {
       {film !== null && film.status === "ready" && film.videoUrl !== null && (
         <figure className="results-film stack stack--tight">
           <video controls playsInline preload="metadata" src={film.videoUrl} />
-          <figcaption className="muted">Hedra render of the summary above.</figcaption>
+          <figcaption className="muted">Rendered by Hedra from the numbers on this page.</figcaption>
         </figure>
       )}
       {rendering && <p role="status">Hedra is rendering the film. It appears here when done.</p>}
@@ -61,7 +61,7 @@ export function HedraFilm({ ownerKey }: { ownerKey: string }) {
           <Button variant="quiet" onClick={() => void render()} busy={starting}>
             {failed ? "Try the film again" : "Film it with Hedra"}
           </Button>
-          <span className="muted">A Hedra render of the summary.</span>
+          <span className="muted">Hedra renders a short film from these numbers.</span>
         </div>
       )}
       {problem !== null && <Notice tone="problem">{problem}</Notice>}

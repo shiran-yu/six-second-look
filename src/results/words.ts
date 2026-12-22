@@ -1,6 +1,7 @@
 // Turns the counts of a results query into rankings and sentences. No React, no Convex.
 
 import { verdictScript } from "../../shared/score.ts";
+import type { Summary } from "../../shared/score.ts";
 
 export type TermCounts = {
   label: string;
@@ -14,12 +15,7 @@ export type TermCounts = {
 };
 
 export type Totals = {
-  realCount: number;
-  summary: {
-    roleCorrectRate: number | null;
-    callYesRate: number | null;
-    score: number | null;
-  };
+  summary: Summary; // real answers only
   terms: readonly TermCounts[];
 };
 
@@ -68,9 +64,8 @@ export function rankedDecoys<Term extends TermCounts>(terms: readonly Term[]): T
     );
 }
 
-// The query sends rates. Both are whole counts over realCount, so rounding gives the count back.
-function countFromRate(rate: number | null, total: number): number {
-  return rate === null ? 0 : Math.round(rate * total);
+function everyone(all: number): string {
+  return all === 2 ? "Both people" : `All ${all} people`;
 }
 
 function roleSentence(correct: number, all: number): string {
@@ -80,7 +75,7 @@ function roleSentence(correct: number, all: number): string {
       : "1 person has looked, and could not name the job.";
   }
   if (correct === 0) return `None of the ${all} people could name the job.`;
-  if (correct === all) return `All ${all} people could name the job.`;
+  if (correct === all) return `${everyone(all)} could name the job.`;
   return `${correct} of ${all} people could name the job.`;
 }
 
@@ -114,31 +109,30 @@ function termSentence(terms: readonly TermCounts[], all: number): string | null 
 
 /** The results in one or two sentences, counts only. */
 export function headline(totals: Totals): string {
-  const all = totals.realCount;
-  if (all === 0) return "Nobody has looked yet.";
+  const { realCount: all, roleCorrectCount } = totals.summary;
+  if (all === 0) return "Nobody has answered yet.";
 
-  const role = roleSentence(countFromRate(totals.summary.roleCorrectRate, all), all);
+  const role = roleSentence(roleCorrectCount, all);
   const term = termSentence(totals.terms, all);
   return term === null ? role : `${role} ${term}`;
 }
 
 export function callSentence(totals: Totals): string | null {
-  const all = totals.realCount;
+  const { realCount: all, callYesCount: yes } = totals.summary;
   if (all === 0) return null;
 
-  const yes = countFromRate(totals.summary.callYesRate, all);
   if (all === 1) {
     return yes === 1 ? "They would call." : "They did not say yes to a call.";
   }
   if (yes === 0) return "Nobody said yes to a call.";
-  if (yes === all) return `All ${all} would call.`;
+  if (yes === all) return `${everyone(all)} would call.`;
   return `${yes} of ${all} would call.`;
 }
 
 /** The mean score as a sentence. Null while the numbers are too small for a percentage. */
 export function scoreSentence(totals: Totals): string | null {
-  const score = totals.summary.score;
-  if (score === null || totals.realCount < FEWEST_ANSWERS_FOR_PERCENTAGES) return null;
+  const { score, realCount } = totals.summary;
+  if (score === null || realCount < FEWEST_ANSWERS_FOR_PERCENTAGES) return null;
 
   const percent = Math.round(score * 100);
   return percent > 0
@@ -161,7 +155,6 @@ export function termReadout(term: TermCounts): string {
 
 /** The paragraph that is read aloud. Null until three real people have answered. */
 export function verdictFor(totals: Totals): string | null {
-  const all = totals.realCount;
   const answered = rankedTargets(totals.terms).filter((term) => term.shown > 0);
   const best = answered[0];
   const bestShare = best === undefined ? 0 : rememberedShare(best);
@@ -176,16 +169,5 @@ export function verdictFor(totals: Totals): string | null {
     .slice(0, 2)
     .map((term) => term.label);
 
-  return verdictScript(
-    {
-      realCount: all,
-      roleCorrectCount: countFromRate(totals.summary.roleCorrectRate, all),
-      callYesCount: countFromRate(totals.summary.callYesRate, all),
-      roleCorrectRate: totals.summary.roleCorrectRate,
-      callYesRate: totals.summary.callYesRate,
-      score: totals.summary.score,
-    },
-    topRemembered,
-    topMissed,
-  );
+  return verdictScript(totals.summary, topRemembered, topMissed);
 }

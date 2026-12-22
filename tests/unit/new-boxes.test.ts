@@ -11,6 +11,7 @@ import {
   paintedPixels,
   slideOntoPage,
   unionBox,
+  widenToGaps,
 } from "../../src/new/boxes.ts";
 import type { Box, Pixels } from "../../src/new/boxes.ts";
 
@@ -133,4 +134,40 @@ test("hasVisibleInk sees dark print and not an empty or faint area", () => {
     }),
     true,
   );
+});
+
+// A row of letters, each two pixels wide and shorter than the box, with ink where the text has no space.
+function pageWithLetters(starts: number[]): Pixels {
+  const pixels = whitePageWithInk(null);
+  for (const start of starts) {
+    for (let row = 12; row < 18; row++) {
+      pixels.data.fill(20, (row * 60 + start) * 4, (row * 60 + start + 2) * 4);
+    }
+  }
+  return pixels;
+}
+
+test("widenToGaps takes in the whole word an edge cuts", () => {
+  // Two words: 10 to 18 and 24 to 35.
+  const pixels = pageWithLetters([10, 13, 16, 24, 27, 30, 33]);
+  assert.deepEqual(widenToGaps(pixels, { x: 28, y: 10, width: 3, height: 10 }, 30), {
+    x: 24,
+    y: 10,
+    width: 11,
+    height: 10,
+  });
+});
+
+test("widenToGaps leaves an edge that is already beside or inside a gap", () => {
+  const pixels = pageWithLetters([10, 13, 16, 24, 27, 30, 33]);
+  const exact = { x: 24, y: 10, width: 11, height: 10 };
+  assert.deepEqual(widenToGaps(pixels, exact, 30), exact);
+  const insideTheGap = { x: 21, y: 10, width: 16, height: 10 };
+  assert.deepEqual(widenToGaps(pixels, insideTheGap, 30), insideTheGap);
+});
+
+test("widenToGaps stops at its reach when a line runs across the page", () => {
+  const pixels = whitePageWithInk({ x: 0, y: 14, width: 60, height: 2 });
+  const box = { x: 25, y: 10, width: 10, height: 10 };
+  assert.deepEqual(widenToGaps(pixels, box, 12), box);
 });

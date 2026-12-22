@@ -1,0 +1,363 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { enforceLimit } from "./limits.ts";
+import { countFinishedLook, termsOf } from "./results.ts";
+import { boxValidator, callValidator } from "./schema.ts";
+import { recalledTerms, scoreAnswer } from "../shared/score.ts";
+
+export { MOST_TERMS } from "./results.ts";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+const EXPOSURE_MS = 7_500; // six seconds on screen, the rest for the image to arrive
+const ANSWER_WINDOW_MS = 15 * MINUTE;
+const ABANDONED_AFTER_MS = DAY;
+const ABANDONED_SEARCH_MS = 3 * DAY;
+const ABANDONED_BATCH = 200;
+const MOST_REMEMBERED_CHARACTERS = 2_000;
+
+const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bits each
+
+/** A random address part. Five bits per character: 26 characters or more for a secret. */
+export function randomKey(length: number): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
+}
+
+/** Storage refuses to delete a file that is already gone. */
+export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): Promise<void> {
+  if ((await ctx.db.system.get("_storage", storageId)) !== null) {
+    await ctx.storage.delete(storageId);
+  }
+}
+
+/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
+export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
+  const notes = await ctx.db
+    .query("voiceNotes")
+    .withIndex("by_lookId", (q) => q.eq("lookId", lookId))
+    .take(10);
+  for (const note of notes) {
+    if (note.storageId !== undefined) await deleteFile(ctx, note.storageId);
+    await ctx.db.delete("voiceNotes", note._id);
+  }
+  await ctx.db.delete("looks", lookId);
+}
+
+async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
+  return await ctx.db
+    .query("looks")
+    .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
+    .unique();
+}
+
+function shuffled<Item>(items: readonly Item[]): Item[] {
+  return items
+    .map((item) => ({ item, position: Math.random() }))
+    .sort((first, second) => first.position - second.position)
+    .map(({ item }) => item);
+}
+
+export const begin = mutation({
+  args: { slug: v.string(), reviewerKey: v.string() },
+  returns: v.object({ ticket: v.string() }),
+  handler: async (ctx, { slug, reviewerKey }) => {
+    await enforceLimit(ctx, "beginLook", reviewerKey);
+
+    const resume = await ctx.db
+      .query("resumes")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    if (resume === null || resume.expiresAt <= Date.now()) {
+      throw new ConvexError("This page is no longer available.");
+    }
+
+    // Only the newest look can be unanswered, because every new one replaces it.
+    const previous = await ctx.db
+      .query("looks")
+      .withIndex("by_resumeId_and_reviewerKey", (q) =>
+        q.eq("resumeId", resume._id).eq("reviewerKey", reviewerKey),
+      )
+      .order("desc")
+      .first();
+    if (previous !== null) {
+      if (previous.state !== "answered") {
+        await deleteLook(ctx, previous._id);
+      } else if (resume.kind === "user") {
+        throw new ConvexError("You have already looked at this page. One look per person.");
+      }
+    }
+
+    const terms = await termsOf(ctx, resume._id);
+    const ticket = randomKey(32);
+    await ctx.db.insert("looks", {
+      resumeId: resume._id,
+      ticket,
+      reviewerKey,
+      state: "ready",
+      chipOrder: shuffled(terms.map((term) => term._id)),
+    });
+    return { ticket };
+  },
+});
+
+export const state = query({
+  args: { ticket: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      state: v.union(
+        v.literal("ready"),
+        v.literal("open"),
+        v.literal("closed"),
+        v.literal("answered"),
+      ),
+      closesAt: v.union(v.number(), v.null()),
+    }),
+  ),
+  handler: async (ctx, { ticket }) => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null) return null;
+    return { state: look.state, closesAt: look.closesAt ?? null };
+  },
+});
+
+/** Called by the image route. The first caller gets the page, everyone after gets null. */
+export const open = internalMutation({
+  args: { ticket: v.string() },
+  returns: v.union(v.null(), v.object({ storageId: v.id("_storage") })),
+  handler: async (ctx, { ticket }): Promise<{ storageId: Id<"_storage"> } | null> => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null || look.state !== "ready") return null;
+    const openedAt = Date.now();
+    const resume = await ctx.db.get("resumes", look.resumeId);
+    if (resume === null || resume.expiresAt <= openedAt) return null;
+
+    const closesAt = openedAt + EXPOSURE_MS;
+    await ctx.db.patch("looks", look._id, { state: "open", openedAt, closesAt });
+    await ctx.scheduler.runAt(closesAt, internal.looks.close, { lookId: look._id });
+    return { storageId: resume.pageStorageId };
+  },
+});
+
+export const close = internalMutation({
+  args: { lookId: v.id("looks") },
+  returns: v.null(),
+  handler: async (ctx, { lookId }) => {
+    const look = await ctx.db.get("looks", lookId);
+    if (look?.state === "open") await ctx.db.patch("looks", lookId, { state: "closed" });
+    return null;
+  },
+});
+
+export const questions = query({
+  args: { ticket: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      roleOptions: v.array(v.string()),
+      blurDataUrl: v.string(),
+      pageWidth: v.number(),
+      pageHeight: v.number(),
+      chips: v.array(v.object({ termId: v.id("terms"), label: v.string() })),
+    }),
+  ),
+  handler: async (ctx, { ticket }) => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null || look.state === "ready" || look.state === "open") return null;
+    const resume = await ctx.db.get("resumes", look.resumeId);
+    if (resume === null) return null;
+
+    const labels = new Map(
+      (await termsOf(ctx, resume._id)).map((term) => [term._id, term.label] as const),
+    );
+    return {
+      roleOptions: resume.roleOptions,
+      blurDataUrl: resume.blurDataUrl,
+      pageWidth: resume.pageWidth,
+      pageHeight: resume.pageHeight,
+      chips: look.chipOrder.flatMap((termId) => {
+        const label = labels.get(termId);
+        return label === undefined ? [] : [{ termId, label }];
+      }),
+    };
+  },
+});
+
+function isFraction(value: number): boolean {
+  return value >= 0 && value <= 1;
+}
+
+export const answer = mutation({
+  args: {
+    ticket: v.string(),
+    roleChoice: v.number(),
+    remembered: v.optional(v.string()),
+    tappedTermIds: v.array(v.id("terms")),
+    glance: v.object({ x: v.number(), y: v.number() }),
+    call: callValidator,
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const look = await lookByTicket(ctx, args.ticket);
+    if (look === null) {
+      throw new ConvexError("This look has ended. Open the link again to start a new one.");
+    }
+    if (look.state === "answered") throw new ConvexError("You have already answered.");
+    if (look.state !== "closed" || look.closesAt === undefined) {
+      throw new ConvexError("The questions open when the six seconds are over.");
+    }
+    if (Date.now() > look.closesAt + ANSWER_WINDOW_MS) {
+      throw new ConvexError(
+        "It has been more than 15 minutes since you saw the page. Open the link again to start over.",
+      );
+    }
+    const resume = await ctx.db.get("resumes", look.resumeId);
+    if (resume === null) throw new ConvexError("This page is no longer available.");
+
+    if (resume.roleOptions[args.roleChoice] === undefined) {
+      throw new ConvexError("Pick one of the jobs in the list.");
+    }
+    if (!isFraction(args.glance.x) || !isFraction(args.glance.y)) {
+      throw new ConvexError("Tap a spot on the page.");
+    }
+    const shown = new Set(look.chipOrder);
+    const tappedTermIds = [...new Set(args.tappedTermIds)];
+    if (tappedTermIds.some((termId) => !shown.has(termId))) {
+      throw new ConvexError("One of those answers belongs to another page. Reload and try again.");
+    }
+    const remembered = args.remembered?.trim() ?? "";
+    if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
+      throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
+    }
+
+    const terms = (await termsOf(ctx, resume._id)).map((term) => ({
+      id: term._id,
+      label: term.label,
+      kind: term.kind,
+    }));
+    const targets = terms.filter((term) => term.kind === "target");
+    const recalled = new Set(remembered === "" ? [] : recalledTerms(remembered, targets));
+    const recalledTermIds = targets.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
+    const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
+
+    const answerId = await ctx.db.insert("answers", {
+      resumeId: resume._id,
+      lookId: look._id,
+      isSample: false,
+      roleChoice: args.roleChoice,
+      ...(remembered === "" ? {} : { remembered }),
+      recalledTermIds,
+      tappedTermIds,
+      glance: args.glance,
+      call: args.call,
+      score,
+    });
+    await ctx.db.patch("looks", look._id, { state: "answered" });
+    await countFinishedLook(ctx, answerId);
+    return null;
+  },
+});
+
+export const reveal = query({
+  args: { ticket: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      answerId: v.id("answers"),
+      kind: v.union(v.literal("demo"), v.literal("user")),
+      slug: v.string(),
+      roleCorrect: v.boolean(),
+      roleAnswer: v.string(),
+      score: v.number(),
+      targets: v.number(),
+      hits: v.number(),
+      falseAlarms: v.number(),
+      terms: v.array(
+        v.object({
+          termId: v.id("terms"),
+          label: v.string(),
+          kind: v.union(v.literal("target"), v.literal("decoy")),
+          asked: v.boolean(),
+          box: v.union(boxValidator, v.null()),
+          tapped: v.boolean(),
+          recalled: v.boolean(),
+        }),
+      ),
+      pageWidth: v.number(),
+      pageHeight: v.number(),
+    }),
+  ),
+  handler: async (ctx, { ticket }) => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null || look.state !== "answered") return null;
+    const resume = await ctx.db.get("resumes", look.resumeId);
+    const given = await ctx.db
+      .query("answers")
+      .withIndex("by_lookId", (q) => q.eq("lookId", look._id))
+      .unique();
+    if (resume === null || given === null) return null;
+
+    const terms = await termsOf(ctx, resume._id);
+    const tapped = new Set(given.tappedTermIds);
+    const recalled = new Set(given.recalledTermIds);
+    const { targets, hits, falseAlarms } = scoreAnswer({
+      terms: terms.map((term) => ({ id: term._id, kind: term.kind })),
+      tappedIds: given.tappedTermIds,
+      recalledIds: given.recalledTermIds,
+    });
+    return {
+      answerId: given._id,
+      kind: resume.kind,
+      slug: resume.slug,
+      roleCorrect: given.roleChoice === resume.roleAnswer,
+      roleAnswer: resume.roleOptions[resume.roleAnswer] ?? "",
+      score: given.score,
+      targets,
+      hits,
+      falseAlarms,
+      terms: terms.map((term) => ({
+        termId: term._id,
+        label: term.label,
+        kind: term.kind,
+        asked: term.asked,
+        box: term.box ?? null,
+        tapped: tapped.has(term._id),
+        recalled: recalled.has(term._id),
+      })),
+      pageWidth: resume.pageWidth,
+      pageHeight: resume.pageHeight,
+    };
+  },
+});
+
+/** Clears looks that were never answered. Runs daily, so three days back misses none. */
+export const clearAbandoned = internalMutation({
+  args: { after: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { after }): Promise<null> => {
+    const now = Date.now();
+    const looks = await ctx.db
+      .query("looks")
+      .withIndex("by_creation_time", (q) =>
+        q
+          .gt("_creationTime", after ?? now - ABANDONED_SEARCH_MS)
+          .lt("_creationTime", now - ABANDONED_AFTER_MS),
+      )
+      .take(ABANDONED_BATCH);
+    for (const look of looks) {
+      if (look.state !== "answered") await deleteLook(ctx, look._id);
+    }
+    const last = looks.at(-1);
+    if (last !== undefined && looks.length === ABANDONED_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.looks.clearAbandoned, {
+        after: last._creationTime,
+      });
+    }
+    return null;
+  },
+});

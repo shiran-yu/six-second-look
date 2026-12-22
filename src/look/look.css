@@ -1,0 +1,145 @@
+/* The blank paper has the size of the sheet that replaces it. It grows when the text is large. */
+
+.look-paper {
+  display: grid;
+  width: min(100%, max(16rem, calc((100vh - 11rem) * 210 / 297)));
+  width: min(100%, max(16rem, calc((100dvh - 11rem) * 210 / 297)));
+  margin-inline: auto;
+  aspect-ratio: 210 / 297;
+  border: 1px solid var(--paper-rim);
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--paper-rim);
+  container-type: inline-size;
+}
+
+.look-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: clamp(1rem, 8cqw, 3rem);
+}
+
+.look-cover__line {
+  font-size: clamp(1.875rem, 11.5cqw, 4.25rem);
+  font-weight: 760;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.look-cover__line span {
+  display: block;
+  margin-top: 0.35em;
+}
+
+.look-cover__note {
+  font-size: var(--size-small);
+}
+
+.look-aside {
+  text-align: center;
+}
+
+/* The look itself */
+
+.look-glimpse {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.look-glimpse__clock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 4rem;
+}
+
+@media (min-width: 56rem) {
+  .look-glimpse {
+    --sheet-reserve: 7rem;
+    grid-template-columns: 14rem minmax(0, 1fr) 14rem;
+  }
+
+  .look-glimpse__clock {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.look-closing {
+  display: grid;
+  min-height: 50vh;
+  place-content: center;
+  text-align: center;
+}
+
+/* Questions */
+
+.look-focus:focus {
+  outline: none;
+}
+
+.look-questions {
+  --sheet-reserve: 19rem;
+}
+
+.look-legend,
+.look-questions .choice__legend,
+.look-questions .field__label {
+  font-size: var(--size-title);
+  font-weight: 720;
+  line-height: 1.15;
+}
+
+.look-questions__moves {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.look-questions__moves > :last-child {
+  flex: 1;
+  min-height: 3.25rem;
+}
+
+@media (pointer: coarse) {
+  .look-keys {
+    display: none;
+  }
+}
+
+/* The thumbnail is tiny. The filter hides its pixel edges, not its text. */
+.look-blur .sheet__image {
+  filter: blur(6px);
+}
+
+/* Reveal */
+
+.look-verdict {
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  font-weight: 740;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+}
+
+.look-lists {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.look-lists dt {
+  margin-bottom: var(--space-1);
+  font-size: var(--size-small);
+  color: var(--ink-soft);
+}
+
+.look-reveal .look-everyone {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.look-how .look-lists dt {
+  font-size: inherit;
+  font-weight: 680;
+  color: inherit;
+}

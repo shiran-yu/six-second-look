@@ -12,7 +12,11 @@ import {
 } from "../../src/new/redaction.ts";
 import { fixtures } from "./fixtures.ts";
 
-const page = { width: 1000, height: 1400 };
+const page = {
+  data: new Uint8ClampedArray(1000 * 1400 * 4).fill(255),
+  width: 1000,
+  height: 1400,
+};
 
 // One run per word with its space, each row of text on its own row of the page.
 function layOut(text: string): TextLine[] {
@@ -175,18 +179,16 @@ test("findPrivateBoxes keeps its boxes on the page", () => {
   assert.ok(found.box.y >= 0);
 });
 
-test("redactLines replaces covered characters and nothing else", () => {
+test("redactLines replaces covered characters and keeps every other word", () => {
   const lines = layOut("Sarah Baker\nLeeds | sarah.baker@example.com | 07700 900123");
   const boxes = findPrivateBoxes(lines, page).map((found) => found.box);
   const redacted = redactLines(lines, boxes);
   const text = pageText(redacted);
   assert.equal(text.length, pageText(lines).length);
   assert.ok(!text.includes("@") && !/\d/.test(text));
-  assert.ok(text.startsWith("Sarah Baker\nLeeds | "));
-  assert.equal(
-    text.split(COVERED).length - 1,
-    "sarah.baker@example.com".length + "07700 900123".length,
-  );
+  // A space beside a box may go with it, so only what can be read is compared.
+  const readable = text.replaceAll(COVERED, " ").replace(/ +/g, " ");
+  assert.equal(readable, "Sarah Baker\nLeeds | | ");
   // The lines given in are not changed.
   assert.ok(pageText(lines).includes("sarah.baker@example.com"));
 });

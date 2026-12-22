@@ -10,8 +10,8 @@ import {
   scoreSentence,
   termReadout,
   verdictFor,
-} from "./words.ts";
-import type { TermCounts, Totals } from "./words.ts";
+} from "../../src/results/words.ts";
+import type { TermCounts, Totals } from "../../src/results/words.ts";
 
 function target(label: string, shown: number, tapped: number, recalled = 0): TermCounts {
   return { label, kind: "target", asked: false, shown, tapped, recalled, sampleShown: 0, sampleTapped: 0 };
@@ -28,12 +28,16 @@ function totals(
   score: number,
   terms: TermCounts[],
 ): Totals {
-  if (realCount === 0) {
-    return { realCount, summary: { roleCorrectRate: null, callYesRate: null, score: null }, terms };
-  }
+  const isEmpty = realCount === 0;
   return {
-    realCount,
-    summary: { roleCorrectRate: roleCorrect / realCount, callYesRate: callYes / realCount, score },
+    summary: {
+      realCount,
+      roleCorrectCount: roleCorrect,
+      callYesCount: callYes,
+      roleCorrectRate: isEmpty ? null : roleCorrect / realCount,
+      callYesRate: isEmpty ? null : callYes / realCount,
+      score: isEmpty ? null : score,
+    },
     terms,
   };
 }
@@ -77,7 +81,7 @@ test("decoys are ranked by taps", () => {
 });
 
 test("the headline with no answers", () => {
-  assert.equal(headline(totals(0, 0, 0, 0, [target("Python", 0, 0)])), "Nobody has looked yet.");
+  assert.equal(headline(totals(0, 0, 0, 0, [target("Python", 0, 0)])), "Nobody has answered yet.");
 });
 
 test("the headline names the count and one forgotten term", () => {
@@ -150,17 +154,8 @@ test("the call sentence", () => {
   assert.equal(callSentence(totals(1, 1, 1, 0, [])), "They would call.");
   assert.equal(callSentence(totals(6, 1, 0, 0, [])), "Nobody said yes to a call.");
   assert.equal(callSentence(totals(6, 1, 2, 0, [])), "2 of 6 would call.");
-  assert.equal(callSentence(totals(6, 1, 6, 0, [])), "All 6 would call.");
-});
-
-test("counts survive the trip through a rate", () => {
-  for (let all = 1; all <= 400; all++) {
-    for (const yes of [0, 1, Math.floor(all / 3), all - 1, all]) {
-      const sentence = callSentence(totals(all, 0, yes, 0, []));
-      if (all === 1 || yes === 0 || yes === all) continue;
-      assert.equal(sentence, `${yes} of ${all} would call.`);
-    }
-  }
+  assert.equal(callSentence(totals(6, 1, 6, 0, [])), "All 6 people would call.");
+  assert.equal(callSentence(totals(2, 1, 2, 0, [])), "Both people would call.");
 });
 
 test("looking now is singular for one", () => {

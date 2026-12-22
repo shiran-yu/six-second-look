@@ -1,0 +1,161 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { DeletePage } from "../results/DeletePage.tsx";
+import { HearIt } from "../results/HearIt.tsx";
+import { HedraFilm } from "../results/HedraFilm.tsx";
+import ResultsView from "../results/ResultsView.tsx";
+import { ReviewLink } from "../results/ReviewLink.tsx";
+import { problemSentence } from "../results/problem.ts";
+import type { Results as ResultsData } from "../results/types.ts";
+import { verdictFor } from "../results/words.ts";
+import { siteUrl } from "../session.ts";
+import { Button, Page, Skeleton, useLocation, useRouteParam } from "../ui/index.ts";
+
+function Message({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <div className="stack">
+      <h1>{heading}</h1>
+      <p>{children}</p>
+      <Button to="/new">Test your page</Button>
+    </div>
+  );
+}
+
+function DemoResults({ slug }: { slug: string }) {
+  const results = useQuery(api.results.forDemo, { slug });
+
+  if (results === undefined) return <Skeleton shape="sheet" />;
+  if (results === null) {
+    return <Message heading="There is no example here">The address may be mistyped.</Message>;
+  }
+
+  return (
+    <div className="stack stack--loose">
+      <div className="stack">
+        <h1 className="lede">Example results: {results.title}</h1>
+        <p>
+          This resume is fictional. The answers come from people who visited this site, except the
+          ones labelled sample.
+        </p>
+        <div className="cluster">
+          <Button to="/new">Test your page</Button>
+          <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}`}>
+            Look for six seconds yourself
+          </Button>
+        </div>
+      </div>
+      <ResultsView
+        results={results}
+        imageUrl={siteUrl(`/api/page?demo=${encodeURIComponent(slug)}`)}
+      />
+    </div>
+  );
+}
+
+interface OwnerPageProps {
+  results: ResultsData;
+  ownerKey: string;
+  deletion: ReactNode;
+}
+
+function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
+  const nobodyAnswered = results.realCount === 0;
+  // Decided once, so the link does not move away while the owner is copying it.
+  const [linkComesFirst] = useState(nobodyAnswered);
+  const script = verdictFor(results);
+  const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} />;
+
+  return (
+    <div className="stack stack--loose">
+      <div className="stack">
+        <h1 className="lede">Your results</h1>
+        <p>
+          Keep the address of this page. It is the only way back to your results, and anyone who
+          has it can read and delete them.
+        </p>
+        {script !== null && <HearIt script={script} />}
+      </div>
+      {linkComesFirst && reviewLink}
+      <ResultsView
+        results={results}
+        imageUrl={siteUrl(`/api/page?owner=${encodeURIComponent(ownerKey)}`)}
+      />
+      {script !== null && <HedraFilm ownerKey={ownerKey} />}
+      {!linkComesFirst && reviewLink}
+      {deletion}
+    </div>
+  );
+}
+
+function OwnerResults({ ownerKey }: { ownerKey: string }) {
+  const results = useQuery(api.results.forOwner, { ownerKey });
+  const remove = useMutation(api.resumes.remove);
+  const [deletion, setDeletion] = useState<"none" | "running" | "done">("none");
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const deletePage = async () => {
+    setDeletion("running");
+    setProblem(null);
+    try {
+      await remove({ ownerKey });
+      setDeletion("done");
+    } catch (error) {
+      setDeletion("none");
+      setProblem(problemSentence(error, "The page could not be deleted. Try again in a minute."));
+    }
+  };
+
+  // The query can report the page gone a moment before the mutation returns.
+  if (deletion === "done" || (deletion === "running" && results === null)) {
+    return (
+      <Message heading="Your page is deleted">
+        The page image and every answer are gone, and the review link no longer works.
+      </Message>
+    );
+  }
+  if (results === undefined) return <Skeleton shape="sheet" />;
+  if (results === null) {
+    return (
+      <Message heading="There are no results here">
+        The page was deleted, or the address is not complete. Pages are deleted 30 days after they
+        are added.
+      </Message>
+    );
+  }
+
+  return (
+    <OwnerPage
+      results={results}
+      ownerKey={ownerKey}
+      deletion={
+        <DeletePage
+          expiresAt={results.expiresAt}
+          deleting={deletion === "running"}
+          problem={problem}
+          onDelete={() => void deletePage()}
+        />
+      }
+    />
+  );
+}
+
+export default function Results() {
+  const demoSlug = useRouteParam("slug");
+  const ownerKey = useLocation().hash.slice(1);
+
+  return (
+    <Page title={demoSlug === null ? "Your results" : "Example results"} width="wide">
+      {demoSlug !== null ? (
+        <DemoResults slug={demoSlug} />
+      ) : ownerKey === "" ? (
+        <Message heading="This address is not complete">
+          Open the full results address you were given when you added your page.
+        </Message>
+      ) : (
+        <OwnerResults key={ownerKey} ownerKey={ownerKey} />
+      )}
+    </Page>
+  );
+}

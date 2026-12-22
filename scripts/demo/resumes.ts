@@ -8,7 +8,6 @@ export type DemoResume = {
   slug: string; // says nothing about the job, which is the first question
   title: string;
   posting: string; // read the way a visitor's pasted posting is
-  roleFoundBy: number; // how many of the eight sample reviewers pick the right job
   layout: Layout;
 };
 
@@ -84,9 +83,9 @@ function clearPage(): Layout {
 
 // Two columns of small type with every tool and every number: the page that says too much.
 function crowdedPage(): Layout {
-  const layout = blank("sans", LETTER, 8, 1.24);
-  const body: Style = { size: 8 };
-  const small: Style = { size: 7.5 };
+  const layout = blank("sans", LETTER, 9.7, 1.4);
+  const body: Style = { size: 9.7 };
+  const small: Style = { size: 8.8 };
 
   const header = column(layout, 22, 568, 14);
   header.row(
@@ -104,11 +103,11 @@ function crowdedPage(): Layout {
   const side = column(layout, 22, 146, 60);
   const sideHeading = (words: string): void => {
     side.space(7);
-    side.text(words, { size: 7, bold: true });
+    side.text(words, { size: 7.8, bold: true });
     side.space(1.5);
   };
   const list = (label: string, items: string): void => {
-    side.text(label, { size: 7, italic: true, grey: true });
+    side.text(label, { size: 8, italic: true, grey: true });
     side.text(items, small);
     side.space(2.5);
   };
@@ -123,13 +122,13 @@ function crowdedPage(): Layout {
   );
   list(
     "Payments",
-    "Card authorisation, ISO 8583, ACH, 3-D Secure, PCI DSS, tokenisation, chargebacks, disputes, reconciliation, double-entry ledgers",
+    "Card authorization, ISO 8583, ACH, 3-D Secure, PCI DSS, tokenization, chargebacks, disputes, reconciliation, double-entry ledgers",
   );
   sideHeading("CERTIFICATIONS");
   side.text("AWS Certified Developer, 2023", small);
   side.text("Certified Kubernetes Administrator, 2022", small);
   sideHeading("EDUCATION");
-  side.text("BS Computer Science", { size: 7, bold: true });
+  side.text("BS Computer Science", { size: 7.8, bold: true });
   side.text("Marlow Falls University, 2015", small);
   side.text("Senior project: a card terminal emulator in C", small);
   side.text("Dean's list, six of eight semesters", small);
@@ -144,30 +143,30 @@ function crowdedPage(): Layout {
   sideHeading("SPOKEN LANGUAGES");
   side.text("English, Twi, some Spanish", small);
   sideHeading("INTERESTS");
-  side.text("Trail running, sourdough, restoring a 1984 synthesiser", small);
+  side.text("Trail running, sourdough, restoring a 1984 synthesizer", small);
   sideHeading("REFERENCES");
   side.text("On request", small);
 
   const main = column(layout, 194, 396, 60);
   const mainHeading = (words: string): void => {
-    main.text(words, { size: 7.4, bold: true });
+    main.text(words, { size: 8.4, bold: true });
     main.space(1);
   };
   const job = (role: string, when: string, points: readonly string[]): void => {
-    main.row(role, { size: 7.8, bold: true }, when, small);
+    main.row(role, { size: 9.7, bold: true }, when, small);
     main.bullets(points, body);
     main.space(4);
   };
   mainHeading("SUMMARY");
   main.text(
-    "Backend engineer with ten years in payments. I build and run the services that authorise, capture and settle card and bank payments, and the ledgers behind them. Tech lead for a team of six at Tallybrook, where our services carry 1,400 payments a second at peak with 99.99% availability. I care about idempotency, clear runbooks and boring deploys. At home in Kotlin, Java, Go and SQL, and across design, code review, on-call and hiring.",
+    "Backend engineer with ten years in payments. I build and run the services that authorize, capture and settle card and bank payments, and the ledgers behind them. Tech lead for a team of six at Tallybrook, where our services carry 1,400 payments a second at peak with 99.99% availability. I care about idempotency, clear runbooks and boring deploys. At home in Kotlin, Java, Go and SQL, and across design, code review, on-call and hiring.",
     body,
   );
   main.space(5);
   mainHeading("EXPERIENCE");
   job("Senior Backend Engineer, Tallybrook", "Mar 2022 \u2013 present", [
-    "Tech lead for the six-person authorisation team: roadmap, design reviews and the on-call rota.",
-    "Rebuilt the card authorisation path in Kotlin on Kafka, cutting p99 latency from 480 ms to 190 ms at 1,400 payments a second.",
+    "Tech lead for the six-person authorization team: roadmap, design reviews and the on-call rotation.",
+    "Rebuilt the card authorization path in Kotlin on Kafka, cutting p99 latency from 480 ms to 190 ms at 1,400 payments a second.",
     "Designed idempotency keys and a retry policy that took duplicate charges from 31 a month to none in 14 months.",
     "Moved 23 services from EC2 to Kubernetes with Terraform; deploys went from weekly to 40 a day through GitHub Actions.",
     "Led the PCI DSS Level 1 assessment for our services two years running, with no findings.",
@@ -206,16 +205,16 @@ function crowdedPage(): Layout {
 
 // A letter-style page in date order: the current job and the licence the posting asks for come last.
 function buriedPage(): Layout {
-  const layout = blank("serif", A4, 10.5, 1.27);
+  const layout = blank("serif", A4, 12, 1.3);
   const page = column(layout, 64, 467, 52);
-  const body: Style = { size: 10.5 };
+  const body: Style = { size: 12 };
   const heading = (words: string): void => {
     page.space(11);
-    page.text(words, { size: 11.5, bold: true });
+    page.text(words, { size: 13, bold: true });
     page.space(2);
   };
   const job = (line: string, account: string): void => {
-    page.text(line, { size: 10.5, italic: true });
+    page.text(line, { size: 12, italic: true });
     page.text(account, body);
     page.space(6);
   };
@@ -225,7 +224,7 @@ function buriedPage(): Layout {
   page.text("Rosalind Averhill", { size: 15, bold: true }, "center");
   page.text(
     "14 Example Lane, Marlbeck \u00b7 07700 900461 \u00b7 rosalind.averhill@example.com",
-    { size: 9.5 },
+    { size: 10.5 },
     "center",
   );
 
@@ -254,7 +253,7 @@ function buriedPage(): Layout {
   );
   job(
     "2020 \u2013 present: General Manager, Quince & Cinder",
-    "I am responsible for the whole restaurant, which has 110 covers and a team of 26. I do the rota planning, the ordering and the monthly stocktake, and I recruit and train all front of house staff. Since I took over, sales have grown by 18% and food cost has come down from 34% to 29% of sales. We have kept a food hygiene rating of 5 at each of our three inspections.",
+    "I run the whole restaurant, with 110 covers and a team of 26. I do the rota planning, the ordering and the monthly stocktake, and I recruit and train all front of house staff. Since I took over, sales have grown by 18% and food cost has come down from 34% to 29% of sales. We have kept a food hygiene rating of 5 at each of our three inspections.",
   );
   page.space(-6);
 
@@ -270,7 +269,6 @@ export const demoResumes: DemoResume[] = [
   {
     slug: "demo-1",
     title: "A clear page",
-    roleFoundBy: 7,
     layout: clearPage(),
     posting: `Staff Nurse, Acute Medical Unit
 Employer: Sennick Vale Hospital
@@ -291,30 +289,29 @@ What we ask for
 - Triage of acutely unwell adults
 - Telemetry and ECG monitoring
 - Experience with Epic
-- Palliative care experience`,
+- Palliative care experience
+- Wound care`,
   },
   {
     slug: "demo-2",
     title: "A crowded page",
-    roleFoundBy: 6,
     layout: crowdedPage(),
     posting: `Senior Backend Engineer, Payments
 Company: Larkmoor
 
 About the team
-Larkmoor moves card and bank payments for 60,000 small shops. The payments team owns authorisation, settlement and the ledger.
+Larkmoor moves card and bank payments for 60,000 small shops. The payments team owns authorization, settlement and the ledger.
 
 What you will do
-- Design and run the services that authorise and settle payments
+- Design and run the services that authorize and settle payments
 - Keep the ledger correct through retries and partial failures
-- Take part in the on-call rota and write clear runbooks
+- Take part in the on-call rotation and write clear runbooks
 
 Requirements
-- Five or more years building backend services in Kotlin or Java
+- Five or more years building backend services in Kotlin
 - PostgreSQL and Kafka in production
-- Kubernetes and Terraform
-- Experience under PCI DSS
-- gRPC between services
+- Kubernetes
+- Work that passes a card security assessment
 
 Nice to have
 - Rust
@@ -326,7 +323,6 @@ Nice to have
   {
     slug: "demo-3",
     title: "A page that hides its best fact",
-    roleFoundBy: 4,
     layout: buriedPage(),
     posting: `Restaurant Manager
 Employer: Finch and Farrow
@@ -338,13 +334,16 @@ The job
 You will run the restaurant day to day, lead a team of about 25 and answer to the owners for sales, costs and standards.
 
 What we are looking for
-- A Personal Licence: you will be our designated premises supervisor
+- Personal Licence, to be our designated premises supervisor
 - Rota planning for the whole team
-- Cost control, with food cost held under 30% of sales
-- Stocktaking every month
+- Front of house experience on busy services
+- Food hygiene records that stand up to inspection
+- First Aid certificate
 - Experience with OpenTable
-- Wine knowledge; WSET Level 2 is welcome
+- WSET Level 2 is welcome
 - Allergen training for all staff
-- Menu development each season`,
+- HACCP paperwork kept up to date
+- Menu development each season
+- Silver service for private dining`,
   },
 ];

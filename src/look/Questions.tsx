@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import type { Call } from "../../shared/score.ts";
+import { problemSentence } from "../results/problem.ts";
+import { Button, Chip, Choice, Notice, TextArea } from "../ui/index.ts";
+import type { ChoiceOption } from "../ui/index.ts";
+import { GlancePicker } from "./GlancePicker.tsx";
+import { VoiceNote } from "./VoiceNote.tsx";
+import type { QuestionSet } from "./types.ts";
+import type { Point } from "./words.ts";
+
+const steps = ["remember", "job", "seen", "glance", "call"] as const;
+
+const callOptions: ChoiceOption<Call>[] = [
+  { value: "yes", label: "Yes" },
+  { value: "maybe", label: "Maybe" },
+  { value: "no", label: "No" },
+];
+
+export interface QuestionsProps {
+  ticket: string;
+  questions: QuestionSet;
+  leftTab: boolean;
+}
+
+export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [furthestStep, setFurthestStep] = useState(0);
+  const [remembered, setRemembered] = useState("");
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [roleChoice, setRoleChoice] = useState<string | null>(null);
+  const [tappedTermIds, setTappedTermIds] = useState<ReadonlySet<Id<"terms">>>(new Set());
+  const [glance, setGlance] = useState<Point | null>(null);
+  const [call, setCall] = useState<Call | null>(null);
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const answer = useMutation(api.looks.answer);
+  const speechEnabled = useQuery(api.speech.enabled, {}) === true;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const step = steps[stepIndex] ?? "remember";
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [stepIndex]);
+
+  const addWords = useCallback((words: string) => {
+    setRemembered((typed) => (typed.trim() === "" ? words : `${typed.trim()} ${words}`));
+  }, []);
+
+  const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
+    setTappedTermIds((current) => {
+      const next = new Set(current);
+      if (pressed) next.add(termId);
+      else next.delete(termId);
+      return next;
+    });
+  };
+
+  const goOn = async (event: FormEvent) => {
+    event.preventDefault();
+    if (step !== "call") {
+      setStepIndex(stepIndex + 1);
+      setFurthestStep(Math.max(furthestStep, stepIndex + 1));
+      return;
+    }
+    if (roleChoice === null || glance === null || call === null) return;
+    setSending(true);
+    setProblem(null);
+    const words = remembered.trim();
+    try {
+      await answer({
+        ticket,
+        roleChoice: Number(roleChoice),
+        ...(words === "" ? {} : { remembered: words }),
+        tappedTermIds: [...tappedTermIds],
+        glance,
+        call,
+      });
+    } catch (error) {
+      setProblem(problemSentence(error, "Your answers did not arrive. Try again."));
+      setSending(false);
+    }
+  };
+
+  const isMissing =
+    (step === "job" && roleChoice === null) ||
+    (step === "glance" && glance === null) ||
+    (step === "call" && call === null);
+  const memoryLocked = furthestStep > 0;
+
+  let nextLabel = "Next";
+  if (step === "remember" && remembered.trim() === "") nextLabel = "Skip";
+  if (step === "seen" && tappedTermIds.size === 0) nextLabel = "I saw none of these";
+  if (step === "call") nextLabel = "Finish";
+
+  return (
+    <form className="look-questions stack" onSubmit={(event) => void goOn(event)}>
+      {leftTab && stepIndex === 0 && (
+        <Notice title="You left this tab during the look">
+          The clock kept running, so the page counts as seen. Answer with what you caught.
+        </Notice>
+      )}
+      <h1 ref={heading} className="eyebrow look-focus" tabIndex={-1}>
+        Question {stepIndex + 1} of {steps.length}
+      </h1>
+
+      {step === "remember" && (
+        <>
+          <TextArea
+            label="What do you remember?"
+            value={remembered}
+            onChange={setRemembered}
+            rows={3}
+            maxLength={500}
+            disabled={memoryLocked || voiceBusy}
+            hint={
+              memoryLocked
+                ? "This answer is closed, because the later questions give things away."
+                : "A few words are enough. You cannot change this answer later."
+            }
+          />
+          {speechEnabled && !memoryLocked && (
+            <VoiceNote ticket={ticket} onWords={addWords} onBusy={setVoiceBusy} />
+          )}
+        </>
+      )}
+
+      {step === "job" && (
+        <>
+          <Choice
+            legend="Which job is this person going for?"
+            options={questions.roleOptions.map((label, index) => ({ value: String(index), label }))}
+            value={roleChoice}
+            onChange={setRoleChoice}
+          />
+          <p className="muted">Guess if you are not sure.</p>
+        </>
+      )}
+
+      {step === "seen" && (
+        <fieldset className="stack">
+          <legend className="look-legend">Tap what you saw on the page</legend>
+          <p className="muted">Some of these were never there.</p>
+          <div className="cluster">
+            {questions.chips.map(({ termId, label }) => (
+              <Chip
+                key={termId}
+                pressed={tappedTermIds.has(termId)}
+                onToggle={(pressed) => toggleTerm(termId, pressed)}
+              >
+                {label}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {step === "glance" && (
+        <>
+          <h2 className="look-legend">Tap where your eye went first</h2>
+          <p className="muted">
+            The page is blurred on purpose. A guess is fine.{" "}
+            <span className="look-keys">On a keyboard, press Tab and then the arrow keys.</span>
+          </p>
+          <GlancePicker
+            blurDataUrl={questions.blurDataUrl}
+            pageWidth={questions.pageWidth}
+            pageHeight={questions.pageHeight}
+            marker={glance}
+            onChange={setGlance}
+          />
+        </>
+      )}
+
+      {step === "call" && (
+        <Choice
+          legend="Would you call this person?"
+          options={callOptions}
+          value={call}
+          onChange={setCall}
+          layout="row"
+        />
+      )}
+
+      {problem !== null && <Notice tone="problem">{problem}</Notice>}
+
+      <div className="look-questions__moves">
+        {stepIndex > 0 && (
+          <Button variant="quiet" disabled={sending} onClick={() => setStepIndex(stepIndex - 1)}>
+            Back
+          </Button>
+        )}
+        <Button type="submit" disabled={isMissing} busy={sending || voiceBusy}>
+          {nextLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}

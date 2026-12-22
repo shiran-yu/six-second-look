@@ -146,3 +146,47 @@ export function hasVisibleInk(pixels: Pixels, box: Box): boolean {
   }
   return false;
 }
+
+// Letters of one word stand closer together than this many blank columns; words do not.
+const BLANK_COLUMNS_BETWEEN_WORDS = 3;
+
+function edgeInGap(pixels: Pixels, box: Box, edge: number, outward: 1 | -1, reach: number): number {
+  const isBlank = (column: number) =>
+    !hasVisibleInk(pixels, { x: column, y: box.y, width: 1, height: box.height });
+  const firstOutside = outward === 1 ? edge : edge - 1;
+
+  let blankColumns = 0;
+  while (
+    blankColumns < BLANK_COLUMNS_BETWEEN_WORDS &&
+    isBlank(firstOutside - outward * (blankColumns + 1))
+  ) {
+    blankColumns++;
+  }
+  let lastWithInk = firstOutside - outward * (blankColumns + 1);
+  if (blankColumns === BLANK_COLUMNS_BETWEEN_WORDS) return edge;
+
+  for (let step = 0; step < reach; step++) {
+    const column = firstOutside + outward * step;
+    if (isBlank(column)) {
+      blankColumns++;
+    } else {
+      blankColumns = 0;
+      lastWithInk = column;
+    }
+    if (blankColumns === BLANK_COLUMNS_BETWEEN_WORDS) {
+      const inkEdge = outward === 1 ? lastWithInk + 1 : lastWithInk;
+      return outward === 1 ? Math.max(edge, inkEdge) : Math.min(edge, inkEdge);
+    }
+  }
+  return edge;
+}
+
+/**
+ * Widens a box until both sides stand in a gap between words, so that no letter is half
+ * covered. A side with no gap within `reach` pixels stays where it is.
+ */
+export function widenToGaps(pixels: Pixels, box: Box, reach: number): Box {
+  const left = edgeInGap(pixels, box, Math.floor(box.x), -1, reach);
+  const right = edgeInGap(pixels, box, Math.ceil(box.x + box.width), 1, reach);
+  return { x: left, y: box.y, width: right - left, height: box.height };
+}

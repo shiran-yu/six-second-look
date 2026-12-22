@@ -1,0 +1,355 @@
+import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import { buildTest } from "../../shared/terms.ts";
+import { exportPage } from "../new/canvas.ts";
+import { CoverEditor, newCover } from "../new/CoverEditor.tsx";
+import type { Cover } from "../new/CoverEditor.tsx";
+import { FileStep } from "../new/FileStep.tsx";
+import { LinksStep } from "../new/LinksStep.tsx";
+import { pageText } from "../new/pageText.ts";
+import { PostingStep } from "../new/PostingStep.tsx";
+import { PageProblem } from "../new/problem.ts";
+import { readPage } from "../new/readPage.ts";
+import type { ReadPage } from "../new/readPage.ts";
+import { redactLines, redactText } from "../new/redaction.ts";
+import { placeTerms } from "../new/testTerms.ts";
+import { TestStep } from "../new/TestStep.tsx";
+import { useLeaveWarning } from "../new/useLeaveWarning.ts";
+import "../new/new.css";
+import { problemSentence } from "../results/problem.ts";
+import { guestKey } from "../session.ts";
+import { Button, Notice, Page, Skeleton, TextArea } from "../ui/index.ts";
+
+interface CreatedPage {
+  slug: string;
+  ownerKey: string;
+}
+
+const UNSAVED_WORK = "Leave this page? Your resume and the boxes are only in this tab and will be lost.";
+const UNSAVED_LINK = "Leave this page? You have not copied your results link, and it is not shown again.";
+
+async function uploadImage(uploadUrl: string, image: Blob): Promise<Id<"_storage">> {
+  try {
+    const response = await fetch(uploadUrl, {
+      method: "POST",
+      headers: { "Content-Type": image.type },
+      body: image,
+    });
+    if (!response.ok) throw new Error(`upload answered ${response.status}`);
+    const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
+    return storageId;
+  } catch {
+    throw new PageProblem("The page did not upload. Check your connection and try again.");
+  }
+}
+
+function WhatLeaves() {
+  return (
+    <div className="split">
+      <div className="stack stack--tight">
+        <h3>What is sent when you create the test</h3>
+        <ul>
+          <li>The covered picture of page one, and a tiny blurred copy of it</li>
+          <li>The four job titles and the terms above, and where each term is on the page</li>
+          <li>What the posting asks for and your page does not say</li>
+          <li>The posting was already sent in step 3, to read what the job asks for</li>
+        </ul>
+        <p>It is deleted after 30 days, or when you delete it from your results.</p>
+      </div>
+      <div className="stack stack--tight">
+        <h3>What stays in this browser</h3>
+        <ul>
+          <li>Your file</li>
+          <li>The text of your resume</li>
+          <li>Everything under a black box</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export default function New() {
+  const [read, setRead] = useState<ReadPage | null>(null);
+  const [reading, setReading] = useState(false);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
+  const [covers, setCovers] = useState<Cover[]>([]);
+  const [checked, setChecked] = useState(false);
+  const [pastedResume, setPastedResume] = useState("");
+  const [postingId, setPostingId] = useState<Id<"postings"> | null>(null);
+  const [roleTitle, setRoleTitle] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<readonly string[]>([]);
+  const [seed] = useState(Math.random);
+  const [creating, setCreating] = useState(false);
+  const [createProblem, setCreateProblem] = useState<string | null>(null);
+  const [created, setCreated] = useState<CreatedPage | null>(null);
+  const [resultsLinkCopied, setResultsLinkCopied] = useState(false);
+  const latestFile = useRef<File | null>(null);
+
+  const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
+  const requestUploadUrl = useMutation(api.resumes.uploadUrl);
+  const createResume = useMutation(api.resumes.create);
+
+  const nothingToLose = created === null ? read === null : resultsLinkCopied;
+  useLeaveWarning(nothingToLose ? null : created === null ? UNSAVED_WORK : UNSAVED_LINK);
+
+  const openFile = async (file: File) => {
+    latestFile.current = file;
+    setReading(true);
+    setFileProblem(null);
+    try {
+      const page = await readPage(file);
+      if (latestFile.current !== file) return;
+      setRead(page);
+      setCovers(page.privateBoxes.map(newCover));
+      setChecked(false);
+      setPastedResume("");
+      setRemoved([]);
+    } catch (error) {
+      if (latestFile.current !== file) return;
+      setFileProblem(
+        error instanceof PageProblem
+          ? error.message
+          : "This file could not be opened. Try another copy of it.",
+      );
+    } finally {
+      if (latestFile.current === file) setReading(false);
+    }
+  };
+
+  const changeCovers = (next: Cover[]) => {
+    setCovers(next);
+    setChecked(false);
+  };
+
+  const choosePosting = (id: Id<"postings"> | null) => {
+    setPostingId(id);
+    setRoleTitle(null);
+    setRemoved([]);
+  };
+
+  const coveredLines = useMemo(() => {
+    if (read === null || read.lines === null) return null;
+    return redactLines(
+      read.lines,
+      covers.map((cover) => cover.box),
+    );
+  }, [read, covers]);
+
+  const readyPosting = posting?.status === "ready" ? posting : null;
+  const shownRoleTitle = roleTitle ?? readyPosting?.title ?? "";
+  const testedRoleTitle = useDeferredValue(shownRoleTitle);
+  const testedPaste = useDeferredValue(pastedResume);
+  const hasResumeText = coveredLines !== null || testedPaste.trim() !== "";
+
+  const built = useMemo(() => {
+    if (!checked || !hasResumeText || readyPosting === null) return null;
+    return buildTest({
+      resumeText: coveredLines === null ? redactText(testedPaste) : pageText(coveredLines),
+      posting: { title: readyPosting.title ?? null, terms: readyPosting.terms },
+      roleTitle: testedRoleTitle,
+      seed,
+    });
+  }, [checked, hasResumeText, readyPosting, coveredLines, testedPaste, testedRoleTitle, seed]);
+
+  const terms = useMemo(() => {
+    if (built === null || !built.ok || read === null) return [];
+    const kept = built.terms.filter((term) => !removed.includes(term.label));
+    return placeTerms(kept, coveredLines, read.picture);
+  }, [built, removed, read, coveredLines]);
+
+  const create = async () => {
+    if (read === null || postingId === null || built === null || !built.ok) return;
+    setCreating(true);
+    setCreateProblem(null);
+    try {
+      const image = await exportPage(
+        read.picture,
+        covers.map((cover) => cover.box),
+      );
+      const uploadUrl = await requestUploadUrl({ guestKey: guestKey() });
+      const pageStorageId = await uploadImage(uploadUrl, image.blob);
+      setCreated(
+        await createResume({
+          guestKey: guestKey(),
+          pageStorageId,
+          pageWidth: image.width,
+          pageHeight: image.height,
+          blurDataUrl: image.blurDataUrl,
+          roleOptions: built.roleOptions,
+          roleAnswer: built.roleAnswer,
+          postingId,
+          // A term the owner took out of the test is not reported as missing either.
+          missingTerms: built.missingTerms.filter((term) => !removed.includes(term)),
+          terms,
+        }),
+      );
+    } catch (error) {
+      const fallback = "The test could not be created. Try again in a minute.";
+      setCreateProblem(
+        error instanceof PageProblem ? error.message : problemSentence(error, fallback),
+      );
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  if (created !== null) {
+    return (
+      <Page title="Your links">
+        <LinksStep
+          slug={created.slug}
+          ownerKey={created.ownerKey}
+          onResultsLinkCopied={() => setResultsLinkCopied(true)}
+        />
+      </Page>
+    );
+  }
+
+  const isPostingFailed = posting === null || posting?.status === "failed";
+  const isPostingRead = postingId !== null && !isPostingFailed;
+
+  return (
+    <Page title="Test your page" width="wide">
+      <div className="stack stack--loose">
+        <div className="stack">
+          <h1>Test your page</h1>
+          <p className="lede">
+            Your file and its text stay in this browser. Nothing from your resume is sent until you
+            press Create, and then only a picture you have checked and a short list of terms.
+          </p>
+        </div>
+
+        <section className="stack" inert={creating}>
+          <h2>1. Your resume</h2>
+          <FileStep hasPage={read !== null} onFile={(file) => void openFile(file)} />
+          {reading && <p role="status">Opening the page.</p>}
+          {fileProblem !== null && <Notice tone="problem">{fileProblem}</Notice>}
+        </section>
+
+        {read !== null && (
+          <>
+            <section className="stack" inert={creating}>
+              <h2>2. Cover what is private</h2>
+              {read.pageCount > 1 && (
+                <p>
+                  Your file has {read.pageCount} pages. Only page one is used, because that is what
+                  a first look sees.
+                </p>
+              )}
+              {read.lines === null ? (
+                <Notice title="We cannot read the words in this file">
+                  It is a picture or a scan, so nothing could be found and covered for you. Cover
+                  your email, phone number, address and links yourself.
+                </Notice>
+              ) : (
+                <p>
+                  We covered the emails, phone numbers, links and street addresses we could
+                  recognise. <strong>We cannot recognise names.</strong> Cover yours if you do not
+                  want it seen, and check that nothing was missed.
+                </p>
+              )}
+              <CoverEditor picture={read.picture} covers={covers} onChange={changeCovers} />
+              <label className="new-check">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(event) => setChecked(event.target.checked)}
+                />
+                I checked the page. Everything I want to hide is under a black box.
+              </label>
+              {read.lines === null && (
+                <TextArea
+                  label="Paste the text of page one"
+                  value={pastedResume}
+                  onChange={setPastedResume}
+                  rows={8}
+                  hint="It is used here to choose the terms and is not sent. Leave out anything you covered."
+                />
+              )}
+            </section>
+
+            <section className="stack" inert={creating}>
+              <h2>3. The job</h2>
+              {posting === null && (
+                <Notice tone="problem">That posting is no longer here. Add it again.</Notice>
+              )}
+              {posting?.status === "failed" && (
+                <Notice tone="problem" title="The posting could not be read">
+                  {posting.error ?? "The site did not let us read the page. Paste the text instead."}
+                </Notice>
+              )}
+              {!isPostingRead && (
+                <>
+                  <p>What the posting asks for decides what people are tested on.</p>
+                  <PostingStep onPosting={choosePosting} />
+                </>
+              )}
+              {isPostingRead && readyPosting === null && (
+                <>
+                  <p role="status">Reading the posting. This can take a minute.</p>
+                  <Skeleton lines={2} />
+                  <Button variant="quiet" onClick={() => choosePosting(null)}>
+                    Stop and paste the text
+                  </Button>
+                </>
+              )}
+              {readyPosting !== null && (
+                <>
+                  <p role="status">
+                    <strong>{readyPosting.title ?? "Untitled posting"}</strong>
+                    {readyPosting.employer ? `, ${readyPosting.employer}` : ""}.{" "}
+                    {readyPosting.terms.length === 1
+                      ? "We found 1 term it asks for."
+                      : `We found ${readyPosting.terms.length} terms it asks for.`}
+                  </p>
+                  <Button variant="quiet" onClick={() => choosePosting(null)}>
+                    Use another posting
+                  </Button>
+                </>
+              )}
+            </section>
+
+            <section className="stack">
+              <h2>4. The test</h2>
+              {built === null ? (
+                <div>
+                  <p>Before the test can be made:</p>
+                  <ul>
+                    {!checked && <li>check the page and tick the box in step 2</li>}
+                    {!hasResumeText && <li>paste the text of page one in step 2</li>}
+                    {readyPosting === null && <li>add the job posting in step 3</li>}
+                  </ul>
+                </div>
+              ) : (
+                <>
+                  <div inert={creating}>
+                    <TestStep
+                      roleTitle={shownRoleTitle}
+                      onRoleTitle={setRoleTitle}
+                      built={built}
+                      terms={terms}
+                      removedCount={removed.length}
+                      onRemove={(label) => setRemoved([...removed, label])}
+                      onRestore={() => setRemoved([])}
+                    />
+                  </div>
+                  {built.ok && (
+                    <>
+                      <WhatLeaves />
+                      {createProblem !== null && <Notice tone="problem">{createProblem}</Notice>}
+                      <Button size="large" busy={creating} onClick={() => void create()}>
+                        {creating ? "Creating the test" : "Create the test"}
+                      </Button>
+                    </>
+                  )}
+                </>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </Page>
+  );
+}

@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { Cover } from "../look/Cover.tsx";
+import { LookFlow } from "../look/LookFlow.tsx";
+import { linkMemory } from "../look/memory.ts";
+import { Button, Page, Skeleton, useRouteParam } from "../ui/index.ts";
+
+export default function Look() {
+  const slug = useRouteParam("slug") ?? "";
+  const [memory] = useState(() => linkMemory(slug));
+  const page = useQuery(api.resumes.forReview, { slug });
+
+  if (page === undefined) {
+    return (
+      <Page title="A six second look">
+        <Skeleton />
+      </Page>
+    );
+  }
+
+  if (page === null) {
+    return (
+      <Page title="Link closed">
+        <div className="stack">
+          <h1 className="title">This link does not work any more.</h1>
+          <p>
+            Pages are deleted after 30 days, or sooner when their owner removes them. If you typed
+            the link, check it for a missing letter.
+          </p>
+          <Button to="/">Try a made-up resume</Button>
+        </div>
+      </Page>
+    );
+  }
+
+  const isDemo = page.kind === "demo";
+  return (
+    <LookFlow
+      title="A six second look"
+      chooseSlug={async () => slug}
+      memory={memory}
+      opening={(start, problem) => (
+        <Cover
+          eyebrow={isDemo ? "A made-up resume" : "Someone asked for your first look"}
+          note="Then the page is gone and five short questions follow. No name, no account."
+          problem={problem}
+          onStart={start}
+        />
+      )}
+    />
+  );
+}

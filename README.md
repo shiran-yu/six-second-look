@@ -1,0 +1,114 @@
+# Six Second Look
+
+You put your resume in front of a real person for six seconds, timed by the server. Then you see what they remembered, which of it the job posting asks for, and how much of it was guessing.
+
+The app is not deployed yet, and Firecrawl, AssemblyAI and Hedra have not been called from a running deployment.
+
+## Partners
+
+| Partner | What it does | File |
+|---|---|---|
+| Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
+| Firecrawl | Reads a job posting from its link. The posting decides which terms are tested | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
+| AssemblyAI | Optional. Turns a spoken "what do you remember" into text | [`convex/speech.ts`](convex/speech.ts) |
+| Hedra | Optional, and off: the wallet is not funded, so it has made no film. Films a spoken summary of the results | [`convex/verdicts.ts`](convex/verdicts.ts) |
+
+The app works on Convex alone. Without a Firecrawl key, visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and the browser's own voice reads the summary.
+
+Four Convex components, each with one job:
+
+| Component | Job |
+|---|---|
+| `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
+| `@convex-dev/rate-limiter` | Limits uploads, looks, postings, recordings and films |
+| `@convex-dev/aggregate` | Counts finished looks per page and for the whole site |
+| `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
+
+## How the one-time look works
+
+1. Opening a review link gives the reviewer a ticket. The ticket is `ready`.
+2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
+3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back.
+4. The browser shows the page for six seconds from the moment it appears, then removes it.
+5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions are sent only after that.
+6. The answer is accepted once, within 15 minutes.
+
+What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
+
+"Six seconds" comes from an eye-tracking study whose methods are disputed. Here it is a short, fixed first look, not a claim about how recruiters read. The "How it works" page links the study and a critique.
+
+## The score
+
+Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys), and they come first from what the posting asks for and the page never says.
+
+```
+score = targets remembered / targets shown - decoys tapped / decoys shown
+```
+
+A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and taps 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. The page's score is the mean over real reviewers, the newest hundred at most.
+
+No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](shared/terms.ts), and the measuring is done by people.
+
+The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
+
+## Privacy
+
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms and the job titles offered.
+- Review links are unlisted. The results link is a separate secret.
+- A page, its picture and its answers are deleted after 30 days, or at once from the results page.
+- Pasted posting text is not stored, only the title, the employer and the terms found in it.
+- Firecrawl receives the posting's link and nothing about you.
+- A recording is deleted from storage once its words are back, and AssemblyAI is asked to delete its transcript.
+
+## Run it
+
+You need Node 22.18 or later and a Convex account. Choose a cloud deployment when asked: in development the page image comes from the deployment's `.convex.site` address.
+
+```sh
+npm install
+npx convex dev             # creates the deployment, writes .env.local, keeps running
+npx convex run seed:run    # in a second terminal: adds the example resumes
+npm run dev
+```
+
+Partner keys are optional and are set on the deployment, never in a file:
+
+```sh
+npx convex env set FIRECRAWL_API_KEY
+```
+
+The names are in [`.env.example`](.env.example).
+
+## Deploy
+
+```sh
+npm run deploy
+npx convex run seed:run --prod
+```
+
+`npm run deploy` pushes the backend, then builds the site and uploads it to the same deployment. Production has its own environment, so set its keys with `npx convex env set --prod`. `seed:run` can be run again at any time: it replaces an example page only when its content has changed, and the old page's answers go with it.
+
+## Tests
+
+```sh
+npm run test:unit    # parsing, term matching, scoring and redaction, on plain Node
+npm test             # the same, then the Convex functions
+npm run typecheck    # needs convex/_generated, which npx convex dev writes
+npm run demo:build   # lays out the example resumes again and checks them
+```
+
+`demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page.
+
+## Where things are
+
+| Folder | Holds |
+|---|---|
+| `convex/` | Schema, functions, routes, scheduled jobs and components |
+| `shared/` | Reading resumes and postings, matching terms and scoring. Plain TypeScript, used by the browser and the server |
+| `src/` | The React app |
+| `scripts/` | The example resumes and the program that lays them out |
+| `tests/` | Unit tests and Convex function tests |
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE). The Atkinson Hyperlegible fonts in `public/fonts` have their own licence, included beside them.

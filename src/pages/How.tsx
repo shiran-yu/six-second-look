@@ -1,0 +1,147 @@
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { Button, Page } from "../ui/index.ts";
+import "../look/look.css";
+
+const study2012 =
+  "https://web.archive.org/web/20181220194438/http://www.bu.edu/com/files/2018/10/TheLadders-EyeTracking-StudyC2.pdf";
+const study2018 =
+  "https://web.archive.org/web/20210110010358/https://www.theladders.com/static/images/basicSite/pdfs/TheLadders-EyeTracking-StudyC2.pdf";
+const critique2020 = "https://www.ere.net/articles/is-the-6-second-resume-scan-a-myth";
+
+export default function How() {
+  const speechEnabled = useQuery(api.speech.enabled, {});
+
+  return (
+    <Page title="How it works">
+      <article className="stack stack--loose look-how">
+        <h1 className="title">How it works</h1>
+
+        <section className="stack">
+          <h2>What is measured</h2>
+          <p>
+            One person sees one page for six seconds. Then the page goes and they answer five
+            questions: what they remember, which job it is for, which terms they saw, where their
+            eye went first, and whether they would call.
+          </p>
+          <p>
+            The terms come from the resume. Mixed in are terms that sound right for the job but are
+            not on the page. People tap things they expect to see, and those extra terms show how
+            much of an answer is guessing.
+          </p>
+        </section>
+
+        <section className="stack">
+          <h2>How the score works</h2>
+          <p>
+            The score is the share of real terms a person remembered, minus the share of absent
+            terms they tapped. A term counts once, whether they named it from memory or tapped it.
+          </p>
+          <p>
+            Say someone remembers 4 of 7 real terms and taps 1 of 5 absent ones. That is 57 percent
+            minus 20 percent, so 37. Tapping everything scores 0.
+          </p>
+          <p>
+            Sample answers on the made-up resumes are grey, labelled, and never counted. A few
+            answers say little, so read small numbers as hints.
+          </p>
+        </section>
+
+        <section className="stack">
+          <h2>What the timer can and cannot stop</h2>
+          <p>
+            The server hands the page out once per look. Reloading does not bring it back, and the
+            questions stay closed until the server's own clock has run out. The six seconds on
+            screen are counted in the browser from the moment the page appears, so a slow connection
+            does not shorten them.
+          </p>
+          <p>
+            It cannot stop a screenshot, a second phone, or someone who asks for another look from a
+            different browser. Send the link to people you trust, and cover your contact details
+            first.
+          </p>
+        </section>
+
+        <section className="stack">
+          <h2>Where six seconds comes from</h2>
+          <p>
+            In 2012 the job site TheLadders tracked the eyes of 30 recruiters and{" "}
+            <a href={study2012}>reported about six seconds</a> for the first yes or no. In 2018 it{" "}
+            <a href={study2018}>reported 7.4 seconds</a>.
+          </p>
+          <p>
+            The number is contested. The 2012 report also promoted the company's own resume writing
+            service, and the 2018 one does not say how many recruiters took part.{" "}
+            <a href={critique2020}>A recruiter's critique from 2020</a> lists what is missing. We use
+            six seconds as a short, fixed first look, not as a fact about how every recruiter reads.
+          </p>
+        </section>
+
+        <section className="stack">
+          <h2>What is stored, and for how long</h2>
+          <ul className="stack stack--tight">
+            <li>
+              Your resume file and its full text stay in your browser. The server gets a picture of
+              one page with your covers painted in, a tiny blurred copy, the terms being tested and
+              the job titles offered.
+            </li>
+            <li>
+              Answers are stored with the page, including anything a reviewer typed or said from memory.
+              We do not ask reviewers for a name. A random key in the browser keeps it to one answer
+              per browser.
+            </li>
+            <li>
+              A page and its answers are deleted after 30 days, or when you press delete on your
+              results page.
+            </li>
+            <li>
+              From a job posting we keep the link, the title, the employer and the terms, for up to
+              about 40 days. Text you paste is not kept.
+            </li>
+          </ul>
+        </section>
+
+        <section className="stack">
+          <h2>Which service does what</h2>
+          <dl className="look-lists">
+            <div>
+              <dt>Convex</dt>
+              <dd>
+                Runs the site, the clock, the database and the live results, and holds the page
+                pictures.
+              </dd>
+            </div>
+            <div>
+              <dt>Firecrawl</dt>
+              <dd>
+                Reads a job posting when you give a link. It gets the link and nothing about you or
+                your resume. If you paste the text, it is not used.
+              </dd>
+            </div>
+            <div>
+              <dt>AssemblyAI</dt>
+              <dd>
+                {speechEnabled === undefined && "Checking whether spoken answers are switched on."}
+                {speechEnabled === false &&
+                  "Not switched on. It would turn a spoken answer into text. For now, answers are typed."}
+                {speechEnabled === true &&
+                  "Turns a spoken answer into text. The recording is deleted once the words are back, and we ask AssemblyAI to delete its transcript."}
+              </dd>
+            </div>
+            <div>
+              <dt>Hedra</dt>
+              <dd>
+                Can turn the summary into a short film, and only when it is switched on. When it is
+                not switched on, the results page has no film button and nothing on this site is made
+                by Hedra. A film it did make is labelled. The read-aloud button is your browser's
+                own voice.
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <Button to="/">Try a look</Button>
+      </article>
+    </Page>
+  );
+}

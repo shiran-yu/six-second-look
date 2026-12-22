@@ -99,7 +99,13 @@ export function MarkedPage({
       </Sheet>
 
       <figcaption className="results-caption stack stack--tight">
-        {linkedTerm === undefined ? (
+        {linkedTerm !== undefined ? (
+          <p>{termReadout(linkedTerm)}</p>
+        ) : results.realCount === 0 ? (
+          <p>
+            Each outline is a term people are asked about. The highlighter fills in as they answer.
+          </p>
+        ) : (
           <p>
             Remembered by <Mark tone="remembered">everyone</Mark> down to{" "}
             <Mark tone="remembered" strength={0.25}>
@@ -107,8 +113,6 @@ export function MarkedPage({
             </Mark>
             . A thin outline means nobody. Select a mark to see its count.
           </p>
-        ) : (
-          <p>{termReadout(linkedTerm)}</p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}
         {unplacedCount > 0 && (
