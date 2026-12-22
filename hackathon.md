@@ -3,23 +3,23 @@
 - **Project:** Six Second Look
 - **Event:** Build Break
 - **What it does:** Shows your resume to a real person for six seconds, then shows you what they remembered and how much of it the job posting asks for. The server hands the page out once per look and opens the questions only after its own clock has closed the look.
-- **Live app:** not deployed
+- **Live app:** https://lovely-lion-470.convex.site
 - **Repo:** private
 - **Frontend:** Convex static hosting
-- **Convex deployment:** not deployed
+- **Convex deployment:** https://lovely-lion-470.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter, @convex-dev/aggregate, @convex-dev/workpool
 - **Partner stack:** convex, firecrawl, assemblyai, hedra
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
-- **AI models:** no language model; universal-2 (AssemblyAI speech to text) when its key is set; elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
+- **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T15:25:02Z
+- **Last updated:** 2026-12-22T18:39:51Z
 
 ## Partner evidence
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and the posting decides which terms are tested; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text, hidden when no key is set; not yet called (`convex/speech.ts`, `src/look/VoiceNote.tsx`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22 (`convex/speech.ts`, `src/look/VoiceNote.tsx`)
 - **Hedra:** wired but off, because the wallet is not funded; it would film a spoken summary, reads the balance before anything that costs money, and has made no film (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
 
 ## How it works
@@ -67,3 +67,20 @@ reader covers more trades (`shared/lexicon.ts`). Added a browser walk through
 the whole app and checks on every push; both pass, on a local Convex backend
 and on a cloud development deployment (`tests/e2e/walkthrough.ts`,
 `.github/workflows/check.yml`).
+
+### 2026-12-22 - 9072437
+On an example resume the page now comes back blank except for what the reader
+remembered, with a switch for the whole page (`src/look/DemoReveal.tsx`). The
+upload screen offers a made-up resume and posting to try (`src/new/example.ts`).
+A person gets one retry within a minute (`convex/looks.ts`). A recording needs
+the speaker's agreement first, and the server refuses one without it
+(`src/look/VoiceNote.tsx`, `convex/http.ts`). A pasted posting that no page uses
+goes after a day (`convex/resumes.ts`). The posting reader covers 28 lines of
+work (`shared/lexicon.ts`). Added what is claimed and what is not (`CLAIMS.md`,
+`LIMITS.md`). The functions run on the cloud development deployment.
+
+### 2026-12-22 - 64a6d05
+Uploaded the current interface and turned on AssemblyAI in the live app. The
+first real recording, 6 seconds of a synthetic voice, came back as text in about
+4 seconds (`convex/speech.ts`). The same request without the speaker's agreement
+was refused (`convex/http.ts`).

@@ -16,7 +16,7 @@
 ## Partner services
 
 - **Firecrawl** has not been called from a running deployment yet. Pasted postings work without it.
-- **AssemblyAI** has not been called yet. Without its key the microphone is hidden.
+- **AssemblyAI** has transcribed one recording on the live deployment, spoken by a synthetic voice in clear English. We have not measured accents, noise or other languages.
 - **Hedra** is off. The wallet is not funded, and the app has made no film.
 
 ## Not built, on purpose
