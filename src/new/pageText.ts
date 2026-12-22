@@ -54,13 +54,28 @@ const INVISIBLE_CHARACTERS =
 
 const WORD_CHARACTER = /[\p{L}\p{N}]/u;
 
-// Width of a character next to a lower-case "n", close enough for common fonts.
+// Character widths of Arial in thousandths of the font size. Other common fonts are close in proportion.
+const WIDTHS = new Map(
+  (
+    [
+      [222, "'ijl|"],
+      [278, " !,./:;[]\\ftI"],
+      [333, "r()-`\""],
+      [500, "ckvsxyzJ"],
+      [584, "+<=>"],
+      [611, "FTZ"],
+      [667, "ABEKPSVXY&"],
+      [722, "CDHNRUw"],
+      [778, "GOQ"],
+      [833, "Mm"],
+      [944, "W%@—"],
+    ] as const
+  ).flatMap(([width, characters]) => [...characters].map((character) => [character, width] as const)),
+);
+const USUAL_WIDTH = 556;
+
 function characterWidth(character: string): number {
-  if (" .,:;'|!iljtfrI()[]-/".includes(character)) return 0.5;
-  if ("MW@%".includes(character)) return 1.7;
-  if ("mw".includes(character)) return 1.4;
-  if (character >= "A" && character <= "Z") return 1.25;
-  return 1;
+  return WIDTHS.get(character) ?? USUAL_WIDTH;
 }
 
 function characterEdges(text: string, box: Box): number[] {

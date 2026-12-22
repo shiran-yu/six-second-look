@@ -100,9 +100,12 @@ npx convex run seed:run --prod
 ```sh
 npm run test:unit    # parsing, matching, scoring, redaction and the example pages, on plain Node
 npm test             # the same, then the Convex functions
-npm run typecheck    # needs convex/_generated, which npx convex dev writes
+npm run typecheck
 npm run demo:build   # lays out the example resumes again and checks them
+npm run test:e2e -- http://localhost:5173   # walks the whole running app in Chromium
 ```
+
+The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, and deletes the page. GitHub Actions runs all of this on every push, against a Convex backend on the same machine.
 
 `demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page. The unit tests run the same check, and fail when the written pages no longer match the script.
 
