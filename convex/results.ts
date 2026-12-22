@@ -9,9 +9,9 @@ import { ROBOT_REVIEWER_KEY } from "./robot.ts";
 import { boxValidator, callValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import { scoreAnswer, summarise } from "../shared/score.ts";
+import { MOST_EXTRAS } from "../shared/terms.ts";
 
 export const MOST_TESTED_TERMS = 24;
-export const MOST_EXTRAS = 12;
 export const MOST_TERMS = MOST_TESTED_TERMS + MOST_EXTRAS; // stored with one page
 const NEWEST_ANSWERS = 100;
 const MOST_LOOKING_NOW = 20;

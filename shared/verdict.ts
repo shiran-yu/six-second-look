@@ -9,6 +9,7 @@ export type VerdictTerm = {
   shown: number;
   recalled: number;
   remembered: number; // people who tapped it, named it, or both
+  notReached: number; // people who did not remember it and never had it on screen
   sampleShown: number;
   sampleTapped: number;
 };
@@ -44,6 +45,8 @@ export function verdictFor(totals: VerdictTotals): string | null {
   const topMissed = answered
     .toReversed()
     .filter((term) => rememberedShare(term) < bestShare && !topRemembered.includes(term.label))
+    // Nobody missed a term that everyone either remembered or never saw.
+    .filter((term) => term.notReached === 0 || term.remembered + term.notReached < term.shown)
     .slice(0, 2)
     .map((term) => term.label);
 

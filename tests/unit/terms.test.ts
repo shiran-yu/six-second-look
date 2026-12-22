@@ -4,6 +4,7 @@ import { occupations } from "../../shared/lexicon.ts";
 import {
   buildTest,
   candidateTerms,
+  isName,
   matchTerms,
   namedTerms,
   oneOf,
@@ -53,7 +54,8 @@ function checkTest(resume: string, role: string | null, built: PassedTest): void
   const decoys = built.terms.filter((term) => term.kind === "decoy");
   assert.ok(built.terms.length <= 12);
   assert.ok(targets.length >= 4 && targets.length <= 7, `targets: ${targets.length}`);
-  assert.ok(decoys.length >= 3, `decoys: ${decoys.length}`);
+  assert.ok(decoys.length >= 3 && decoys.length <= 5, `decoys: ${decoys.length}`);
+  assert.ok(decoys.length <= 3 || decoys.every((decoy) => isName(decoy.label)), "an ability only to reach three");
   assert.equal(new Set(built.terms.map((term) => term.label.toLowerCase())).size, built.terms.length);
 
   for (const term of built.terms) {
@@ -333,25 +335,68 @@ test("pickDecoys never returns a term the page says or nearly says", () => {
   const page = "Stock control and stocktaking. Cash-handling. Customer services desk. Uses Shopify.";
   const decoys = pickDecoys({
     pageText: page,
-    missingTerms: ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Upselling", "Stock"],
+    missingTerms: ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Upselling", "Stock", "Magento"],
     occupation: "retail",
     avoid: ["Cashier", "Store Manager"],
     count: 40,
     seed: 7,
   });
   const labels = decoys.map((decoy) => decoy.label);
-  assert.ok(labels.includes("Upselling"));
-  for (const blocked of ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Stock", "Stocktaking"]) {
+  assert.equal(labels[0], "Magento");
+  for (const blocked of ["Stock Control", "Cash Handling", "Customer Service", "Shopify", "Stock", "Upselling"]) {
     assert.ok(!labels.includes(blocked), blocked);
   }
-  assert.ok(decoys.filter((decoy) => decoy.asked).every((decoy) => decoy.label === "Upselling"));
-  assert.ok(labels.length > 10);
+  assert.ok(decoys.filter((decoy) => decoy.asked).every((decoy) => decoy.label === "Magento"));
+  assert.ok(labels.length > 10 && labels.every(isName));
+});
+
+test("a name is a product, a standard, a certificate or a language", () => {
+  const names = ["Power BI", "NCLEX", "SAP", "Spanish", "HACCP", "MarketMan", "OESC", "5S", "ACCA", "Epic", "dbt"];
+  for (const term of names) assert.ok(isName(term), term);
+  const others = [
+    "leadership", "rota", "year-end", "code review", "analytical skills", "people's homes", "CRM", "KPIs", "English",
+    "High school diploma", "associate degree", "Driving licence", "Forklift licence", "Level 2 Teaching Assistant",
+  ];
+  for (const term of others) assert.ok(!isName(term), term);
+});
+
+test("an ability is a decoy only when there are fewer than three names", () => {
+  const input = { pageText: "Payroll clerk", avoid: [], count: 5, seed: 1 };
+  const missingTerms = ["leadership", "Loss Prevention", "Spanish", "High school diploma"];
+  const inRetail = pickDecoys({ ...input, missingTerms, occupation: "retail" });
+  assert.deepEqual(inRetail.map((decoy) => decoy.asked), [true, false, false, false, false]);
+  assert.ok(inRetail.every((decoy) => isName(decoy.label)));
+
+  const retail = occupations.find((occupation) => occupation.id === "retail")!;
+  const allNames = [...retail.names, ...retail.certificates].join("; ");
+  const withoutNames = pickDecoys({ ...input, pageText: allNames, missingTerms, occupation: "retail" });
+  assert.equal(withoutNames.length, 3);
+  assert.deepEqual(withoutNames.slice(0, 2).map((decoy) => decoy.label), ["Spanish", "Loss Prevention"]);
 });
 
 function isFairDecoy(term: string, pageText: string): boolean {
   const input = { pageText, missingTerms: [term], occupation: "none", avoid: [], count: 1, seed: 1 };
   return pickDecoys(input).length === 1;
 }
+
+test("a name stays out beside its family, its full form, or a denial", () => {
+  const cases: [string, string[]][] = [
+    ["Reports in GA4", ["Google Analytics", "Looker Studio"]],
+    ["Used Excel daily", ["Word", "Google Sheets", "Microsoft Office"]],
+    ["Forklift: no", ["Forklift Licence"]],
+    ["No SAP yet", ["SAP", "SAP EWM"]],
+    ["Fundamental Payroll Certification", ["FPC"]],
+    ["knows mysql", ["SQL"]],
+    ["ACLS", ["Basic Life Support"]],
+    ["Shared notes in Google Docs", ["Google Ads"]],
+  ];
+  for (const [page, terms] of cases) {
+    for (const term of terms) assert.ok(!isFairDecoy(term, page), `${term} beside "${page}"`);
+  }
+  for (const [page, term] of [["Busy shop floor", "Shopify"], ["Then opened the tables", "OpenTable"]] as const) {
+    assert.ok(isFairDecoy(term, page), `${term} beside "${page}"`);
+  }
+});
 
 test("a term the page says in other words is not a decoy", () => {
   const cases: [string, string[]][] = [
@@ -383,17 +428,13 @@ test("a term the page says in other words is not a decoy", () => {
   }
 });
 
-test("a term the page only comes near to is still a decoy", () => {
+test("a name the page only comes near to is still a decoy", () => {
   const cases: [string, string[]][] = [
     ["Kept electronic health records", ["Epic", "Cerner"]],
-    ["MIG welding", ["TIG Welding"]],
     ["React developer. Polish (native)", ["GraphQL", "Angular"]],
     ["Lean workshops", ["Six Sigma"]],
-    ["Food hygiene rating of 5", ["HACCP", "Silver Service"]],
-    ["Excel", ["Power BI", "Pivot Tables"]],
-    ["Staff nurse on a ward", ["Palliative Care", "Telemetry"]],
-    ["Phone: 555 0100. Email: jo@example.com. I will start soon", ["Telephone Handling", "Email Management", "Probate"]],
-    ["Full time since 2019. Worked with people", ["People Management", "Time Management"]],
+    ["Food hygiene rating of 5", ["HACCP"]],
+    ["Excel", ["Power BI"]],
   ];
   for (const [page, terms] of cases) {
     for (const term of terms) assert.ok(isFairDecoy(term, page), `${term} beside "${page}"`);
@@ -417,9 +458,10 @@ test("extras are on the page and overlap nothing that is tested", () => {
     const built = passed(buildTest({ resumeText: fixture.resume, posting, roleTitle: null, seed: 4 }));
     assert.ok(built.extras.length > 0 && built.extras.length <= 12, fixture.occupation);
     const tested = [...built.terms.map((term) => term.label), ...built.roleOptions];
-    built.extras.forEach((extra, index) => {
+    const labels = built.extras.map((extra) => extra.label);
+    labels.forEach((extra, index) => {
       assert.ok(fixture.resume.includes(extra), `not on the page: ${extra}`);
-      for (const other of [...tested, ...built.extras.slice(0, index)]) {
+      for (const other of [...tested, ...labels.slice(0, index)]) {
         assert.ok(!saysInARow(other, extra) && !saysInARow(extra, other), `${extra} / ${other}`);
       }
     });
@@ -431,7 +473,11 @@ test("extras begin with what the posting asks for", () => {
   const asked = ["Python", "AWS", "React", "Node.js", "Redis", "Docker", "Java", "Unit Testing", "CI/CD"];
   const posting = { title: fixture.role, terms: asked };
   const built = passed(buildTest({ resumeText: fixture.resume, posting, roleTitle: null, seed: 1 }));
-  assert.deepEqual(built.extras.slice(0, 2), ["unit testing", "CI/CD"]);
+  assert.deepEqual(built.extras.slice(0, 2), [
+    { label: "unit testing", asked: true },
+    { label: "CI/CD", asked: true },
+  ]);
+  assert.ok(built.extras.slice(2).every((extra) => !extra.asked));
 });
 
 // Small generator for the invariant test below. Mulberry32, seeded per case.
@@ -459,9 +505,9 @@ function generatedCase(index: number): {
   const otherField = pick(occupations);
   const title = pick(pick(field.titles));
   const earlierTitle = pick(pick(field.titles));
-  const pageSkills = sample(field.skills, 5 + Math.floor(random() * 9));
+  const pageSkills = sample([...field.skills, ...field.names], 5 + Math.floor(random() * 9));
   const pageCertificates = sample(field.certificates, Math.floor(random() * 3));
-  const strayTerms = sample(otherField.skills, Math.floor(random() * 3));
+  const strayTerms = sample([...otherField.skills, ...otherField.names], Math.floor(random() * 3));
   const written = (term: string): string => {
     const style = Math.floor(random() * 5);
     if (style === 0) return term.toLowerCase();
@@ -492,7 +538,7 @@ function generatedCase(index: number): {
     title: `${title} - ${pick(["Nights", "Leeds", "Full Time"])}`,
     terms: [
       ...sample(pageSkills, Math.floor(random() * 5)),
-      ...sample([...field.skills, ...field.certificates, ...otherField.skills], Math.floor(random() * 9)),
+      ...sample([...field.skills, ...field.names, ...field.certificates, ...otherField.skills], Math.floor(random() * 9)),
     ],
   };
   const roleTitle = pick([title, title.toLowerCase(), `Senior ${title}`, pick(pick(field.titles)), null]);
@@ -596,8 +642,69 @@ test("oneOf knows a term under any of its names", () => {
 
 test("a decoy never differs from the page by a number alone", () => {
   const input = { occupation: "care", avoid: [], count: 60, seed: 2 };
-  const decoys = pickDecoys({ ...input, pageText: "NVQ Level 3", missingTerms: ["NVQ Level 2", "Autism Support"] });
+  const decoys = pickDecoys({ ...input, pageText: "NVQ Level 3", missingTerms: ["NVQ Level 2", "Makaton"] });
   const labels = decoys.map((decoy) => decoy.label);
-  assert.ok(labels.includes("Autism Support"));
+  assert.ok(labels.includes("Makaton"));
   assert.ok(!labels.includes("NVQ Level 2"));
+});
+
+// What one resume line adds to a page that already has enough to test.
+function labelsWith(line: string, terms: string[] = [], header = false): string[] {
+  const { resume, role } = fixtures[4]!;
+  const resumeText = header ? resume.replace("mei.tanaka@example.com", line) : `${resume}\n\n${line}`;
+  const built = passed(buildTest({ resumeText, posting: { title: role, terms }, roleTitle: null, seed: 1 }));
+  const onPage = built.terms.filter((term) => term.kind === "target");
+  return [...onPage, ...built.extras].map((term) => term.label);
+}
+
+test("a term the page denies is no target and no extra", () => {
+  assert.ok(labelsWith("Two years of heat pump work", ["heat pump"]).includes("heat pump"));
+  for (const line of ["Not done any heat pump work yet", "Not done any\nheat pump work yet", "Heat pump: no"]) {
+    const labels = labelsWith(line, ["heat pump"]).map((label) => label.toLowerCase());
+    assert.ok(!labels.includes("heat pump"), line);
+  }
+});
+
+test("a language that was only studied is no language skill", () => {
+  assert.ok(labelsWith("Languages: English, Welsh", ["English"]).includes("English"));
+  for (const line of ["BA English and History", "Learning English at evening class", "GCSEs in Maths and English"]) {
+    assert.ok(!labelsWith(line, ["English"]).includes("English"), line);
+  }
+});
+
+test("contact lines, time zones, money and states give no terms", () => {
+  const header = "github.com/mei | GitLab: mei | Montr\u00e9al QC | Sydney NSW | CET";
+  const labels = labelsWith(header, ["GitHub"], true);
+  for (const label of ["GitHub", "github", "GitLab", "QC", "NSW", "CET"]) assert.ok(!labels.includes(label), label);
+  assert.ok(!labelsWith("Budget of CHF 200,000 and INR 3m").some((label) => /CHF|INR/.test(label)));
+});
+
+test("no two targets or extras are the same thing", () => {
+  const labels = labelsWith("FPC, the Fundamental Payroll Certification. Cook. Cooking. Recruiter, recruitment", [
+    "FPC", "Fundamental Payroll Certification", "Cooking", "Recruitment",
+  ]);
+  for (const pair of [/^(?:FPC|Fundamental.*)$/, /^cook/i, /^recruit/i]) {
+    assert.ok(labels.filter((label) => pair.test(label)).length <= 1, labels.join(", "));
+  }
+});
+
+test("employers are read whole", () => {
+  const labels = labelsWith("Bookkeeper, St. Brendan's Hospital, 2015 - 2017\nZentrova Labs, Bengaluru: Accounts Clerk");
+  assert.ok(labels.includes("St. Brendan's Hospital"), labels.join(", "));
+  assert.ok(!labels.includes("Bengaluru"));
+});
+
+test("vague words are no extras", () => {
+  const labels = labelsWith("Reporting, scheduling, filing, dashboards, teamwork, leadership, Power Query");
+  assert.ok(labels.includes("Power Query"));
+  for (const label of ["Reporting", "scheduling", "filing", "dashboards", "teamwork", "leadership"]) {
+    assert.ok(!labels.includes(label), label);
+  }
+});
+
+test("six years spent somewhere is not a budget", () => {
+  const { resume, role } = fixtures[4]!;
+  const resumeText = `${resume}\n\nMei has spent six years in accounts`;
+  const posting = { title: role, terms: ["Budgeting"] };
+  assert.deepEqual(passed(buildTest({ resumeText, posting, roleTitle: null, seed: 1 })).missingTerms, ["Budgeting"]);
 });

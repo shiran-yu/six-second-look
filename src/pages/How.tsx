@@ -36,10 +36,11 @@ export default function How() {
           <h2>How the score works</h2>
           <p>
             The score is the share of real terms a person remembered, minus the share of absent
-            terms they tapped. A term counts once, whether they named it from memory or tapped it.
+            terms they gave. A term counts once, whether they named it from memory or tapped it. A
+            term they never scrolled to counts as not remembered, and the results say so.
           </p>
           <p>
-            Say someone remembers 4 of 7 real terms and taps 1 of 5 absent ones. That is 57 percent
+            Say someone remembers 4 of 7 real terms and gives 1 of 5 absent ones. That is 57 percent
             minus 20 percent, so 37. Tapping everything scores 0.
           </p>
           <p>
@@ -89,13 +90,14 @@ export default function How() {
           <ul className="stack stack--tight">
             <li>
               Your resume file and its full text stay in your browser. The server gets a picture of
-              one page with your covers painted in, a tiny blurred copy, the terms being tested and
-              where each one is on the page, what the posting asks for and the page does not say,
-              the job titles offered, and a random key for this browser.
+              one page with your covers painted in, a tiny blurred copy, the terms being tested, up
+              to twelve other terms from the page, where each one is, what the posting asks for and
+              the page does not say, the job titles offered, and a random key for this browser.
             </li>
             <li>
-              Answers are stored with the page. The words a reviewer types or says from memory are
-              stored too, and only the page's owner sees them. We do not ask reviewers for a name. A
+              Answers are stored with the page, and so is how far down the page was on the
+              reviewer's screen. The words a reviewer types or says from memory are stored too, and
+              only the page's owner sees them. We do not ask reviewers for a name. A
               random key in the browser keeps it to one answer per browser.
             </li>
             <li>

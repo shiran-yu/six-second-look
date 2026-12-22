@@ -105,8 +105,37 @@ function everythingRemembered(all: number, kind: PageKind): string {
   return all === 1 ? "They remembered every term." : "Everyone remembered every term.";
 }
 
-function termSentence(terms: readonly TermCounts[], all: number, kind: PageKind): string | null {
+/** Nobody remembered it, and nobody had it on screen, so nobody forgot it either. */
+function wasNeverOnScreen(term: TermCounts): boolean {
+  return term.remembered === 0 && term.notReached === term.shown;
+}
+
+function neverOnScreenSentence(terms: readonly TermCounts[]): string {
+  const [first, second, ...others] = terms.map((term) => term.label);
+  if (second === undefined) return `${first} was never on screen.`;
+  if (others.length === 0) return `${first} and ${second} were never on screen.`;
+  const rest = others.length === 1 ? "1 other term" : `${others.length} other terms`;
+  return `${first}, ${second} and ${rest} were never on screen.`;
+}
+
+function termSentences(terms: readonly TermCounts[], all: number, kind: PageKind): string[] {
   const answered = rankedTargets(terms).filter((term) => term.shown > 0);
+  const neverOnScreen = answered.filter(wasNeverOnScreen);
+  const reached = answered.filter((term) => !wasNeverOnScreen(term));
+  const sentence = reachedSentence(reached, reached.length === answered.length, all, kind);
+  return [
+    ...(sentence === null ? [] : [sentence]),
+    ...(neverOnScreen.length === 0 ? [] : [neverOnScreenSentence(neverOnScreen)]),
+  ];
+}
+
+/** About the ranked terms that somebody had on screen. `areAll` is false when others were not. */
+function reachedSentence(
+  answered: readonly TermCounts[],
+  areAll: boolean,
+  all: number,
+  kind: PageKind,
+): string | null {
   const best = answered[0];
   const worst = answered.at(-1);
   if (best === undefined || worst === undefined) return null;
@@ -118,7 +147,7 @@ function termSentence(terms: readonly TermCounts[], all: number, kind: PageKind)
   const nobody = nobodyRemembered(all, kind);
   const [first, second, ...others] = forgotten;
 
-  if (forgotten.length === answered.length) return `${nobody} any of the terms.`;
+  if (areAll && forgotten.length === answered.length) return `${nobody} any of the terms.`;
   if (first !== undefined && second === undefined) return `${nobody} ${first.label}.`;
   if (first !== undefined && second !== undefined) {
     if (others.length === 0) return `${nobody} ${first.label} or ${second.label}.`;
@@ -126,20 +155,21 @@ function termSentence(terms: readonly TermCounts[], all: number, kind: PageKind)
     return `${nobody} ${first.label}, ${second.label} or ${rest}.`;
   }
 
-  if (rememberedShare(worst) === 1) return everythingRemembered(all, kind);
+  if (areAll && rememberedShare(worst) === 1) return everythingRemembered(all, kind);
   if (rememberedShare(best) === rememberedShare(worst)) return null;
   const by = kind === "demo" ? "in" : "by";
   return `${best.label} was remembered most, ${by} ${best.remembered} of ${best.shown}.`;
 }
 
-/** The results in one or two sentences, counts only. */
+/** The results in a few sentences, counts only. */
 export function headline(totals: Totals): string {
   const { realCount: all, roleCorrectCount } = totals.summary;
   if (all === 0) return "Nobody has answered yet.";
 
-  const role = roleSentence(roleCorrectCount, all, totals.kind);
-  const term = termSentence(totals.terms, all, totals.kind);
-  return term === null ? role : `${role} ${term}`;
+  return [
+    roleSentence(roleCorrectCount, all, totals.kind),
+    ...termSentences(totals.terms, all, totals.kind),
+  ].join(" ");
 }
 
 export function callSentence(totals: Totals): string | null {
@@ -193,7 +223,8 @@ export function termReadout(term: TermCounts): string {
 export function termNote(term: TermCounts): string | undefined {
   const notes: string[] = [];
   if (term.asked) notes.push("the posting asks for this");
-  if (term.recalled > 0) notes.push(`named from memory by ${term.recalled}`);
+  // An extra is listed because it was named, and its meter gives that count.
+  if (term.recalled > 0 && term.kind !== "extra") notes.push(`named from memory by ${term.recalled}`);
   if (term.notReached > 0) notes.push(`${term.notReached} of ${term.shown} never scrolled this far`);
   return notes.length === 0 ? undefined : notes.join(", ");
 }

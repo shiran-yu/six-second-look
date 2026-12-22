@@ -28,7 +28,7 @@ Four Convex components, each with one job:
 |---|---|
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
 | `@convex-dev/rate-limiter` | Limits uploads, looks, postings, recordings and films |
-| `@convex-dev/aggregate` | Counts finished looks per page and for the whole site |
+| `@convex-dev/aggregate` | Counts finished looks per page |
 | `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
 
 ## How the one-time look works
@@ -52,10 +52,10 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys), and they come first from what the posting asks for and the page never says.
 
 ```
-score = targets remembered / targets shown - decoys tapped / decoys shown
+score = targets remembered / targets shown - decoys tapped or named / decoys shown
 ```
 
-A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and taps 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. The page's score is the mean over real reviewers, the newest hundred at most.
+A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and gives 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. A target the reviewer never scrolled to counts as not remembered, and the results say so. A true term that was not tested but was named anyway is shown to the owner and not scored. The page's score is the mean over real reviewers, the newest hundred at most.
 
 No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](shared/terms.ts), and the measuring is done by people.
 
@@ -65,9 +65,9 @@ The three example resumes, their job postings and their sample answers are inven
 
 ## Privacy
 
-- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms and where each one is on the page, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
-- What a reviewer types or says is stored with the answer and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
+- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.

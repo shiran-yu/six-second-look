@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
 import type { boxValidator, callValidator } from "../../convex/schema.ts";
+import type { TermKind } from "../score.ts";
 
 export type DemoPage = {
   slug: string;
@@ -15,7 +16,7 @@ export type DemoPage = {
   missingTerms: string[];
   terms: {
     label: string;
-    kind: "target" | "decoy";
+    kind: TermKind;
     asked: boolean;
     box?: Infer<typeof boxValidator>;
   }[];

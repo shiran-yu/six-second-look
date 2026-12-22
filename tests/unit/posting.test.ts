@@ -577,3 +577,11 @@ test("a fact line does not hide the text after it, and benefits are read when no
   const onlyBenefits = parsePastedPosting("Payroll Clerk\nBenefits\nWork with Xero and SAP every day.");
   assert.deepEqual([...onlyBenefits.terms].sort(), ["SAP", "Xero"]);
 });
+
+test("people and the places they live are no terms", () => {
+  const { terms } = parsePastedPosting(
+    "Plumber\nRequirements\n- Experience in people's homes\n- Experience with cardiac surgical patients\n- Experience with unvented cylinders",
+  );
+  assert.ok(terms.length > 0);
+  assert.ok(!terms.some((term) => /homes|patients/i.test(term)), terms.join(", "));
+});

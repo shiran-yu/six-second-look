@@ -77,9 +77,12 @@ test("a term that was never on screen is not called missed", () => {
   assert.equal(notReachedWords(0), null);
   assert.equal(
     notReachedWords(1),
-    "1 tested term was never on your screen. That does not change the score.",
+    "1 tested term was never on your screen. The score still counts it as not remembered.",
   );
-  assert.match(notReachedWords(2) ?? "", /^2 tested terms were/);
+  assert.equal(
+    notReachedWords(2),
+    "2 tested terms were never on your screen. The score still counts them as not remembered.",
+  );
 });
 
 test("untested terms are listed as not part of the score", () => {

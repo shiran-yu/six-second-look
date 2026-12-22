@@ -60,11 +60,12 @@ export function extrasWords(labels: readonly string[]): string {
   return `Also on the page, and named without help: ${labels.join(", ")}. Not part of the score.`;
 }
 
-/** How many tested terms a reviewer never had on screen. Null for none. */
+/** How many tested terms a reviewer never had on screen, and what that does. Null for none. */
 export function notReachedWords(count: number): string | null {
   if (count === 0) return null;
   const terms = count === 1 ? "1 tested term was" : `${count} tested terms were`;
-  return `${terms} never on your screen. That does not change the score.`;
+  const them = count === 1 ? "it" : "them";
+  return `${terms} never on your screen. The score still counts ${them} as not remembered.`;
 }
 
 // Shares of the page. The next word and line stay covered, and holes on two lines do not touch.

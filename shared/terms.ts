@@ -14,6 +14,7 @@ import {
   notOrganisations,
   occupations,
   organisationWords,
+  plainCertificates,
   sameThing,
   seniorityWords,
   smallWords,
@@ -21,9 +22,17 @@ import {
   standardsBodies,
   studyWords,
   unchangedPlurals,
+  vagueSkills,
   writtenWithCapitals,
 } from "./lexicon.ts";
-import { closeTerms, everydayWords, irregularForms, looseWords, suggestions } from "./related.ts";
+import {
+  closeTerms,
+  everydayWords,
+  irregularForms,
+  looseWords,
+  productFamilies,
+  suggestions,
+} from "./related.ts";
 
 export type TermCategory =
   | "title"
@@ -47,6 +56,12 @@ export type TestTerm = {
   asked: boolean; // the job posting asks for it
 };
 
+// On the page but not tested, so that a reviewer who names it is recognised.
+export type ExtraTerm = {
+  label: string;
+  asked: boolean; // the job posting asks for it
+};
+
 export type TestPosting = {
   title: string | null;
   terms: readonly string[];
@@ -59,7 +74,7 @@ export type BuiltTest =
       roleAnswer: number; // index into roleOptions
       terms: TestTerm[]; // targets first, then decoys
       missingTerms: string[]; // the posting asks, the page neither says nor suggests
-      extras: string[]; // on the page but not tested, best evidence first
+      extras: ExtraTerm[]; // best evidence first
     }
   | { ok: false; error: string };
 
@@ -70,11 +85,12 @@ const MAX_LABEL_WORDS = 4;
 const MAX_LABEL_LENGTH = 48;
 const MAX_ROLE_LENGTH = 60;
 const MAX_POSTING_TERMS = 48;
-const TEST_SIZE = 12;
 const TARGETS_WANTED = 7;
 const FEWEST_TARGETS = 4;
+const MOST_DECOYS = 5;
 const FEWEST_DECOYS = 3;
-const MOST_EXTRAS = 12;
+export const MOST_EXTRAS = 12;
+const HEADER_LINES = 5; // where a resume gives its contact details
 const NEARBY_WORDS = 8; // how far apart the words of one idea may stand
 
 // How far the capital-letter rule reaches, by the length of the matched word.
@@ -214,6 +230,8 @@ function tokenise(text: string): Token[] {
       glued = isWordCharacter(after);
     } else if (isHyphen(char) && isWordCharacter(before) && isWordCharacter(after)) {
       glued = true;
+    } else if (char === "." && tokens[tokens.length - 1]?.raw === "St") {
+      glued = false; // "St. Mary's Hospital" is one name
     } else if (char !== " " && char !== "\r" && char !== "/" && !isApostrophe(char)) {
       segment++;
       glued = false;
@@ -299,7 +317,9 @@ for (const occupation of occupations) {
 }
 for (const term of generalSkills) addToLexicon(term, "skill", null, true);
 for (const occupation of occupations) {
-  for (const term of occupation.skills) addToLexicon(term, "skill", occupation.id, false);
+  for (const term of [...occupation.skills, ...occupation.names]) {
+    addToLexicon(term, "skill", occupation.id, false);
+  }
 }
 for (const term of degrees) addToLexicon(term, "degree", null, false);
 for (const term of fieldsOfStudy) addToLexicon(term, "degree", null, false);
@@ -337,6 +357,35 @@ function keysOfTerm(term: string): string[] {
 function identityOf(term: string): string | null {
   const key = ownKeys(term)[0];
   return key === undefined ? null : (sameThingKey.get(key) ?? key);
+}
+
+function keySet(terms: readonly string[]): Set<string> {
+  return new Set(terms.flatMap(keysOfTerm));
+}
+
+const plainKeys = keySet(plainCertificates);
+const productKeys = keySet(occupations.flatMap((occupation) => occupation.names));
+const nameKeys = new Set([
+  ...productKeys,
+  ...keySet(occupations.flatMap((occupation) => occupation.certificates)),
+  // The page is in English, whether it says so or not.
+  ...keySet(languages.filter((language) => language !== "English")),
+]);
+const languageKeys = keySet(languages);
+const vagueKeys = keySet(vagueSkills);
+
+// Whether a term is a name: a product, a standard, a certificate or a language. A page says a
+// name or it does not. An ability can always be told in other words, so it is no fair decoy.
+// A name the word lists do not know is told by its capitals: "MarketMan", "OESC".
+export function isName(term: string): boolean {
+  const keys = keysOfTerm(term);
+  if (keys.some((key) => plainKeys.has(key)) || /^level \d/i.test(term)) return false;
+  if (keys.some((key) => nameKeys.has(key))) return true;
+  return !keys.some((key) => lexicon.has(key)) && /^\S*(?:[a-z][A-Z]|[A-Z]{3})\S*$/.test(term);
+}
+
+function isVague(term: string): boolean {
+  return ownKeys(term).some((key) => vagueKeys.has(key) || lexicon.get(key)?.generic === true);
 }
 
 // A blank line still ends a term. "front-" at the end of a line keeps its hyphen.
@@ -393,15 +442,22 @@ function writtenAsName(page: Page, span: Span, firstWord: string): boolean {
   return first.raw === firstWord || first.raw === `${firstWord}s`;
 }
 
+type SpanTest = (span: Span) => boolean;
+
 // The first place the page says one of these keys. `guardUpTo` limits the capital-letter rule
 // to matched words of that length or shorter.
-function findOnPage(page: Page, keys: readonly string[], guardUpTo: number): Span | null {
+function findOnPage(
+  page: Page,
+  keys: readonly string[],
+  guardUpTo: number,
+  counts: SpanTest = () => true,
+): Span | null {
   let best: Span | null = null;
   for (const key of keys) {
     const firstWord = key.length <= guardUpTo ? capitalFirstWords.get(key) : undefined;
     for (const span of page.spans.get(key) ?? []) {
       if (best !== null && span.start >= best.start) break;
-      if (firstWord === undefined || writtenAsName(page, span, firstWord)) {
+      if ((firstWord === undefined || writtenAsName(page, span, firstWord)) && counts(span)) {
         best = span;
         break;
       }
@@ -534,10 +590,43 @@ function nameAtTop(tokens: readonly Token[], found: readonly Found[]): Span | nu
   return holdsLongTerm ? null : top;
 }
 
-function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
+const SITE = /^(?:github|gitlab|linkedin)$/i;
+const STUDIED_BEFORE =
+  /\b(?:BA|B\.A|MA|M\.A|BSc|degree|GCSEs?|A[- ]levels?|learn(?:ing)?|teach(?:ing)?|taught|stud(?:y|ied|ying))\b[^\n;|]{0,30}$/i;
+
+// Which places on a resume claim what they name. "Not done any heat pump work" and "learning
+// English" do not, nor does "github:" or "Montreal QC" among the contact details.
+function claimsOn(page: Page): SpanTest {
+  const { text, tokens } = page;
+  const denied = new Uint8Array(text.length);
+  // A denial goes on over a line break inside a sentence.
+  for (const [start, end] of deniedRanges(text.replace(/\n(?=\p{Ll})/gu, " "), inWordLists)) {
+    denied.fill(1, start, end);
+  }
+  const claimed = tokens.map((token, index) => {
+    if (denied[token.start] === 1) return false;
+    if (languageKeys.has(token.word)) {
+      return !STUDIED_BEFORE.test(text.slice(Math.max(0, token.start - 45), token.start));
+    }
+    if (SITE.test(token.raw)) return token.line >= HEADER_LINES && !/[:/]/.test(text.charAt(token.end));
+    const before = tokens[index - 1];
+    const isPlaceCode =
+      token.line < HEADER_LINES &&
+      /^[A-Z]{2}$/.test(token.raw) &&
+      before?.segment === token.segment &&
+      isCapitalised(before) &&
+      !lexicon.has(before.word);
+    return !isPlaceCode;
+  });
+  return ({ start, length }) => claimed.slice(start, start + length).every(Boolean);
+}
+
+// `claims` is given for a resume, which starts with a person's name. A posting has neither.
+function candidatesOn(page: Page, claims: SpanTest | null): Candidate[] {
   const { tokens } = page;
   let found: Found[] = [];
   const inLexicon = new Array<boolean>(tokens.length).fill(false);
+  const inProduct = new Array<boolean>(tokens.length).fill(false);
 
   for (const [key, spans] of page.spans) {
     const entry = lexicon.get(key);
@@ -554,7 +643,10 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
         occupations: entry.occupations,
         fromLexicon: true,
       });
-      for (let offset = 0; offset < span.length; offset++) inLexicon[span.start + offset] = true;
+      for (let offset = 0; offset < span.length; offset++) {
+        inLexicon[span.start + offset] = true;
+        if (productKeys.has(key)) inProduct[span.start + offset] = true;
+      }
     }
   }
 
@@ -581,7 +673,8 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index]!;
     if (!isCapitalised(token)) continue;
-    if (organisationWords.has(token.word)) {
+    // "Looker Studio" is not a studio.
+    if (organisationWords.has(token.word) && inProduct[index] !== true) {
       const span = organisationAround(tokens, index);
       if (span !== null) addByRule(span.start, span.length, "organisation");
     }
@@ -620,11 +713,18 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
       }
     }
     if (inLexicon[index] !== true && looksLikeProductName(token, linesWithLowerCase.has(token.line))) {
-      addByRule(index, 1, "name");
+      // "GPD Heating" is one name.
+      let length = 1;
+      if (claims !== null && /^[A-Z]+$/.test(token.raw)) {
+        const capitalised = namesAfter(tokens, index + 1, 2);
+        while (length <= capitalised && inLexicon[index + length] !== true) length++;
+      }
+      addByRule(index, length, "name");
     }
   }
 
   for (const title of found.filter((item) => item.category === "title")) {
+    if (inProduct[title.start] === true) continue; // "LinkedIn Recruiter"
     const first = tokens[title.start]!;
     const at = tokens[title.start + title.length];
     if (at !== undefined && at.word === "at" && at.segment === first.segment) {
@@ -633,18 +733,24 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
     }
     const own = segmentAround(tokens, title.start, 5);
     if (own === null) continue;
-    for (const index of [own.start - 1, own.start + own.length]) {
+    const employerAt = (index: number): Span | null => {
       const neighbour = tokens[index];
-      if (neighbour === undefined || neighbour.line !== first.line) continue;
+      if (neighbour === undefined || neighbour.line !== first.line) return null;
       const range = segmentAround(tokens, index, MAX_LABEL_WORDS);
-      if (range !== null && looksLikeEmployer(tokens, range, inLexicon)) {
-        addByRule(range.start, range.length, "organisation");
-        break;
-      }
-    }
+      if (range === null || !looksLikeEmployer(tokens, range, inLexicon)) return null;
+      // "RN (Adult)" and "Cook for 9 years. Line, then lead line" name no employer.
+      const between = page.text.slice(tokens[range.start - 1]?.end ?? 0, tokens[range.start]!.start);
+      return range.start > title.start && /[(.]/.test(between) ? null : range;
+    };
+    let employer = employerAt(own.start - 1);
+    // "Zentrova Labs, Bengaluru: Recruiter" gives the place second.
+    for (let outer = employer; outer !== null; outer = employerAt(outer.start - 1)) employer = outer;
+    employer ??= employerAt(own.start + own.length);
+    if (employer !== null) addByRule(employer.start, employer.length, "organisation");
   }
 
-  if (skipNameAtTop) {
+  if (claims !== null) {
+    found = found.filter(claims);
     const name = nameAtTop(tokens, found);
     if (name !== null) found = found.filter((item) => item.start >= name.length);
   }
@@ -694,7 +800,7 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
 // "Certified Kubernetes". A piece that also stands alone elsewhere is kept.
 function withoutFragments(page: Page, candidates: Candidate[]): Candidate[] {
   if (page.running === null) return candidates;
-  const running = candidatesOn(page.running, true);
+  const running = candidatesOn(page.running, claimsOn(page.running));
   const whole = new Set(running.map((candidate) => candidate.identity));
   const own = new Set(candidates.map((candidate) => candidate.identity));
   const broken = running
@@ -709,7 +815,8 @@ function withoutFragments(page: Page, candidates: Candidate[]): Candidate[] {
 // Terms a reader could remember from this text, in the order the text gives them.
 // A resume starts with a name, which is skipped; a posting does not.
 export function candidateTerms(text: string, kind: "resume" | "posting"): CandidateTerm[] {
-  return candidatesOn(readPage(text), kind === "resume").map(
+  const page = readPage(text);
+  return candidatesOn(page, kind === "resume" ? claimsOn(page) : null).map(
     ({ label, category, generic, offset }) => ({ label, category, generic, offset }),
   );
 }
@@ -762,58 +869,84 @@ export function withoutRepeats(terms: readonly string[]): string[] {
     .map(({ term }) => term);
 }
 
-// "no Excel", "didn't see ACCA", but not "no-code", "no 1", "not only" or "no doubt"
-const NEGATION =
-  /\b(?:no(?![-\u2010\u2011]| ?\d| doubt\b)|not(?![-\u2010\u2011]| (?:only|just|bad)\b)|never|without|none|nothing|neither|nor|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b/gi;
+// What ends one piece of a sentence. A word of memory or doubt ends a denial too: "not sure, Excel",
+// "can't remember, Excel" and "without a doubt Excel" deny nothing.
+const PIECE_END =
+  /(?:, ?)?\b(?:and|or|nor|but|though|although|however|except|besides|apart from|other than|instead|only|just|bad|because|maybe|perhaps|while|where|which|whose|remember|recall|know|sure|certain|catch|get|got|read|doubt|idea|clue|i (?:saw|think|noticed))\b|[,;!?\n]|:(?! ?no\b)|\.(?!\w)|\s[-\u2013\u2014]\s/gi;
 
-// Where a negation stops: "no Excel, but Word", "didn't see much and she was a nurse".
-const NEGATION_ENDS =
-  /[,;:!?\n]|\.(?!\w)|\s[-\u2013\u2014]\s|\b(?:but|though|although|however|except|besides|apart from|other than|instead|only|just|because|maybe|perhaps|i (?:saw|remember|recall|think|noticed|got)|and (?:i|it|he|she|they|there|this|was|had|an?|the|lots|some|many|also|then))\b/gi;
+// "no Excel", "didn't see ACCA", and the six words after it, but not "no-code" or "no 1"
+const DENIAL =
+  /\b(?:no(?!\.? ?\d)|not|never|without|none|nothing|neither|cannot|\w+n't|(?:did|do|does|was|were|is|are|has|have|had|ca|could|would)nt)\b(?![-\u2010\u2011])((?: +[^ ]+){0,6})/gi;
 
-// "no Excel, Word or ACCA": the comma does not end this one.
-const LIST_WITH_OR = /^(?:(?: ?[^\s,.;!?]+){1,3},){0,6}(?: ?[^\s,.;!?]+){0,3} (?:or|nor) /i;
+// "Excel wasn't there", "ACCA was missing", "Forklift: no"
+const NAMED_AS_ABSENT =
+  /^(.*?)(?:\b(?:was|is|were|are)(?:(?:n't|nt| not) (?:there|mentioned|listed|shown|seen|included|present|anywhere|my thing|on (?:it|the page))| missing| absent)\b|: ?no *$)/i;
 
-const LONGEST_NEGATION = 100;
+// The parts of a text that say something is not there, as pairs of start and end. A list goes on
+// only from one known term to the next: "no Python, SQL or Java", but not "no photo, SQL or Java".
+// In doubt nothing is denied: a memory that is not credited cannot be repaired.
+function deniedRanges(text: string, isKnown: (term: string) => boolean): [number, number][] {
+  const plain = text.replaceAll("\u2019", "'");
+  const pieces: { start: number; end: number; joiner: string }[] = [];
+  let start = 0;
+  let joiner = "";
+  for (const { 0: mark, index } of plain.matchAll(PIECE_END)) {
+    pieces.push({ start, end: index, joiner });
+    start = index + mark.length;
+    joiner = mark.replace(/^, ?(?=\w)/, "").toLowerCase();
+  }
+  pieces.push({ start, end: plain.length, joiner });
 
-// "Excel wasn't there", "ACCA was missing". After "were", the words before an "and" count too.
-const NOT_THERE = "(?:there|mentioned|listed|shown|seen|included|present|anywhere|on (?:it|the page))";
-const NAMED_AS_ABSENT = [
-  { verbs: "(?:was|is)", ends: "but|though|although|however|while|and" },
-  { verbs: "(?:were|are)", ends: "but|though|although|however|while" },
-].map(
-  ({ verbs, ends }) =>
-    new RegExp(
-      `(?:(?!\\b(?:${ends})\\b)(?:[^,.;:!?\\n]|\\.(?=\\w))){1,80}?\\b(?:${verbs}(?:n't|nt| not) ${NOT_THERE}|${verbs} (?:missing|absent))\\b`,
-      "gi",
-    ),
-);
+  const isTerm = (words: string): boolean =>
+    isKnown(words.trim().replace(/^(?:an?|the|any|some|his|her) /i, ""));
+  const isBareTerm = (index: number): boolean => {
+    const piece = pieces[index];
+    return piece !== undefined && isTerm(plain.slice(piece.start, piece.end));
+  };
+  const denied: [number, number][] = [];
+  pieces.forEach((piece, index) => {
+    const said = plain.slice(piece.start, piece.end);
+    const absent = NAMED_AS_ABSENT.exec(said);
+    if (absent !== null) {
+      let first = index;
+      // "Excel and Word were missing"
+      if (/ (?:were|are)\b/i.test(absent[0]) && isTerm(absent[1]!)) {
+        while (/^(?:,|and|or)$/.test(pieces[first]!.joiner) && isBareTerm(first - 1)) first--;
+      }
+      denied.push([pieces[first]!.start, piece.start + absent[0].length]);
+    }
+    for (const match of said.matchAll(DENIAL)) {
+      const at = piece.start + match.index;
+      let end = at + match[0].length;
+      const words = match[1]!.trim().split(/ +/);
+      const endsInTerm =
+        plain.slice(end, piece.end).trim() === "" &&
+        words.some((_, from) => isTerm(words.slice(from).join(" ")));
+      for (let next = index + 1; endsInTerm && isBareTerm(next); next++) {
+        const { joiner: before, end: listEnd } = pieces[next]!;
+        if (!/^(?:,|or|nor)$/.test(before)) break;
+        if (before !== ",") end = listEnd;
+      }
+      denied.push([at, end]);
+    }
+  });
+  return denied;
+}
 
 // What a person wrote, without the things they say were not on the page.
-function withoutDenied(text: string): string {
-  let rest = text.replaceAll("\u2019", "'");
-  for (const pattern of NAMED_AS_ABSENT) rest = rest.replace(pattern, ";");
-  let kept = "";
-  let from = 0;
-  for (const { 0: word, index } of rest.matchAll(NEGATION)) {
-    if (index < from) continue;
-    const start = index + word.length;
-    const after = rest.slice(start, start + LONGEST_NEGATION);
-    let length = after.length;
-    for (const { 0: end, index: at } of after.matchAll(NEGATION_ENDS)) {
-      if (end === "," && LIST_WITH_OR.test(after.slice(at + 1))) continue;
-      length = at;
-      break;
-    }
-    kept += `${rest.slice(from, index)};`;
-    from = start + length;
+function withoutDenied(text: string, terms: readonly string[]): string {
+  const isTested = oneOf(terms);
+  const characters = text.split("");
+  for (const [start, end] of deniedRanges(text, (term) => inWordLists(term) || isTested(term))) {
+    characters.fill(";", start, end);
   }
-  return kept + rest.slice(from);
+  return characters.join("");
 }
 
 // Which of these terms a person named in their own words. Lower case counts, and so does
 // naming every word of a term in another order. What they say was not there is not named.
 export function namedTerms(terms: readonly string[], text: string): string[] {
-  const page = readPage(withoutDenied(text));
+  const page = readPage(withoutDenied(text, terms));
   const phrases = new Map<number, Set<string>>();
   for (const { segment, word } of page.running?.tokens ?? page.tokens) {
     phrases.set(segment, (phrases.get(segment) ?? new Set<string>()).add(word));
@@ -835,23 +968,6 @@ function sameWordFamily(word: string, pageWord: string): boolean {
   if (long.startsWith(short) || long.endsWith(short)) return short === word || short.length >= 4;
   const needed = Math.max(4, short.length - 2);
   return short.length >= needed && long.slice(0, needed) === short.slice(0, needed);
-}
-
-// Wider than matchTerms on purpose: a decoy must not even resemble something on the page.
-function mightBeOnPage(page: Page, term: string): boolean {
-  const keys = keysOfTerm(term);
-  if (keys.length === 0) return true;
-  if (pageSays(page, keys, GUARD_NONE)) return true;
-  const words = contentWords(term);
-  return words.every((word) => {
-    // "NVQ Level 2" is no fair decoy beside "NVQ Level 3", nor "Level 2 Teaching Assistant"
-    // beside "Teaching Assistant".
-    if (/^(?:\d+|level)$/.test(word)) return true;
-    for (const pageWord of page.words) {
-      if (sameWordFamily(word, pageWord)) return true;
-    }
-    return false;
-  });
 }
 
 // "wiring" and "wired" have one stem, and so have "lead" and "led".
@@ -996,8 +1112,58 @@ function fitsAsLabel(label: string): boolean {
   );
 }
 
-// Terms shown beside the targets that the page neither says nor suggests. Terms the posting asks
-// for and the page lacks come first, then skills and certificates from the same line of work.
+// The first letters of a term's words: "FPC" is short for "Fundamental Payroll Certification".
+function initialsOf(term: string): string {
+  return contentWords(term)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+}
+
+function isShortFor(short: string, long: string): boolean {
+  return /^[A-Z]{3,}$/.test(short) && initialsOf(long) === short;
+}
+
+// "Cook" and "Cooking", "FPC" and "Fundamental Payroll Certification"
+function isSameIdea(one: string, other: string): boolean {
+  return (
+    stemsOf(one).sort().join(" ") === stemsOf(other).sort().join(" ") ||
+    isShortFor(one, other) ||
+    isShortFor(other, one)
+  );
+}
+
+// Wider than matchTerms on purpose: a decoy must not even resemble something on the page.
+// One telling word is enough: "Google Ads" beside "Google Docs", "Forklift Licence" beside
+// "Forklift: no".
+function resemblesPage(page: Page, term: string): boolean {
+  const keys = keysOfTerm(term);
+  if (keys.length === 0 || pageSays(page, keys, GUARD_NONE)) return true;
+  const words = contentWords(term).filter((word) => !/^(?:\d+|level)$/.test(word));
+  const telling = words.filter((word) => !looseStems.has(stemOf(word)) && !everydayStems.has(stemOf(word)));
+  // Ordinary words do not come near a product: not "shop" to "Shopify". "mysql" does to "SQL".
+  const isProduct = /[a-z][A-Z]/.test(term) || keys.some((key) => productKeys.has(key));
+  for (const word of telling.length > 0 ? telling : words) {
+    for (const token of page.tokens) {
+      if (!sameWordFamily(word, token.word)) continue;
+      const isOrdinary = token.raw === token.raw.toLowerCase();
+      if (!isProduct || !isOrdinary || token.word.includes(word) || stemOf(token.word) === stemOf(word)) return true;
+    }
+  }
+  const initials = initialsOf(term);
+  return page.tokens.some((token, index) => {
+    if (token.raw.length >= 3 && token.raw === initials) return true;
+    if (!/^[A-Z]{3,6}$/.test(term) || token.word.charAt(0) !== term.charAt(0).toLowerCase()) return false;
+    // One small word, as in "Institute of Physics", may stand between.
+    return [term.length - 1, term.length].some((words) => {
+      const last = page.tokens[index + words];
+      return last?.segment === token.segment && isShortFor(term, page.text.slice(token.start, last.end));
+    });
+  });
+}
+
+// Terms shown beside the targets that the page neither says nor suggests: names the posting asks
+// for, then names from the same line of work. An ability is used only when a test would otherwise
+// have too few, and never a general one.
 export function pickDecoys(input: {
   pageText: string;
   missingTerms: readonly string[];
@@ -1011,21 +1177,29 @@ export function pickDecoys(input: {
   if (input.pageText.length > MAX_TEXT_LENGTH) return chosen;
   const page = readPage(input.pageText);
   const isSuggested = suggestedBy(page);
-  const consider = (term: string, asked: boolean): void => {
-    const label = tidyLabel(term);
-    if (chosen.length >= input.count || !fitsAsLabel(label)) return;
-    if (mightBeOnPage(page, label) || isSuggested(label) || overlaps(label, input.avoid)) return;
-    const others = chosen.map((decoy) => decoy.label);
-    if (others.length > 0 && mightBeOnPage(readPage(others.join("; ")), label)) return;
-    chosen.push({ label, kind: "decoy", asked });
+  const isRelated = oneOf(
+    productFamilies.filter((names) => names.some((name) => pageSays(page, keysOfTerm(name), GUARD_ALL))).flat(),
+  );
+  const add = (terms: readonly string[], asked: boolean, count: number): void => {
+    for (const term of terms) {
+      const label = tidyLabel(term);
+      if (chosen.length >= count) return;
+      if (!fitsAsLabel(label) || resemblesPage(page, label) || isRelated(label) || isSuggested(label)) continue;
+      const others = chosen.map((decoy) => decoy.label);
+      if (overlaps(label, input.avoid) || resemblesPage(readPage(others.join("; ")), label)) continue;
+      chosen.push({ label, kind: "decoy", asked });
+    }
   };
-  for (const term of input.missingTerms) consider(term, true);
   const field = occupations.find((occupation) => occupation.id === input.occupation);
-  if (field !== undefined) {
-    const neighbours = [...field.skills, ...field.certificates];
-    const random = seededRandom(`${input.seed}|decoys`);
-    for (const term of shuffled(neighbours, random)) consider(term, false);
-  }
+  const random = seededRandom(`${input.seed}|decoys`);
+  add(input.missingTerms.filter(isName), true, input.count);
+  if (field === undefined) return chosen;
+  add(shuffled([...field.names, ...field.certificates].filter(isName), random), false, input.count);
+
+  const abilities = field.skills.filter((skill) => skill.includes(" ") && !isVague(skill));
+  const fewest = Math.min(input.count, FEWEST_DECOYS);
+  add(input.missingTerms.filter(oneOf(abilities)), true, fewest);
+  add(shuffled(abilities, random), false, fewest);
   return chosen;
 }
 
@@ -1130,7 +1304,7 @@ function failure(error: string): BuiltTest {
   return { ok: false, error };
 }
 
-// Builds one test: four role options and up to twelve terms, about seven that the page says
+// Builds one test: four role options and up to twelve terms, at most seven that the page says
 // and five that it does not. The same input and seed always give the same test.
 export function buildTest(input: {
   resumeText: string;
@@ -1147,7 +1321,8 @@ export function buildTest(input: {
   }
 
   const page = readPage(input.resumeText);
-  const candidates = withoutFragments(page, candidatesOn(page, true));
+  const claims = claimsOn(page);
+  const candidates = withoutFragments(page, candidatesOn(page, claims));
   const postingTerms = (input.posting?.terms ?? [])
     .slice(0, MAX_POSTING_TERMS)
     .map(tidyLabel)
@@ -1184,6 +1359,7 @@ export function buildTest(input: {
     const identity = identityOf(label);
     if (targets.length >= TARGETS_WANTED || identity === null || usedIdentities.has(identity)) return;
     if (!fitsAsLabel(label) || overlaps(label, roleOptions)) return;
+    if (targets.some((target) => isSameIdea(target.label, label))) return;
     for (let offset = 0; offset < span.length; offset++) {
       if (usedTokens[span.start + offset] === true) return;
     }
@@ -1200,10 +1376,13 @@ export function buildTest(input: {
     if (identity === null || seenPostingTerms.has(identity)) continue;
     seenPostingTerms.add(identity);
     const keys = keysOfTerm(term);
-    const span = findOnPage(page, keys, GUARD_ALL);
+    const span = findOnPage(page, keys, GUARD_ALL, claims);
     if (span !== null) {
       addTarget(span, true);
       askedOnPage.push(labelOf(page, span));
+    } else if (findOnPage(page, keys, GUARD_ALL) !== null) {
+      // The page says it only to deny it, or as a subject of study.
+      continue;
     } else if (pageSays(page, keys, GUARD_ALL)) {
       // A term broken over two lines is on the page, but it has no one place to mark.
       askedOnPage.push(term);
@@ -1220,10 +1399,10 @@ export function buildTest(input: {
     "language",
     "name",
   ];
-  // General skills, and job titles only mentioned in a sentence ("reported to the head chef"),
+  // General and vague skills, and job titles only mentioned in a sentence ("reported to the head chef"),
   // are used when nothing stronger is left.
   const isWeak = (candidate: Candidate): boolean =>
-    candidate.generic || (candidate.category === "title" && !/^\p{Lu}/u.test(candidate.label));
+    isVague(candidate.label) || (candidate.category === "title" && !/^\p{Lu}/u.test(candidate.label));
   const strong = candidates.filter((candidate) => !isWeak(candidate));
   const queues = order.map((category) => strong.filter((candidate) => candidate.category === category));
   while (targets.length < TARGETS_WANTED && queues.some((queue) => queue.length > 0)) {
@@ -1247,21 +1426,24 @@ export function buildTest(input: {
     missingTerms,
     occupation,
     avoid: roleOptions,
-    count: TEST_SIZE - targets.length,
+    count: MOST_DECOYS,
     seed: input.seed,
   });
   if (decoys.length < FEWEST_DECOYS) {
     return failure("We could not build a fair set of terms for this page. Add the job posting and try again.");
   }
 
-  // What the posting asks for says most about a page, then its clear terms, then its general ones.
+  // What the posting asks for says most about a page, then its other names, jobs and skills.
   const taken = [...targets, ...decoys].map((term) => term.label).concat(roleOptions);
-  const extras: string[] = [];
-  const pageTerms = [...strong, ...candidates.filter(isWeak)].map((candidate) => candidate.label);
-  for (const label of [...askedOnPage, ...pageTerms]) {
-    if (extras.length >= MOST_EXTRAS) break;
-    if (fitsAsLabel(label) && !overlaps(label, [...taken, ...extras])) extras.push(label);
-  }
+  const extras: ExtraTerm[] = [];
+  const add = (label: string, asked: boolean): void => {
+    if (extras.length >= MOST_EXTRAS || !fitsAsLabel(label) || isVague(label)) return;
+    const others = [...taken, ...extras.map((extra) => extra.label)];
+    if (overlaps(label, others) || others.some((other) => isSameIdea(other, label))) return;
+    extras.push({ label, asked });
+  };
+  for (const label of askedOnPage) add(label, true);
+  for (const { label } of strong) add(label, false);
 
   return {
     ok: true,

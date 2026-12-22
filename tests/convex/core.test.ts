@@ -8,6 +8,7 @@ import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
 import schema from "../../convex/schema.ts";
+import { demoPages } from "../../shared/demo/pages.ts";
 
 const modules = import.meta.glob("../../convex/**/*.*s");
 
@@ -249,7 +250,7 @@ test("an untested term counts for nothing until someone names it, and then is sh
     ...page,
     terms: [
       ...page.terms,
-      { label: "Xero", kind: "extra", asked: false, box },
+      { label: "Xero", kind: "extra", asked: true, box },
       { label: "Grafana", kind: "extra", asked: false },
     ],
   });
@@ -273,16 +274,37 @@ test("an untested term counts for nothing until someone names it, and then is sh
   expect(reveal).toMatchObject({ targets: 4, hits: 1, falseAlarms: 0, score: 0.25 });
   // The one nobody named stays with the owner.
   expect(reveal?.terms.filter((term) => term.kind === "extra")).toMatchObject([
-    { label: "Xero", recalled: true, tapped: false, box },
+    { label: "Xero", asked: true, recalled: true, tapped: false, box },
   ]);
   const results = await t.query(api.results.forOwner, { ownerKey });
   expect(results?.terms.find((term) => term.label === "Xero")).toMatchObject({
     kind: "extra",
+    asked: true,
     recalled: 1,
     shown: 1,
   });
   expect(results?.terms.find((term) => term.label === "Grafana")).toMatchObject({ recalled: 0 });
   expect(results?.summary.score).toBe(0.25);
+});
+
+test.each(demoPages)("$slug: an untested term is stored, and marked when it is named", async (page) => {
+  const t = startBackend();
+  const { slug } = page;
+  const pageStorageId = await storeFile(t, page.svg, "image/svg+xml");
+  await t.mutation(internal.seed.putPage, { slug, pageStorageId });
+  const extra = page.terms.find((term) => term.kind === "extra");
+  if (extra === undefined) throw new Error("This example has no untested term.");
+
+  const ticket = await seePage(t, slug);
+  const questions = await t.query(api.looks.questions, { ticket });
+  expect(questions?.chips.map((chip) => chip.label)).not.toContain(extra.label);
+  await t.mutation(api.looks.answer, answerWith(ticket, [], `Something with ${extra.label}`));
+
+  const reveal = await t.query(api.looks.reveal, { ticket });
+  expect(reveal).toMatchObject({ targets: 7, hits: 0, score: 0 });
+  expect(reveal?.terms.filter((term) => term.kind === "extra")).toMatchObject([
+    { ...extra, recalled: true },
+  ]);
 });
 
 test("a page takes twelve untested terms and no more", async () => {

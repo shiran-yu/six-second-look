@@ -6,9 +6,10 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, deleteLook, randomKey } from "./looks.ts";
-import { MOST_EXTRAS, MOST_TERMS, MOST_TESTED_TERMS, uncountFinishedLook } from "./results.ts";
+import { MOST_TERMS, MOST_TESTED_TERMS, uncountFinishedLook } from "./results.ts";
 import { boxValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
+import { MOST_EXTRAS } from "../shared/terms.ts";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;

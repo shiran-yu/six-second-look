@@ -436,7 +436,7 @@ const VAGUE_WORD =
 
 // The last word of a place of work or of something too wide to be a term: "public sector".
 const VAGUE_ENDING =
-  /^(?:roles?|positions?|jobs?|environments?|settings?|sectors?|fields?|markets?|regions?|areas?|teams?|business(?:es)?|organi[sz]ations?|companies|issues|matters|levels?|backgrounds?|standards|packages|products|services|projects?|approach(?:es)?|works?|concepts?|principles|practices?|trends|needs|terms|initiatives|knowledge|experience|qualifications?|skills|people|staff|years?|children|adults)$/i;
+  /^(?:roles?|positions?|jobs?|environments?|settings?|sectors?|fields?|markets?|regions?|areas?|teams?|business(?:es)?|organi[sz]ations?|companies|issues|matters|levels?|backgrounds?|standards|packages|products|services|projects?|approach(?:es)?|works?|concepts?|principles|practices?|trends|needs|terms|initiatives|knowledge|experience|qualifications?|skills|people|staff|years?|children|adults|patients|pupils|homes)$/i;
 
 // "Knowledge of sewing techniques": what the posting states outright, whatever the line of work.
 // Two or three plain words, and nothing the word lists already read there.
@@ -448,6 +448,8 @@ function statedTerms(askedText: string, known: readonly string[]): CandidateTerm
     const label = phrase.split(/,| and | or | & |\//)[0]?.trim() ?? "";
     const words = label.split(" ");
     if (words.length < 2 || words.length > 3 || VAGUE_ENDING.test(words.at(-1) ?? "")) continue;
+    // "people's homes" and "children's lives" are no skills.
+    if (/^(?:people|children|adults|customers?|clients?|patients?|others)['\u2019]/i.test(label)) continue;
     if (!words.every((word) => /^\p{L}[\p{L}'\u2019-]+$/u.test(word) && !VAGUE_WORD.test(word))) continue;
     // "Health and safety legislation" holds a known term, so its first word is not one.
     const start = match.index + match[0].length - phrase.length;

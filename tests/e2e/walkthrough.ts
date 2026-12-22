@@ -1,11 +1,13 @@
 // Walks the deployed app in a real browser: node tests/e2e/walkthrough.ts <site address> [folder for pictures]
 // Creates one page with an invented resume and deletes it at the end. On the example pages it answers
-// with the test robot's key, so its answers never appear among those of visitors.
+// with the test robot's key, so its answers never appear among those of visitors. The first example is
+// read from this folder, so the site has to show the same version of it.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
 import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
+import { demoPages } from "../../shared/demo/pages.ts";
 
 const site = process.argv[2];
 if (site === undefined) throw new Error("Give the site address as the first argument.");
@@ -112,16 +114,26 @@ async function demo(): Promise<void> {
   await page.goto(site as string);
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(page, "demo-start");
+  // A new browser starts with the first example. One of its untested terms is typed from memory.
+  const untested = demoPages[0]?.terms.find((term) => term.kind === "extra")?.label;
+  assert.ok(untested !== undefined, "the first example has a term that is not tested");
   // Five taps on seven terms leave at least two that were missed.
-  const seconds = await look(page, "demo", "Excel", 5);
+  const seconds = await look(page, "demo", `Something with ${untested}`, 5);
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
   await page.getByRole("heading", { name: /You caught/ }).waitFor();
 
   const missed = page.locator(".look-result .highlight--unmarked");
   await page.locator(".look-blank").waitFor();
+  const namedList = page.locator(".look-lists > div").filter({ hasText: "Named without help" });
+  await namedList.getByText(untested, { exact: true }).waitFor();
   await page.waitForTimeout(2_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
+  assert.equal(
+    await page.locator(".look-result .highlight").count(),
+    await page.locator(".look-lists mark").count(),
+    "every term that came up is marked on the page, the untested one too",
+  );
   await page.setViewportSize({ width: 360, height: 740 });
   await picture(page, "demo-reveal-phone");
   await noSidewaysScroll(page, "the blank page at 360 px");
@@ -133,6 +145,7 @@ async function demo(): Promise<void> {
   await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
   await noSidewaysScroll(page, "the reveal");
+  await page.locator(".results-answers").waitFor();
   const ownRow = page.locator(".results-answers .is-own");
   assert.equal(await ownRow.count(), 0, "the robot's answer is not among those of visitors");
   console.log(`demo: on screen for ${seconds.toFixed(1)} s, came back blank, then whole`);
@@ -142,8 +155,8 @@ async function demo(): Promise<void> {
   // By way of another page, because a reload of this one returns to the finished look.
   await page.goto(`${site}/how`);
   await page.goto(site as string);
-  await look(page, "demo-low", "Excel", 1);
-  await page.getByText("Never on your screen, so not missed").waitFor();
+  await look(page, "demo-low", "Not much", 1);
+  await page.getByText(/tested terms? (was|were) never on your screen/).waitFor();
   await picture(page, "demo-low-reveal", true);
   console.log("demo: terms below the window are shown as not reached");
 }
@@ -182,13 +195,25 @@ async function ownPage(): Promise<void> {
   await owner.getByRole("button", { name: "Use this text" }).click();
   await builtTest.waitFor();
   await picture(owner, "owner-test", true);
-  // On the page and not tested. The friend names it, and the owner takes another one out.
-  const untested = owner.getByRole("list", { name: "Also on your page, not tested" });
-  const named = (await untested.locator("li > span").first().textContent())?.trim() ?? "";
-  assert.notEqual(named, "", "a term that is not tested is listed before it is sent");
-  const untestedCount = await untested.getByRole("listitem").count();
-  await untested.getByRole("button", { name: /^Remove/ }).last().click();
-  assert.equal(await untested.getByRole("listitem").count(), untestedCount - 1);
+  // On the page and not tested. The owner takes all of them out, puts them back, and takes one out.
+  const untestedHeading = "Also on your page, not tested";
+  const untested = owner.getByRole("list", { name: untestedHeading });
+  const removeButtons = untested.getByRole("button", { name: /^Remove/ });
+  const untestedCount = await removeButtons.count();
+  assert.ok(untestedCount >= 2, "terms that are not tested are listed before they are sent");
+  for (let left = untestedCount; left > 0; left -= 1) await removeButtons.first().click();
+  await owner.getByText("none will be sent").waitFor();
+  assert.equal(
+    await owner.evaluate(() => document.activeElement?.textContent),
+    untestedHeading,
+    "the heading has the focus once its list is gone",
+  );
+  await owner.getByRole("button", { name: "Put back removed terms" }).click();
+  assert.equal(await removeButtons.count(), untestedCount);
+  await removeButtons.last().click();
+  assert.equal(await removeButtons.count(), untestedCount - 1);
+  // The friend names the first one.
+  const named = (await removeButtons.first().getAttribute("aria-label"))?.replace("Remove ", "");
   await owner.getByRole("button", { name: "Create the test" }).click();
   await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
   await picture(owner, "owner-links");

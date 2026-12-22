@@ -29,7 +29,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Staff Nurse",
-      tapped: ["Acute Medical Unit", "Triage", "Immediate Life Support", "Palliative care"],
+      tapped: ["Acute Medical Unit", "Triage", "Immediate Life Support", "Epic"],
       glance: { x: 0.27, y: 0.37 },
       call: "yes",
     },
@@ -42,7 +42,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Medical Receptionist",
-      tapped: ["Healthcare Assistant", "Acute Medical Unit", "ECG"],
+      tapped: ["Healthcare Assistant", "Acute Medical Unit", "Datix"],
       glance: { x: 0.52, y: 0.6 },
       call: "no",
     },
@@ -55,7 +55,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Staff Nurse",
-      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Wound care"],
+      tapped: ["NMC Registration", "Acute Medical Unit", "Triage", "Epic"],
       glance: { x: 0.22, y: 0.09 },
       call: "maybe",
     },
@@ -133,7 +133,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Restaurant Manager",
       remembered: "Works in a restaurant, friendly",
-      tapped: ["Waitress", "front of house", "Silver service"],
+      tapped: ["Waitress", "front of house", "WSET Level 2"],
       glance: { x: 0.4, y: 0.2 },
       call: "maybe",
     },
@@ -146,14 +146,14 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Restaurant Manager",
       remembered: "Runs a place with a team of 26",
-      tapped: ["rota planning", "food hygiene", "Allergen training"],
+      tapped: ["rota planning", "food hygiene", "HACCP"],
       glance: { x: 0.42, y: 0.62 },
       call: "yes",
     },
     {
       role: "Hotel Manager",
       remembered: "hotel bar",
-      tapped: ["Waitress", "front of house", "Menu development"],
+      tapped: ["Waitress", "front of house", "OpenTable"],
       glance: { x: 0.45, y: 0.45 },
       call: "maybe",
     },
@@ -166,7 +166,7 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     {
       role: "Catering Assistant",
       remembered: "Hard-working. School in Marlbeck.",
-      tapped: ["Marlbeck Community School", "Silver service"],
+      tapped: ["Marlbeck Community School", "WSET Level 2"],
       glance: { x: 0.34, y: 0.17 },
       call: "no",
     },

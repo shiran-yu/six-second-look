@@ -38,11 +38,12 @@ function buildPage({ slug, title, posting: postingText, layout }: DemoResume): D
   if (targets.length !== TARGETS || decoys.length !== DECOYS) {
     throw new Error(`${slug}: ${targets.length} targets and ${decoys.length} decoys.`);
   }
-  const { svg, boxes } = drawPage(
-    layout,
-    targets.map((term) => term.label),
-  );
-  const labels = [...targets, ...decoys].map((term) => term.label);
+  const extras = test.extras.map((term) => ({ ...term, kind: "extra" as const }));
+  // The samples count terms from the start, so the extras come last.
+  const terms = [...targets, ...decoys, ...extras];
+  const onPage = terms.filter((term) => term.kind !== "decoy").map((term) => term.label);
+  const { svg, boxes } = drawPage(layout, onPage);
+  const labels = terms.map((term) => term.label);
   const samples = samplesBySlug[slug] ?? [];
   if (samples.length !== SAMPLES) throw new Error(`${slug}: ${samples.length} sample answers.`);
 
@@ -57,7 +58,9 @@ function buildPage({ slug, title, posting: postingText, layout }: DemoResume): D
     roleAnswer: test.roleAnswer,
     posting: { title: posting.title, employer: posting.employer, terms: posting.terms },
     missingTerms: test.missingTerms,
-    terms: [...targets.map((term, index) => ({ ...term, box: boxes[index]! })), ...decoys],
+    terms: terms.map((term) =>
+      term.kind === "decoy" ? term : { ...term, box: boxes[onPage.indexOf(term.label)]! },
+    ),
     samples: samples.map(({ role, tapped, ...answer }) => ({
       ...answer,
       roleChoice: indexIn(test.roleOptions, role),

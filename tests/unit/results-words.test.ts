@@ -169,6 +169,37 @@ test("people who never scrolled to a term are counted beside it", () => {
   assert.equal(termNote(target("SQL", 5, 1)), undefined);
 });
 
+test("an untested term says that the posting asks for it, and not twice who named it", () => {
+  const extra: TermCounts = { ...target("Xero", 4, 2, 2), kind: "extra" };
+  assert.equal(termNote({ ...extra, asked: true }), "the posting asks for this");
+  assert.equal(termNote(extra), undefined);
+});
+
+test("the headline does not say a term was forgotten when nobody had it on screen", () => {
+  const unseen = (label: string): TermCounts => ({ ...target(label, 3, 0), notReached: 3 });
+  const headlineOf = (...terms: TermCounts[]) =>
+    headline(totals(3, 3, 0, 0.5, terms)).replace("All 3 people could name the job. ", "");
+  const [python, sql] = [target("Python", 3, 2), target("SQL", 3, 0)];
+
+  assert.equal(
+    headlineOf(python, sql, unseen("AAT")),
+    "Nobody remembered SQL. AAT was never on screen.",
+  );
+  assert.equal(
+    headlineOf(python, unseen("AAT"), unseen("Sage")),
+    "AAT and Sage were never on screen.",
+  );
+  assert.equal(
+    headlineOf(python, target("Excel", 3, 1), unseen("AAT"), unseen("Sage"), unseen("Xero")),
+    "Python was remembered most, by 2 of 3. AAT, Sage and 1 other term were never on screen.",
+  );
+  // Not "any of the terms" and not "every term", because one was out of reach.
+  assert.equal(headlineOf(sql, unseen("AAT")), "Nobody remembered SQL. AAT was never on screen.");
+  assert.equal(headlineOf(target("Python", 3, 3), unseen("AAT")), "AAT was never on screen.");
+  // One person had it on screen and missed it.
+  assert.equal(headlineOf(python, { ...sql, notReached: 2 }), "Nobody remembered SQL.");
+});
+
 test("decoys are ranked by taps", () => {
   const ranked = rankedDecoys([decoy("Go", 4, 1), target("Python", 4, 4), decoy("Rust", 4, 3)]);
   assert.deepEqual(

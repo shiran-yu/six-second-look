@@ -6,11 +6,12 @@ import {
   generalSkills,
   languages,
   occupations,
+  plainCertificates,
   sameThing,
   seniorityWords,
   writtenWithCapitals,
 } from "../../shared/lexicon.ts";
-import { matchTerms } from "../../shared/terms.ts";
+import { isName, matchTerms } from "../../shared/terms.ts";
 
 const required = [
   "healthcare", "retail", "teaching", "trades", "finance", "design", "software", "logistics", "hospitality",
@@ -25,8 +26,23 @@ test("the word lists cover the occupations the product promises", () => {
   for (const occupation of occupations) {
     assert.ok(occupation.titles.length >= 12, `${occupation.id}: ${occupation.titles.length} jobs`);
     assert.ok(occupation.skills.length >= 35, `${occupation.id}: ${occupation.skills.length} skills`);
+    assert.ok(occupation.names.length >= 8, `${occupation.id}: ${occupation.names.length} names`);
     assert.ok(occupation.certificates.length >= 4, `${occupation.id}: ${occupation.certificates.length} certificates`);
   }
+});
+
+test("every occupation has enough names for five decoys, and no ability is one", () => {
+  for (const { id, names, certificates, skills } of occupations) {
+    const usable = [...names, ...certificates].filter(isName);
+    assert.ok(usable.length >= 12, `${id}: ${usable.length} names`);
+    for (const name of names) assert.ok(isName(name), name);
+    for (const skill of skills) assert.ok(!isName(skill), skill);
+  }
+});
+
+test("every plain certificate is in an occupation's list", () => {
+  const certificates = new Set(occupations.flatMap((occupation) => occupation.certificates));
+  assert.deepEqual(plainCertificates.filter((term) => !certificates.has(term)), []);
 });
 
 test("common jobs outside offices, wards and shops are known by name", () => {
@@ -43,7 +59,7 @@ test("common jobs outside offices, wards and shops are known by name", () => {
 
 test("every label is one to four words with no stray spaces", () => {
   const labels = [
-    ...occupations.flatMap((occupation) => [...occupation.titles.flat(), ...occupation.skills, ...occupation.certificates]),
+    ...occupations.flatMap((occupation) => [...occupation.titles.flat(), ...occupation.skills, ...occupation.names, ...occupation.certificates]),
     ...generalSkills,
     ...degrees,
     ...fieldsOfStudy,
@@ -59,7 +75,8 @@ test("every label is one to four words with no stray spaces", () => {
 
 test("no list repeats a term", () => {
   for (const occupation of occupations) {
-    for (const list of [occupation.titles.flat(), occupation.skills, occupation.certificates]) {
+    const tested = [...occupation.skills, ...occupation.names, ...occupation.certificates];
+    for (const list of [occupation.titles.flat(), tested]) {
       const lower = list.map((term) => term.toLowerCase());
       const repeated = lower.filter((term, index) => lower.indexOf(term) !== index);
       assert.deepEqual(repeated, [], occupation.id);
@@ -103,7 +120,8 @@ test("every short form matches its full form", () => {
 
 test("every term in the lists is found in text that says it", () => {
   for (const occupation of occupations) {
-    for (const term of [...occupation.titles.flat(), ...occupation.skills, ...occupation.certificates]) {
+    const { titles, skills, names, certificates } = occupation;
+    for (const term of [...titles.flat(), ...skills, ...names, ...certificates]) {
       assert.deepEqual(matchTerms([term], `Worked with ${term}, daily`), [term], term);
       assert.deepEqual(matchTerms([term], "Nothing of the kind is written here"), [], term);
     }

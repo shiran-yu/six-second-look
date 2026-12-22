@@ -118,6 +118,29 @@ test("recalledTerms does not credit what a reviewer says was not there", () => {
   assert.ok(performance.now() - started < 5000, "took too long");
 });
 
+test("recalledTerms credits a term when a denial is about something else", () => {
+  const labels = ["Excel", "Python", "SQL", "Java", "ACCA", "Accountant", "Nurse", "ICU"];
+  const terms = labels.map((label) => ({ id: label, label }));
+  const cases: [string, string[]][] = [
+    ["Not sure, Python or SQL", ["Python", "SQL"]],
+    ["Couldn't catch the name, Python, SQL or something", ["Python", "SQL"]],
+    ["didn't get the name, accountant, Excel or something like that", ["Excel", "Accountant"]],
+    ["I don't know, Python, SQL or both", ["Python", "SQL"]],
+    ["no photo, Excel, Python or SQL", ["Excel", "Python", "SQL"]],
+    ["without a doubt Excel", ["Excel"]],
+    ["can't remember exactly Excel and Python", ["Excel", "Python"]],
+    ["nurse with no gaps and ICU experience", ["Nurse", "ICU"]],
+    ["I saw Excel and dates were missing", ["Excel"]],
+    ["no idea about the rest but Excel", ["Excel"]],
+    ["no Excel, did not see ACCA", []],
+    ["no Python, SQL or Java", []],
+    ["no Python, SQL, or Java", []],
+    ["never saw Excel", []],
+    ["Excel: no. Python: yes", ["Python"]],
+  ];
+  for (const [text, expected] of cases) assert.deepEqual(recalledTerms(text, terms), expected, text);
+});
+
 function answer(roleCorrect: boolean, call: AnswerForSummary["call"], score: number, isSample = false): AnswerForSummary {
   return { isSample, roleCorrect, call, score };
 }

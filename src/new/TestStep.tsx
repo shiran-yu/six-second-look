@@ -17,17 +17,22 @@ export interface TestStepProps {
   onRestore: () => void;
 }
 
+const SAID_IN_OTHER_WORDS =
+  " Remove any that your page says in other words, because a reader who recognises it would be counted as guessing.";
+
 interface TermListProps {
   heading: string;
   note: string;
   terms: PlacedTerm[];
+  /** Takes the place of the note and the list once every term is removed. */
+  whenEmpty?: string;
   canRemove: boolean;
   /** Shown in place of the buttons when no more can be removed. */
   limit?: string;
   onRemove: (label: string) => void;
 }
 
-function TermList({ heading, note, terms, canRemove, limit, onRemove }: TermListProps) {
+function TermList({ heading, note, terms, whenEmpty, canRemove, limit, onRemove }: TermListProps) {
   const headingId = useId();
   const headingElement = useRef<HTMLHeadingElement>(null);
 
@@ -37,11 +42,23 @@ function TermList({ heading, note, terms, canRemove, limit, onRemove }: TermList
     headingElement.current?.focus();
   };
 
+  const title = (
+    <h3 id={headingId} ref={headingElement} tabIndex={-1}>
+      {heading}
+    </h3>
+  );
+  if (terms.length === 0) {
+    return (
+      <div className="stack stack--tight">
+        {title}
+        <p className="muted">{whenEmpty}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="stack stack--tight">
-      <h3 id={headingId} ref={headingElement} tabIndex={-1}>
-        {heading}
-      </h3>
+      {title}
       <p className="muted">{note}</p>
       <ul className="test-terms" aria-labelledby={headingId}>
         {terms.map((term) => (
@@ -122,7 +139,7 @@ export function TestStep({
             />
             <TermList
               heading="Not on your page"
-              note={`Mixed in to show who is guessing.${canRemoveDecoy ? " Remove one if it does describe you." : ""}`}
+              note={`Mixed in to show who is guessing.${canRemoveDecoy ? SAID_IN_OTHER_WORDS : ""}`}
               terms={terms.filter((term) => term.kind === "decoy")}
               canRemove={canRemoveDecoy}
               limit={`The test needs at least three of these.${swap}`}
@@ -134,6 +151,7 @@ export function TestStep({
               heading="Also on your page, not tested"
               note="Sent too, so that your results can show it when someone names one from memory. Nobody is asked about these, and they do not count in the score."
               terms={terms.filter((term) => term.kind === "extra")}
+              whenEmpty="You removed all of these, so none will be sent."
               canRemove
               onRemove={onRemove}
             />

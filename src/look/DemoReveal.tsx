@@ -6,7 +6,7 @@ import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { blankPath, pageWords, placeOnPage, rememberedWords } from "./words.ts";
+import { blankPath, notReachedWords, pageWords, placeOnPage, rememberedWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -158,16 +158,17 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 <dt>Named without help. On the page, and not part of the score</dt>
                 <dd className="cluster">
                   {extras.map((term) => (
-                    <Mark key={term.termId} tone="remembered">
-                      {term.label}
-                    </Mark>
+                    <span key={term.termId}>
+                      <Mark tone="remembered">{term.label}</Mark>
+                      {term.asked && <span className="muted"> (asked by the posting)</span>}
+                    </span>
                   ))}
                 </dd>
               </div>
             )}
             {notReached.length > 0 && (
               <div>
-                <dt>Never on your screen, so not missed. That does not change the score</dt>
+                <dt>{notReachedWords(notReached.length)}</dt>
                 <dd>{notReached.map((term) => term.label).join(", ")}</dd>
               </div>
             )}

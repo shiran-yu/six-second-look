@@ -67,7 +67,10 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
   const missingComesFirst = results.kind === "user" && results.realCount === 0;
   const missing = results.missingTerms.length > 0 && (
     <section className="stack">
-      <h3>The posting asks for these and {page} does not say them</h3>
+      <h3>Words the posting uses and {page} does not</h3>
+      {results.kind === "user" && (
+        <p className="muted">If you have it, say it in their words.</p>
+      )}
       <ul className="results-missing cluster" role="list">
         {results.missingTerms.map((term) => (
           <li key={term}>{term}</li>
@@ -96,7 +99,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
           Terms from {page}, most remembered first. A term counts when it was named from memory or
           picked from a list afterwards.
           {someNotReached &&
-            " A term someone never scrolled to is not one they missed, but the score stays the same."}
+            " Some terms were never on someone's screen. The score still counts them as not remembered."}
         </p>
         <ol className="results-terms" role="list">
           {targets.map((term) => (
@@ -136,7 +139,12 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
                 onPointerEnter={() => onLink(term.termId)}
                 onPointerLeave={() => onLink(null)}
               >
-                <Meter label={term.label} count={term.recalled} total={term.shown} />
+                <Meter
+                  label={term.label}
+                  count={term.recalled}
+                  total={term.shown}
+                  note={termNote(term)}
+                />
               </li>
             ))}
           </ul>
