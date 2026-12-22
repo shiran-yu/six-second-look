@@ -26,10 +26,10 @@ export default function How() {
             eye went first, and whether they would call.
           </p>
           <p>
-            The terms come from the resume. Mixed in are names from the same line of work that the
-            page never gives, such as a tool, a certificate or a language, first of all those the
-            posting asks for. People tap things they expect to see, and these show how much of an
-            answer is guessing.
+            The terms come from the resume. Mixed in are others that the page never gives, of the
+            same kinds: a tool for a tool, an ability for an ability, an invented employer for an
+            employer. Those the posting asks for come first. People tap things they expect to see,
+            and these show how much of an answer is guessing.
           </p>
         </section>
 

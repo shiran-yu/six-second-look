@@ -54,7 +54,7 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 
 ## The score
 
-Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). A decoy is a name, such as a tool, a certificate or a language, because a page either gives a name or does not, while an ability can be told in many ways. Names the posting asks for come first.
+Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term does not give it away. Names the posting asks for come first.
 
 ```
 score = targets remembered / targets shown - decoys tapped or named / decoys shown
