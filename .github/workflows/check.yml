@@ -3,14 +3,40 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      site:
+        description: Address of a deployed app to walk through instead
+        default: ""
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.ref }}-${{ inputs.site }}
   cancel-in-progress: true
 permissions:
   contents: read
 
 jobs:
+  deployed:
+    if: ${{ inputs.site }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: node tests/e2e/walkthrough.ts "$SITE"
+        env:
+          SITE: ${{ inputs.site }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: deployed
+          retention-days: 7
+          path: test-results/
+
   check:
+    if: ${{ !inputs.site }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
