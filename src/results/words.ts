@@ -245,11 +245,11 @@ export function comparisonGroups(
     const percent = withPercent ? ` (${Math.round(share(count, realCount) * 100)}%)` : "";
     return `${count} of ${realCount}${percent}`;
   };
-  // Someone who gives a term that is not on the page guessed it. The group on neither page says so
+  // A term that is not on the page is a wrong pick. The group on neither page says so
   // in its heading.
   const termWords = (term: TalliedTerm | null, version: VersionCounts, isOnNeither: boolean): string => {
     if (term === null) return "not tested";
-    return `${words(term.remembered, version)}${term.kind === "decoy" && !isOnNeither ? " guessed it" : ""}`;
+    return `${words(term.remembered, version)}${term.kind === "decoy" && !isOnNeither ? " picked it" : ""}`;
   };
   const gain = (pair: TermPair<TalliedTerm>): number =>
     share(pair.now?.remembered ?? 0, now.realCount) -
@@ -289,7 +289,7 @@ export function comparisonGroups(
     { heading: "Remembered, on both pages", rows: rowsOf("target", "target") },
     { heading: "Taken off since the version before", rows: rowsOf("target", "decoy") },
     // Here the biggest drop comes first.
-    { heading: "Guessed, though on neither page. Fewer is better", rows: rowsOf("decoy", "decoy").reverse() },
+    { heading: "Picked, though on neither page. Fewer is better", rows: rowsOf("decoy", "decoy").reverse() },
     {
       heading: "Tested in one version only",
       rows: terms.filter((pair) => pair.before === null || pair.now === null).map(termRow),

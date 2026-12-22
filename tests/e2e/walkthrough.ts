@@ -308,7 +308,7 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
 
   // No reload here either.
   await owner.getByRole("row", { name: "People who answered 1 1" }).waitFor();
-  await owner.getByRole("row", { name: /^Power BI (?:\d of 1 guessed it|not tested) 1 of 1$/ }).waitFor();
+  await owner.getByRole("row", { name: /^Power BI (?:\d of 1 picked it|not tested) 1 of 1$/ }).waitFor();
   await picture(owner, "version-results", true);
   await owner.emulateMedia({ colorScheme: "dark" });
   await owner.setViewportSize({ width: 360, height: 740 });

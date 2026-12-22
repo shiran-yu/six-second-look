@@ -53,7 +53,7 @@ test("the comparison gives counts side by side, the biggest gain first", () => {
     },
     {
       heading: "Added since the version before",
-      rows: [{ label: "NetSuite", before: "2 of 4 guessed it", now: "4 of 5" }],
+      rows: [{ label: "NetSuite", before: "2 of 4 picked it", now: "4 of 5" }],
     },
     {
       heading: "Remembered, on both pages",
@@ -64,10 +64,10 @@ test("the comparison gives counts side by side, the biggest gain first", () => {
     },
     {
       heading: "Taken off since the version before",
-      rows: [{ label: "Sage", before: "3 of 4", now: "1 of 5 guessed it" }],
+      rows: [{ label: "Sage", before: "3 of 4", now: "1 of 5 picked it" }],
     },
     {
-      heading: "Guessed, though on neither page. Fewer is better",
+      heading: "Picked, though on neither page. Fewer is better",
       rows: [
         { label: "Oracle", before: "3 of 4", now: "0 of 5" },
         { label: "SAP", before: "1 of 4", now: "2 of 5" },
