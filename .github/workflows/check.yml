@@ -1,0 +1,62 @@
+name: check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      # A Convex backend on this machine only. It needs no account and no key.
+      CONVEX_AGENT_MODE: anonymous
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Push the functions to a local Convex backend
+        id: push
+        run: npx convex dev --once
+      - name: Typecheck
+        id: typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm run test:unit
+      - name: Convex function tests
+        if: ${{ !cancelled() }}
+        run: npx vitest run
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npx vite build
+      - name: Walk through the app in a browser
+        if: ${{ !cancelled() && steps.push.outcome == 'success' }}
+        run: |
+          npx playwright-core install --with-deps chromium-headless-shell
+          sed 's/=.*/=…/' .env.local
+          npx convex dev > convex.log 2>&1 &
+          npx vite --port 5173 --strictPort > vite.log 2>&1 &
+          curl --retry 40 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://localhost:5173
+          for attempt in 1 2 3 4 5 6; do npx convex run seed:run && break; sleep 5; done
+          node tests/e2e/walkthrough.ts http://localhost:5173
+      - name: Keep the pictures, logs and generated files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: check
+          retention-days: 7
+          path: |
+            test-results/
+            convex.log
+            vite.log
+            package-lock.json
+            convex/_generated/
