@@ -70,7 +70,7 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
   await page.getByLabel("What do you remember?").fill(words);
   await picture(page, `${name}-question-1`);
   await page.getByRole("button", { name: "Next" }).click();
-  await page.locator("label", { hasText: /./ }).first().click();
+  await page.getByRole("radio").first().check();
   await picture(page, `${name}-question-2`);
   await page.getByRole("button", { name: "Next" }).click();
   const chipButtons = page.locator("button[aria-pressed]");
@@ -81,7 +81,7 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
   await page.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
   await picture(page, `${name}-question-4`);
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Maybe", { exact: true }).click();
+  await page.getByRole("radio", { name: "Maybe" }).check();
   await page.getByRole("button", { name: "Finish" }).click();
   return seconds;
 }
