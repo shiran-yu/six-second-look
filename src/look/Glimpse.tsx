@@ -13,7 +13,10 @@ export interface GlimpseProps {
   onTabHidden: () => void;
 }
 
-/** The timed look. The clock starts when the page is on screen, however long it took to arrive. */
+/**
+ * The timed look, at reading size: the person scrolls as in any opened file, and the clock stays.
+ * The clock starts when the page is on screen, however long it took to arrive.
+ */
 export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProps) {
   const [deadline, setDeadline] = useState<number | null>(null);
 
@@ -31,24 +34,26 @@ export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProp
     <div className="look-glimpse">
       <div className="look-glimpse__clock">
         <StopwatchRing deadline={deadline} durationMs={LOOK_MS} onDone={onDone} size="small" />
-        {page === null && (
-          <div>
-            <p role="status">Getting the page</p>
-            <SlowNote>
-              Your connection is slow. The clock starts only when the page is on screen.
-            </SlowNote>
-          </div>
-        )}
       </div>
-      <Sheet
-        pageWidth={page?.width ?? 210}
-        pageHeight={page?.height ?? 297}
-        imageUrl={page?.imageUrl}
-        imageAlt="A resume, shown as a picture for six seconds"
-        onImageLoad={() => setDeadline(performance.now() + LOOK_MS)}
-        onImageError={onImageError}
-        fit="viewport"
-      />
+      <div className="look-glimpse__page">
+        <Sheet
+          pageWidth={page?.width ?? 210}
+          pageHeight={page?.height ?? 297}
+          imageUrl={page?.imageUrl}
+          imageAlt="A resume, shown as a picture for six seconds"
+          onImageLoad={() => setDeadline(performance.now() + LOOK_MS)}
+          onImageError={onImageError}
+        >
+          {page === null && (
+            <div className="look-glimpse__wait stack stack--tight">
+              <p role="status">Getting the page</p>
+              <SlowNote>
+                Your connection is slow. The clock starts only when the page is on screen.
+              </SlowNote>
+            </div>
+          )}
+        </Sheet>
+      </div>
     </div>
   );
 }

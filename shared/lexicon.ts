@@ -46,6 +46,7 @@ export const occupations: readonly Occupation[] = [
       "Tracheostomy Care", "ECG", "Blood Glucose Monitoring", "Catheter Care", "Medical-Surgical",
       "Labour and Delivery", "Neonatal Care", "Home Health", "Case Management", "Health Promotion",
       "Radiography", "Physiotherapy", "Nursing", "Patient Advocacy", "Pain Management", "Ventilator Care",
+      "Accident and Emergency",
     ],
     certificates: [
       "Basic Life Support", "Advanced Cardiac Life Support", "Pediatric Advanced Life Support", "CPR",
@@ -238,7 +239,8 @@ export const occupations: readonly Occupation[] = [
       "NetSuite", "Excel", "Pivot Tables", "VLOOKUP", "Bloomberg Terminal", "Valuation", "Due Diligence",
       "Risk Management", "Anti-Money Laundering", "Know Your Customer", "Underwriting", "Claims Processing",
       "Portfolio Management", "Regulatory Compliance", "Financial Statements", "Treasury", "Purchase Ledger",
-      "Sales Ledger", "Power BI", "Expense Reports",
+      "Sales Ledger", "Power BI", "Power Query", "Expense Reports", "Mergers and Acquisitions",
+      "Financial Planning and Analysis", "PCI DSS", "SAP S/4HANA", "SAP FICO", "Dynamics 365",
     ],
     certificates: [
       "Certified Public Accountant", "ACCA", "ACA", "CIMA", "AAT", "Chartered Financial Analyst",
@@ -320,7 +322,10 @@ export const occupations: readonly Occupation[] = [
       "Active Directory", "TCP/IP", "Cybersecurity", "Penetration Testing", "Firewalls", "Windows Server",
       "Microsoft 365", "Technical Support", "IT Support", "Ticketing Systems", "ServiceNow",
       "Troubleshooting", "Embedded Systems", "Unity", "Unreal Engine", "Machine Learning", "Observability",
-      "Prometheus", "Grafana", "Serverless", "DynamoDB", "Firebase",
+      "Prometheus", "Grafana", "Serverless", "DynamoDB", "Firebase", "gRPC", "OpenAPI", "OAuth 2.0", "PCI DSS",
+      ".NET Core", "ASP.NET Core", "VB.NET", "F#", "Objective-C", "T-SQL", "PL/SQL", "NoSQL", "jQuery", "D3.js",
+      "Three.js", "PowerShell", "macOS", "GitLab CI", "Azure DevOps", "AWS Lambda", "Amazon S3", "Amazon EC2",
+      "End-to-End Testing", "Artificial Intelligence",
     ],
     certificates: [
       "AWS Certified Solutions Architect", "AWS Certified Developer", "CompTIA A+", "CompTIA Network+",
@@ -442,7 +447,8 @@ export const occupations: readonly Occupation[] = [
       "Latte Art", "Coffee Making", "Cellar Management", "Bar Service", "Event Planning", "Banqueting",
       "Catering", "Cleaning", "Deep Cleaning", "Health and Safety", "Rota Planning",
       "Inventory Management", "Cost Control", "Food Costing", "Cashing Up", "Complaint Handling",
-      "Front of House", "Back of House", "Butchery", "Turndown Service", "Hospitality",
+      "Front of House", "Back of House", "Butchery", "Turndown Service", "Hospitality", "Food and Beverage",
+      "Guest Experience",
     ],
     certificates: [
       "Food Hygiene Level 2", "Food Safety Level 2", "ServSafe", "Food Handler Card", "Personal Licence",
@@ -484,7 +490,7 @@ export const occupations: readonly Occupation[] = [
       "Ticketing Systems", "Database Management", "Spreadsheets", "Mail Merge", "Report Writing",
       "Proofreading", "Confidentiality", "GDPR", "Project Coordination", "Event Coordination",
       "SharePoint", "Zoom", "Slack", "Asana", "Trello", "Office Management", "Bookkeeping", "Petty Cash",
-      "Transcription", "First Call Resolution", "Service Level Agreements",
+      "Transcription", "First Call Resolution", "Service Level Agreements", "Digital Literacy", "Dynamics 365",
     ],
     certificates: [
       "Microsoft Office Specialist", "ECDL", "PRINCE2", "Project Management Professional", "Notary Public",
@@ -524,7 +530,8 @@ export const occupations: readonly Occupation[] = [
       "Paid Social", "Display Advertising", "Programmatic Advertising", "Marketing Analytics",
       "Budget Management", "Editorial Calendar", "Blogging", "Storytelling", "Video Production",
       "Photography", "Proofreading", "Editing", "Semrush", "Ahrefs", "Google Tag Manager",
-      "Community Management", "Digital Marketing", "Brand Awareness",
+      "Community Management", "Digital Marketing", "Brand Awareness", "Paid Search", "Paid Media",
+      "Performance Marketing", "Landing Pages", "Customer Acquisition", "B2B Marketing",
     ],
     certificates: [
       "Google Ads Certification", "Google Analytics Certification", "HubSpot Certification",
@@ -561,7 +568,8 @@ export const occupations: readonly Occupation[] = [
       "Field Sales", "Direct Sales", "Retail Sales", "SaaS Sales", "Proposal Writing",
       "Customer Onboarding", "Revenue Growth", "New Business", "Market Research", "Objection Handling",
       "LinkedIn Sales Navigator", "Outreach", "ZoomInfo", "Appointment Setting", "Networking", "Renewals",
-      "Property Valuations", "Viewings", "Lettings", "MEDDIC", "SPIN Selling", "Customer Success",
+      "Property Valuations", "Viewings", "Lettings", "MEDDIC", "MEDDPICC", "SPIN Selling", "Customer Success",
+      "Pipeline Generation", "Account Planning", "Value Selling", "Enterprise Sales", "B2B", "B2C",
     ],
     certificates: [
       "Salesforce Certified Administrator", "Real Estate Licence", "Insurance Licence",
@@ -641,7 +649,7 @@ export const occupations: readonly Occupation[] = [
       "Risk Assessment", "CDM Regulations", "Cost Estimation", "Bill of Materials", "Materials Testing",
       "Machine Operation", "Production Planning", "Calibration", "Metrology", "Technical Documentation",
       "Prototyping", "Product Development", "Value Engineering", "Tendering", "Civil 3D", "BIM",
-      "Standard Operating Procedures",
+      "Standard Operating Procedures", "Research and Development",
     ],
     certificates: [
       "Chartered Engineer", "Professional Engineer", "Six Sigma Green Belt", "Six Sigma Black Belt",
@@ -799,6 +807,31 @@ export const sameThing: readonly (readonly string[])[] = [
   ["American Sign Language", "ASL"],
   ["British Sign Language", "BSL"],
   ["Mandarin", "Mandarin Chinese"],
+  ["Accident and Emergency", "A&E"],
+  ["Research and Development", "R&D"],
+  ["Mergers and Acquisitions", "M&A"],
+  ["Financial Planning and Analysis", "FP&A"],
+  ["Food and Beverage", "F&B"],
+  ["Health and Safety", "H&S"],
+  ["Food Hygiene Level 2", "Level 2 Food Hygiene"],
+  ["HGV Class 1", "Class 1 HGV", "C+E Licence", "Cat C+E"],
+  ["HGV Class 2", "Class 2 HGV"],
+  ["Expense Reports", "Expense Reporting"],
+  ["HTML", "HTML5"],
+  ["CSS", "CSS3"],
+  ["SQL Server", "Microsoft SQL Server", "MS SQL", "MSSQL"],
+  ["Microsoft 365", "Office 365"],
+  ["Dynamics 365", "Microsoft Dynamics 365"],
+  ["OAuth 2.0", "OAuth", "OAuth2"],
+  ["PCI DSS", "PCI"],
+  ["SAP S/4HANA", "S/4HANA"],
+  ["Amazon S3", "AWS S3", "S3"],
+  ["Amazon EC2", "AWS EC2", "EC2"],
+  ["End-to-End Testing", "E2E Testing"],
+  ["Google Analytics", "Google Analytics 4", "GA4"],
+  ["Machine Learning", "ML"],
+  ["Artificial Intelligence", "AI"],
+  ["ISO 27001", "ISO/IEC 27001"],
 ];
 
 // Terms that are also ordinary words. They count only when written with their capitals.
@@ -808,8 +841,13 @@ export const writtenWithCapitals: readonly string[] = [
   "Sketch", "Blender", "Looker", "Snowflake", "Greenhouse", "Workday", "Outreach", "Slack", "Zoom", "Jest",
   "Cypress", "Playwright", "Polish", "A-Level", "BA", "BS", "BEd", "MEd", "STEM", "SEND", "SEM", "ADR",
   "PALS", "Server", "Host", "Cook", "Driver", "Porter", "Mason", "Baker", "Decorator", "Node", "Vue", "Law",
-  "Finance",
+  "Finance", "A&E", "R&D", "M&A", "F&B", "H&S", "AI", "ML", "S3", "PCI",
 ];
+
+// Bodies whose standards are named by number: "ISO 27001", "SOC 2".
+export const standardsBodies: ReadonlySet<string> = new Set([
+  "ISO", "IEC", "BS", "EN", "SOC", "WCAG", "ASTM", "ANSI", "NFPA",
+]);
 
 // Two words that are also written as one.
 export const compoundWords: readonly (readonly [string, string])[] = [
@@ -885,6 +923,8 @@ export const ignoredAcronyms: ReadonlySet<string> = new Set([
   "GBP", "EUR", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "SEPT", "OCT", "NOV", "DEC",
   "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "AND", "THE", "FOR", "NOT", "MUST", "WILL", "ALL", "ANY",
   "YOU", "OUR", "ARE", "NEW", "III", "VII", "VIII", "XII", "YES", "NOW", "WITH", "FROM", "TEL", "FAX", "DBS",
+  "WFH", "FTE", "OTE", "EOE", "BONUS", "PLUS", "ONLY", "BOTH", "THIS", "THAT", "YOUR", "HAVE", "MORE", "TEAM",
+  "ROLE", "JOB", "WHO", "WHAT", "WHY", "HOW", "TOP", "BIG", "FREE", "PAID",
 ]);
 
 // Capitalised words beside a job title that are a date, a place marker or a heading, not an employer.

@@ -2,23 +2,25 @@
 // Hedra bills a prepaid wallet, so the balance is read before anything that could cost money.
 
 import { ConvexError, v } from "convex/values";
-import { verdictFor } from "../src/results/words.ts";
+import { verdictFor } from "../shared/verdict.ts";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { action, env, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { action, env, internalAction, internalMutation, internalQuery, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile } from "./looks.ts";
 
 const HEDRA = "https://api.hedra.com/v3";
-const SPEECH_MODEL = "elevenlabs-flash-v2";
-const FILM_MODEL = "hedra-avatar";
+// The most each step may cost: 59 words are 12 cents of speech and 30 slow seconds at 2.5 cents.
+const SPEECH = { model: "elevenlabs-flash-v2", mostDollars: 0.15 };
+const FILM = { model: "hedra-avatar", mostDollars: 0.75 };
+const FILM_BUDGET_DOLLARS = 0.9; // both steps together
 const VOICE_ID = "voice_01df7902-ef79-4ac0-8f5a-93beb81e04ca"; // Sarah, from the public voice list
 
-// The most one film can cost: 59 words are 30 slow seconds at 2.5 cents, plus 12 cents of speech.
-const FILM_BUDGET_DOLLARS = 0.9;
-
 const COULD_NOT_FILM = "Hedra could not make the film.";
+const NO_ANSWER = "Hedra did not answer. Try again in a minute.";
+const ALREADY_FILMED = "This page has already had its one film.";
+const RESULTS_DELETED = "These results have been deleted.";
 const GIVE_UP_AFTER_MS = 25 * 60 * 1000;
 
 const POLLING = {
@@ -41,6 +43,12 @@ async function filmOf(ctx: QueryCtx, resumeId: Id<"resumes">) {
     .withIndex("by_resumeId", (range) => range.eq("resumeId", resumeId))
     .first();
 }
+
+export const enabled = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => Boolean(env.HEDRA_API_KEY),
+});
 
 /** "off" also covers a page that already had its one film: there is nothing left to offer. */
 export const available = action({
@@ -68,27 +76,54 @@ export const mayFilm = internalQuery({
   },
 });
 
-/** Asks for the film. A row appears once the wallet is known to cover it, and not before. */
-export const render = mutation({
+/** Starts the film. A row appears once the wallet is known to cover it, and not before. */
+export const render = action({
   args: { ownerKey: v.string() },
   returns: v.null(),
   handler: async (ctx, { ownerKey }): Promise<null> => {
     if (!env.HEDRA_API_KEY) throw new ConvexError("Films are not available.");
+    const script: string = await ctx.runQuery(internal.verdicts.scriptFor, { ownerKey });
+    await enforceLimit(ctx, "checkFilm", ownerKey);
+    const balance = await readBalance();
+    if (balance === null) throw new ConvexError(NO_ANSWER);
+    if (balance < FILM_BUDGET_DOLLARS) {
+      throw new ConvexError("The Hedra wallet cannot pay for a film right now.");
+    }
+
+    const form = new FormData();
+    form.append("file", new Blob([drawPortrait()], { type: "image/png" }), "presenter.png");
+    const portrait = await callHedra<{ url: string }>("/files", { method: "POST", body: form });
+    if (portrait === null) throw new ConvexError(NO_ANSWER);
+
+    const verdictId: Id<"verdicts"> = await ctx.runMutation(internal.verdicts.claim, {
+      ownerKey,
+      script,
+    });
+    const jobId = await generate(SPEECH, { text: script, voice_id: VOICE_ID }, verdictId);
+    await ctx.runMutation(internal.verdicts.follow, {
+      verdictId,
+      stage: "speaking",
+      jobId,
+      portraitUrl: portrait.url,
+    });
+    return null;
+  },
+});
+
+/** What the film will say, or a sentence that tells the owner why there can be no film. */
+export const scriptFor = internalQuery({
+  args: { ownerKey: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { ownerKey }): Promise<string> => {
     const resume = await resumeOf(ctx, ownerKey);
     const results = await ctx.runQuery(api.results.forOwner, { ownerKey });
-    if (resume === null || results === null) {
-      throw new ConvexError("These results have been deleted.");
-    }
-    if ((await filmOf(ctx, resume._id)) !== null) {
-      throw new ConvexError("This page has already had its one film.");
-    }
+    if (resume === null || results === null) throw new ConvexError(RESULTS_DELETED);
+    if ((await filmOf(ctx, resume._id)) !== null) throw new ConvexError(ALREADY_FILMED);
     const script = verdictFor(results);
     if (script === null) {
       throw new ConvexError("The film needs answers from three real people.");
     }
-    await enforceLimit(ctx, "renderFilm", ownerKey);
-    await ctx.scheduler.runAfter(0, internal.verdicts.start, { resumeId: resume._id, script });
-    return null;
+    return script;
   },
 });
 
@@ -134,9 +169,10 @@ async function readBalance(): Promise<number | null> {
   return answer?.balance ?? null;
 }
 
-// The only place that asks Hedra to generate. Sends nothing unless the wallet covers the estimate.
+// The only place that asks Hedra to generate. Sends nothing unless the estimate is within the
+// step's budget and the wallet covers it.
 async function generate(
-  model: string,
+  { model, mostDollars }: { model: string; mostDollars: number },
   input: Record<string, unknown>,
   verdictId: Id<"verdicts">,
 ): Promise<string | null> {
@@ -149,7 +185,7 @@ async function generate(
     headers,
     body,
   });
-  if (estimate === null || !(balance >= estimate.cost)) return null;
+  if (estimate === null || !(estimate.cost <= Math.min(balance, mostDollars))) return null;
   const job = await callHedra<{ job_id: string }>(`/models/${model}`, {
     method: "POST",
     headers: { ...headers, "Idempotency-Key": `${verdictId}-${model}` },
@@ -158,42 +194,20 @@ async function generate(
   return job?.job_id ?? null;
 }
 
-export const start = internalAction({
-  args: { resumeId: v.id("resumes"), script: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { resumeId, script }): Promise<null> => {
-    const balance = await readBalance();
-    if (balance === null || balance < FILM_BUDGET_DOLLARS) return null;
-
-    const form = new FormData();
-    form.append("file", new Blob([drawPortrait()], { type: "image/png" }), "presenter.png");
-    const portrait = await callHedra<{ url: string }>("/files", { method: "POST", body: form });
-    if (portrait === null) return null;
-
-    const verdictId: Id<"verdicts"> | null = await ctx.runMutation(internal.verdicts.claim, {
-      resumeId,
-      script,
-    });
-    if (verdictId === null) return null;
-    const jobId = await generate(SPEECH_MODEL, { text: script, voice_id: VOICE_ID }, verdictId);
-    await ctx.runMutation(internal.verdicts.follow, {
-      verdictId,
-      stage: "speaking",
-      jobId,
-      portraitUrl: portrait.url,
-    });
-    return null;
-  },
-});
-
-/** Takes the page's one film, or returns null when it is taken or the page is gone. */
+/** Takes the page's one film and one of the day's few, or throws when either is gone. */
 export const claim = internalMutation({
-  args: { resumeId: v.id("resumes"), script: v.string() },
-  returns: v.union(v.id("verdicts"), v.null()),
-  handler: async (ctx, { resumeId, script }) => {
-    if ((await ctx.db.get("resumes", resumeId)) === null) return null;
-    if ((await filmOf(ctx, resumeId)) !== null) return null;
-    const verdictId = await ctx.db.insert("verdicts", { resumeId, script, status: "speaking" });
+  args: { ownerKey: v.string(), script: v.string() },
+  returns: v.id("verdicts"),
+  handler: async (ctx, { ownerKey, script }) => {
+    const resume = await resumeOf(ctx, ownerKey);
+    if (resume === null) throw new ConvexError(RESULTS_DELETED);
+    if ((await filmOf(ctx, resume._id)) !== null) throw new ConvexError(ALREADY_FILMED);
+    await enforceLimit(ctx, "renderFilm", ownerKey);
+    const verdictId = await ctx.db.insert("verdicts", {
+      resumeId: resume._id,
+      script,
+      status: "speaking",
+    });
     // Scheduled actions can be lost; this makes sure the owner is not left waiting.
     await ctx.scheduler.runAfter(GIVE_UP_AFTER_MS, internal.verdicts.fail, { verdictId });
     return verdictId;
@@ -275,7 +289,7 @@ export const poll = internalAction({
     const output = job.status === "COMPLETED" ? job.outputs?.[0] : undefined;
     if (stage === "speaking" && output?.asset_id) {
       const filmJobId = await generate(
-        FILM_MODEL,
+        FILM,
         {
           prompt: "A drawn presenter faces the camera and speaks calmly, with small head movements.",
           aspect_ratio: "1:1",

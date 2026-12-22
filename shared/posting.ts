@@ -24,7 +24,14 @@ const MAX_TITLE_LENGTH = 120;
 const MAX_EMPLOYER_LENGTH = 80;
 const MAX_TERMS = 24;
 
-type PostingLine = { text: string; heading: boolean };
+type PostingLine = {
+  text: string;
+  heading: boolean;
+  marked: boolean; // a heading because the page marks it as one
+};
+
+// Private-use character put before a heading while markup becomes plain text.
+const HEADING_MARK = "\ue000";
 
 const BLOCK_TAGS = new Set([
   "p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "table", "section",
@@ -68,6 +75,10 @@ function withoutTags(html: string): string {
       continue;
     }
     text += name !== undefined && BLOCK_TAGS.has(name) ? "\n" : " ";
+    if (name !== undefined && !closesItself) {
+      if (/^h[1-6]$/.test(name)) text += HEADING_MARK;
+      if (name === "li") text += "\u2022 ";
+    }
     index = close + 1;
   }
   return text;
@@ -99,13 +110,13 @@ function plainText(markup: string): string {
   for (let round = 0; round < 2 && /[<&]/.test(text); round++) {
     text = decodeEntities(withoutTags(text));
   }
-  return tidyText(text.slice(0, MAX_TEXT_LENGTH));
+  return tidyText(text.slice(0, MAX_TEXT_LENGTH).replace(/\ue000\s+/g, HEADING_MARK));
 }
 
 // One line of plain text with no brackets left, or "" when nothing readable remains.
 function tidyLine(text: string, maxLength: number): string {
   const line = plainText(text)
-    .replace(/[<>\n]/g, " ")
+    .replace(/[<>\n\u2022\ue000]/g, " ")
     .replace(/ {2,}/g, " ")
     .trim()
     .slice(0, maxLength)
@@ -212,19 +223,49 @@ function sameAddress(one: string, other: string): boolean {
 }
 
 const ASKS =
-  /\b(requirements?|required|qualifications?|skills|experience|knowledge|what you(?:'ll| will)? (?:need|bring|have)|what we need|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred|responsibilit(?:y|ies)|duties|what you(?:'ll| will) do|the role|person specification|criteria|your profile|competenc(?:y|ies)|key tasks)\b/;
+  /\b(requirements?|required(?! field)|qualifications?|skills|experience|knowledge|what you(?:'ll| will)? (?:need|bring|have)|what we(?:'d| would|'re| are)? (?:need|require|value|want|expect|love|look|looking)|looking for|ideal candidate|who you are|about you|you (?:have|should have|must have|bring|also have)|you(?:'ll| will) (?:need|have|bring)|must[- ]haves?|nice[- ]to[- ]haves?|essential|desirable|preferred(?! (?:first|last|name))|responsibilit(?:y|ies)|duties|what (?:will )?you(?:'ll| will)? (?:be )?(?:do|doing|spend your time)|the role|person specification|criteria|your profile|competenc(?:y|ies)|key tasks)\b/;
 
 const DOES_NOT_ASK =
-  /\b(about us|about the company|who we are|our story|our mission|benefits|perks|rewards|what we offer|we offer|what you(?:'ll| will)? get|in return|compensation|salary|pay|equal opportunit(?:y|ies)|diversity|how to apply|apply now|our values|why join|why work|location|contact|privacy|cookies?|similar jobs|related jobs|share this)\b/;
+  /\b(about us|about the company|who we are|our (?:story|mission|values|culture|commitment)|benefits|perks|rewards|what we offer|we offer|what you(?:'ll| will)? get|what's in it for you|in return|compensation|salary|pay|equal (?:employment )?opportunit(?:y|ies)|diversity|how to apply|apply (?:now|today|here)|why (?:join|work|you'll love)|life at|location|contact|privacy|cookies?|share this|(?:other|legal) notices?|disclosure|sponsorship|employer details|support(?:ing)? (?:documents|links)|referral)\b/;
+
+// "Salary: 30,000" is one fact, not the start of a section to leave out.
+const ONE_FACT =
+  /^(?:job )?(?:locations?|salary|pay|contact|contract|hours|working pattern|closing date|reference)(?: (?:type|details|number))?(?::|$)/;
+
+const ABOUT_THE_JOB = /\b(?:job (?:description|summary|details|overview)|overview|summary|about the (?:job|team|position))\b/;
+
+// The application form and the list of other jobs come after the posting.
+const POSTING_ENDS =
+  /^(?:apply for this (?:job|role|position)|submit (?:your |an )?application|create (?:a |an )?(?:job )?alerts?|voluntary self-identification|(?:similar|related|recommended|more|other) (?:jobs|roles|vacancies))\b/;
+
+// Paragraphs that every posting of an employer repeats.
+const LEGAL_TEXT =
+  /\b(?:equal (?:employment )?opportunit(?:y|ies)|reasonable (?:accommodation|adjustment)s?|regardless of (?:race|age|gender|sex|background|colou?r)|protected veterans?|rehabilitation of offenders|recruit(?:ing|ment) scams?|(?:use|accept|analytics|our) cookies|privacy (?:notice|policy))\b/;
+
+const MAX_HEADING_LENGTH = 120;
+
+function lowerCase(line: string): string {
+  return line.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+}
 
 function looksLikeHeading(line: string): boolean {
-  if (line.length > 60 || /^[-*\u2022\d]/.test(line) || /[.!?]$/.test(line)) return false;
+  if (line.length > 80 || /^[-*\u2022\d]/.test(line) || /[.!]$/.test(line)) return false;
   const words = line.split(" ").length;
-  return line.endsWith(":") ? words <= 8 : words <= 5;
+  if (line.endsWith(":")) return words <= 14;
+  const opensASection = /^(?:benefits|perks|compensation|what|why|how|about)\b/i.test(line);
+  return words <= (opensASection || line.endsWith("?") ? 8 : 5);
 }
 
 function plainLines(text: string): PostingLine[] {
-  return text.split("\n").map((line) => ({ text: line, heading: looksLikeHeading(line) }));
+  return text.split("\n").map((line) => {
+    const marked = line.startsWith(HEADING_MARK) && line.length <= MAX_HEADING_LENGTH;
+    const bare = line.replaceAll(HEADING_MARK, "");
+    return {
+      text: bare.replace(/^\u2022\s*/, ""),
+      heading: marked || looksLikeHeading(bare),
+      marked,
+    };
+  });
 }
 
 // Markdown to lines of plain text, keeping track of which lines were headings.
@@ -237,24 +278,36 @@ function markdownLines(markdown: string): PostingLine[] {
       .replace(/^\s{0,10}(?:#{1,6}|>{1,5}|[-*+]|\d{1,3}[.)])\s+/, "")
       .replace(/[*`~]+|__/g, "")
       .trim();
-    return { text, heading: marked || looksLikeHeading(text) };
+    const isListItem = /^\s{0,10}(?:[-*+]|\d{1,3}[.)])\s/.test(raw);
+    return { text, heading: marked || (!isListItem && looksLikeHeading(text)), marked };
   });
 }
 
-// Lines under a heading such as "Requirements" are what the posting asks for; the rest is context.
-function splitByHeading(lines: readonly PostingLine[]): { asked: string; rest: string } {
-  const asked: string[] = [];
-  const rest: string[] = [];
-  let asking = false;
+type Sections = {
+  asked: string; // under a heading such as "Requirements"
+  rest: string; // context
+  unrelated: string; // benefits, the employer, how to apply
+};
+
+function splitByHeading(lines: readonly PostingLine[]): Sections {
+  const parts = { asked: [] as string[], rest: [] as string[], unrelated: [] as string[] };
+  let current: keyof Sections = "rest";
   for (const line of lines) {
+    const lower = lowerCase(line.text);
     if (line.heading) {
-      const lower = line.text.toLowerCase();
-      if (ASKS.test(lower)) asking = true;
-      else if (DOES_NOT_ASK.test(lower)) asking = false;
+      if (parts.asked.length > 0 && POSTING_ENDS.test(lower)) break;
+      if (ONE_FACT.test(lower)) current = "rest";
+      else if (ASKS.test(lower)) current = "asked";
+      else if (DOES_NOT_ASK.test(lower)) current = "unrelated";
+      else if (ABOUT_THE_JOB.test(lower)) current = "rest";
     }
-    (asking ? asked : rest).push(line.text);
+    if (!LEGAL_TEXT.test(lower)) parts[current].push(line.text);
   }
-  return { asked: asked.join("\n"), rest: rest.join("\n") };
+  return {
+    asked: parts.asked.join("\n"),
+    rest: parts.rest.join("\n"),
+    unrelated: parts.unrelated.join("\n"),
+  };
 }
 
 function specificity(term: CandidateTerm): number {
@@ -269,8 +322,14 @@ function specificity(term: CandidateTerm): number {
 }
 
 // Terms from the asked text rank above terms from the rest, then by how specific they are.
-// The employer's name and the job named in the title are not requirements.
-function requirementTerms(
+// The employer's name and the job named in the title are not requirements. Unrelated text is read
+// only when the posting would otherwise ask for nothing.
+function requirementTerms(sections: Sections, title: string | null, employer: string | null): string[] {
+  const terms = termsAskedIn(sections.asked, sections.rest, title, employer);
+  return terms.length > 0 ? terms : termsAskedIn("", sections.unrelated, title, employer);
+}
+
+function termsAskedIn(
   asked: string,
   rest: string,
   title: string | null,
@@ -278,7 +337,8 @@ function requirementTerms(
 ): string[] {
   const askedText = tidyText(asked);
   const candidates = candidateTerms(`${askedText}\n\n${tidyText(rest)}`, "posting").filter(
-    (term) => term.category !== "organisation",
+    // A job in lower case is a colleague: "you will work with a designer".
+    (term) => term.category !== "organisation" && !(term.category === "title" && /^\p{Ll}/u.test(term.label)),
   );
   const labels = candidates.map((term) => term.label);
   const inTitle = new Set(matchTerms(labels, title ?? ""));
@@ -319,10 +379,11 @@ function fromJsonLd(html: string, url: string | null): ParsedPosting | null {
     .map((value) => textOf(value))
     .join("\n");
   const description = splitByHeading(plainLines(textOf(node["description"])));
+  const sections = { ...description, asked: `${stated}\n${description.asked}` };
   return {
     title,
     employer,
-    terms: requirementTerms(`${stated}\n${description.asked}`, description.rest, title, employer),
+    terms: requirementTerms(sections, title, employer),
     source: "jsonld",
   };
 }
@@ -330,10 +391,53 @@ function fromJsonLd(html: string, url: string | null): ParsedPosting | null {
 const LABELLED_LINE =
   /^(job title|position|role|title|company|employer|organi[sz]ation)\s{0,3}[:\u2013-]\s{0,3}(\S.{0,150})$/i;
 
-// The title and the employer, from labelled lines, the first heading, and "Title at Employer".
+// "Employer name" on one line, the name on the next.
+const EMPLOYER_LABEL = /^(?:employer(?: name)?|(?:company|organi[sz]ation) name|hiring organi[sz]ation):?$/i;
+
+// "12 December by Acme", "Posted today by Acme"
+const POSTED_BY = /^(?:(?:Posted|Today|Yesterday|\d{1,2})\b.{0,30} )?by (\p{Lu}.{1,60})$/u;
+
+// "What you'll do at Acme:", "Life at Acme"
+const HEADING_WITH_EMPLOYER =
+  /^(?:life|careers|jobs|your role|what you['\u2019]ll (?:do|be doing)) at (\p{Lu}[^:?]{1,40}?):?$/iu;
+
+const NOT_A_TITLE =
+  /^(?:(?:full )?job (?:advert|ad|description|posting|details|summary)|vacancy(?: details)?|careers?|jobs?|menu|search|sign in|log in|session expired|(?:back|skip) to .*|apply.*|cookies.*|about .*)$/i;
+
+const BEFORE_A_TITLE = /^(?:job application for|apply for|vacancy:|now hiring:?|we['\u2019]re hiring:?)\s+/i;
+
+function couldBeTitle(text: string): boolean {
+  return text !== "" && text.length <= 90 && !/[.!?]$/.test(text) && !NOT_A_TITLE.test(text);
+}
+
+function namesAJob(text: string): boolean {
+  if (!couldBeTitle(text) || /[:@]/.test(text)) return false;
+  return candidateTerms(text, "posting").some((term) => term.category === "title" && /^\p{Lu}/u.test(term.label));
+}
+
+// The line that holds the title: the top heading, a heading that names a job, a line near the
+// top that names one, or else the first line.
+function titleLine(lines: readonly PostingLine[], firstHeading: string | null): string | null {
+  if (firstHeading !== null && !NOT_A_TITLE.test(firstHeading)) return firstHeading;
+  const top = lines.slice(0, 80);
+  const marked = top.find((line) => line.marked && namesAJob(line.text));
+  if (marked !== undefined) return marked.text;
+  const opening = lines.find((line) => line.text !== "")?.text ?? "";
+  if (namesAJob(opening)) return opening;
+  const jobs = top.map((line) => line.text).filter(namesAJob);
+  // A copied page often says the title twice, and other jobs in its menu once.
+  const repeated = jobs.find((text, index) => jobs.indexOf(text) !== index);
+  if (repeated !== undefined) return repeated;
+  if (!couldBeTitle(opening)) return jobs[0] ?? null;
+  return top.slice(0, 12).find((line) => jobs.includes(line.text))?.text ?? opening;
+}
+
+// The title and the employer, from labelled lines, the title line, and "Title at Employer".
+// `start` is the line of the title: what stands above it is the site's menu.
 function headOf(lines: readonly PostingLine[], firstHeading: string | null): {
   title: string | null;
   employer: string | null;
+  start: number;
 } {
   let title: string | null = null;
   let employer: string | null = null;
@@ -350,19 +454,32 @@ function headOf(lines: readonly PostingLine[], firstHeading: string | null): {
       employer ??= about[1] ?? null;
     }
   }
-  const opening = lines.find((line) => line.text !== "");
-  if (title === null && firstHeading !== null) title = firstHeading;
-  if (title === null && opening !== undefined && opening.text.length <= 90 && !/[.!?]$/.test(opening.text)) {
-    title = opening.text;
+  const nameLine = lines.findIndex((line) => EMPLOYER_LABEL.test(line.text)) + 1;
+  if (employer === null && nameLine > 0) {
+    const name = lines.slice(nameLine, nameLine + 3).find((line) => line.text !== "")?.text ?? "";
+    if (name !== "" && name.length <= MAX_EMPLOYER_LENGTH) employer = name;
+  }
+  let start = 0;
+  if (title === null) {
+    title = titleLine(lines, firstHeading);
+    start = Math.max(0, lines.findIndex((line) => line.text === title));
+    title = title?.replace(BEFORE_A_TITLE, "") ?? null;
   }
   const placed = title === null ? null : /^(.{2,80}?)\s+at\s+(\p{Lu}.{1,60})$/u.exec(title);
   if (placed !== null) {
     title = placed[1] ?? title;
     employer ??= placed[2] ?? null;
   }
+  for (const line of employer === null ? lines : []) {
+    const named = POSTED_BY.exec(line.text) ?? (line.heading ? HEADING_WITH_EMPLOYER.exec(line.text) : null);
+    if (named === null) continue;
+    employer = named[1] ?? null;
+    break;
+  }
   return {
     title: title === null ? null : tidyLine(title, MAX_TITLE_LENGTH) || null,
     employer: employer === null ? null : tidyLine(employer, MAX_EMPLOYER_LENGTH) || null,
+    start,
   };
 }
 
@@ -371,9 +488,9 @@ function fromLines(
   firstHeading: string | null,
   source: PostingSource,
 ): ParsedPosting {
-  const { title, employer } = headOf(lines, firstHeading);
-  const { asked, rest } = splitByHeading(lines);
-  return { title, employer, terms: requirementTerms(asked, rest, title, employer), source };
+  const { title, employer, start } = headOf(lines, firstHeading);
+  const sections = splitByHeading(lines.slice(start));
+  return { title, employer, terms: requirementTerms(sections, title, employer), source };
 }
 
 // Reads a fetched posting. A schema.org JobPosting in the page's JSON-LD is preferred, since the

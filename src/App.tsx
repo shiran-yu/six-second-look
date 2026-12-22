@@ -11,7 +11,7 @@ const routes: Route[] = [
   { path: "/", page: lazy(() => import("./pages/Landing.tsx")) },
   { path: "/look/:slug", page: lazy(() => import("./pages/Look.tsx")) },
   { path: "/new", page: lazy(() => import("./pages/New.tsx")) },
-  // The owner key rides in the hash, so it never reaches a server log.
+  // The owner key rides in the hash, which a browser never puts in a request address.
   { path: "/results", page: Results },
   { path: "/results/demo/:slug", page: Results },
   { path: "/how", page: lazy(() => import("./pages/How.tsx")) },

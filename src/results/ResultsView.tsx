@@ -7,10 +7,10 @@ import { TermLists } from "./TermLists.tsx";
 import type { Results } from "./types.ts";
 import {
   FEWEST_ANSWERS_FOR_PERCENTAGES,
+  answerers,
   callSentence,
   headline,
   lookingNowSentence,
-  people,
   scoreSentence,
 } from "./words.ts";
 import "./results.css";
@@ -22,7 +22,8 @@ export interface ResultsViewProps {
   results: Results;
   /** The visitor's own answer on the demo reveal. Its row and its dot are marked. */
   highlightAnswerId?: string;
-  imageUrl: string;
+  /** Null when the image is no longer stored. */
+  imageUrl: string | null;
 }
 
 export default function ResultsView({ results, highlightAnswerId, imageUrl }: ResultsViewProps) {
@@ -34,9 +35,14 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
   const sampleCount = results.sampleCount;
   const showSamples =
     sampleCount > 0 && (sampleChoice ?? realCount < REAL_ANSWERS_THAT_HIDE_SAMPLES);
-  const facts = [callSentence(results), scoreSentence(results)]
-    .filter((sentence) => sentence !== null)
-    .join(" ");
+  const onlyAnswerIsOwn =
+    realCount === 1 && results.answers.some((answer) => answer.answerId === highlightAnswerId);
+  // The visitor has just read their own answer, so it is not reported back to them as news.
+  const facts = onlyAnswerIsOwn
+    ? ""
+    : [callSentence(results), scoreSentence(results)]
+        .filter((sentence) => sentence !== null)
+        .join(" ");
   const answersNotListed = realCount + sampleCount > results.answers.length;
 
   return (
@@ -53,23 +59,29 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
       <div className="stack stack--loose">
         <section className="stack">
           <p className="eyebrow" aria-live="polite">
-            {realCount === 0 ? "Live results" : `${people(realCount)} answered`}
+            {realCount === 0
+              ? "Live results"
+              : `${answerers(realCount, results.kind)}${results.kind === "demo" ? "" : " answered"}`}
           </p>
-          <h2 className="title">{headline(results)}</h2>
+          <h2 className="title">
+            {onlyAnswerIsOwn
+              ? `You are the first to answer.${showSamples ? " The grey strips are samples." : ""}`
+              : headline(results)}
+          </h2>
           {facts !== "" && <p className="lede">{facts}</p>}
           {results.lookingNow > 0 && (
             <p className="results-looking">{lookingNowSentence(results.lookingNow)}</p>
           )}
           {realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
             <Notice title="These numbers are small">
-              With {people(realCount)}, one more answer can change every count here.
+              With {answerers(realCount, results.kind)}, one more can change every count here.
             </Notice>
           )}
           {sampleCount > 0 && (
             <div className="is-sample stack stack--tight">
               <p>
                 {sampleCount === 1 ? "1 sample answer is" : `${sampleCount} sample answers are`}{" "}
-                {showSamples ? "shown in grey" : "hidden"}. Samples are not people and are never
+                {showSamples ? "shown in grey" : "hidden"}. Samples are made up and are never
                 counted.
               </p>
               <Switch

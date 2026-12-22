@@ -2,9 +2,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { siteUrl } from "../session.ts";
-import { Button, HighlightLayer, Mark, Sheet, Skeleton } from "../ui/index.ts";
+import { Button, GlanceDots, HighlightLayer, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import type { Reveal } from "./types.ts";
-import { rememberedSentence } from "./words.ts";
+import { placeOnPage, rememberedWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -16,7 +16,8 @@ export interface DemoRevealProps {
 
 /** The made-up resume comes back with this person's marks, above everyone's live results. */
 export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  // The marks wait for the image, so the highlighter is seen drawing on the page.
+  const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
   const heading = useRef<HTMLHeadingElement>(null);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });
   const imageUrl = siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`);
@@ -29,6 +30,9 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const targets = reveal.terms.filter((term) => term.kind === "target");
   const remembered = targets.filter((term) => term.tapped || term.recalled);
   const missed = targets.filter((term) => !term.tapped && !term.recalled);
+  const missedAsked = missed.filter((term) => term.asked);
+  const missedOther = missed.filter((term) => !term.asked);
+  const ownGlance = results?.answers.find((row) => row.answerId === reveal.answerId)?.glance;
   const imagined = reveal.terms.filter((term) => term.kind === "decoy" && term.tapped);
   const marks = targets.flatMap((term) =>
     term.box === null
@@ -38,17 +42,59 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
 
   return (
     <div className="stack look-reveal">
-      <section className="split">
-        <div className="stack">
-          <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
-            {rememberedSentence(reveal)}
-          </h1>
+      <section className="split look-result">
+        <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
+          {rememberedWords(reveal)}
+        </h1>
+        <figure className="look-result__page stack stack--tight">
+          <Sheet
+            pageWidth={reveal.pageWidth}
+            pageHeight={reveal.pageHeight}
+            imageUrl={imageUrl}
+            imageAlt="The resume you looked at"
+            fit="viewport"
+            onImageLoad={() => setImage("ready")}
+            onImageError={() => setImage("failed")}
+          >
+            {image !== "loading" && (
+              <HighlightLayer
+                boxes={marks}
+                description="Yellow marks on what you remembered, thin outlines on what you missed. The lists on this page name each one."
+              />
+            )}
+            {image !== "loading" && ownGlance !== undefined && (
+              <GlanceDots
+                points={[{ id: "own", ...ownGlance, tone: "own" }]}
+                description={`Your eye went first to the ${placeOnPage(ownGlance)} of the page`}
+              />
+            )}
+          </Sheet>
+          <figcaption className="muted">
+            {image === "failed"
+              ? "The page image did not load. The marks still show where each thing was."
+              : "Yellow is what you remembered. A thin outline is what you missed."}
+            {ownGlance !== undefined && " The ringed dot is where you said your eye went first."}
+          </figcaption>
+        </figure>
+        <div className="look-result__details stack">
           <p className="lede">
             {reveal.roleCorrect
               ? `You picked the right job, ${reveal.roleAnswer}.`
               : `The job was ${reveal.roleAnswer}. You picked another one.`}
           </p>
           <dl className="look-lists">
+            {missedAsked.length > 0 && (
+              <div>
+                <dt>
+                  {missedAsked.length === 1
+                    ? "The job asks for this. It was on the page and you missed it."
+                    : "The job asks for these. They were on the page and you missed them."}
+                </dt>
+                <dd>
+                  <strong>{missedAsked.map((term) => term.label).join(", ")}</strong>
+                </dd>
+              </div>
+            )}
             {remembered.length > 0 && (
               <div>
                 <dt>You remembered</dt>
@@ -61,10 +107,10 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 </dd>
               </div>
             )}
-            {missed.length > 0 && (
+            {missedOther.length > 0 && (
               <div>
-                <dt>On the page, and you missed it</dt>
-                <dd>{missed.map((term) => term.label).join(", ")}</dd>
+                <dt>Also on the page, and you missed it</dt>
+                <dd>{missedOther.map((term) => term.label).join(", ")}</dd>
               </div>
             )}
             {imagined.length > 0 && (
@@ -90,26 +136,6 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           </div>
           <p className="muted">This resume is made up. The person does not exist.</p>
         </div>
-        <figure className="stack stack--tight">
-          <Sheet
-            pageWidth={reveal.pageWidth}
-            pageHeight={reveal.pageHeight}
-            imageUrl={imageUrl}
-            imageAlt="The resume you looked at"
-            fit="viewport"
-            onImageError={() => setImageFailed(true)}
-          >
-            <HighlightLayer
-              boxes={marks}
-              description="Yellow marks on what you remembered, thin outlines on what you missed. The lists on this page name each one."
-            />
-          </Sheet>
-          <figcaption className="muted">
-            {imageFailed
-              ? "The page image did not load. The marks still show where each thing was."
-              : "Yellow is what you remembered. A thin outline is what you missed."}
-          </figcaption>
-        </figure>
       </section>
 
       <section className="stack look-everyone">

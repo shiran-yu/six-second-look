@@ -38,12 +38,13 @@ export default function Look() {
   return (
     <LookFlow
       title="A six second look"
+      kind={page.kind}
       chooseSlug={async () => slug}
       memory={memory}
       opening={(start, problem) => (
         <Cover
           eyebrow={isDemo ? "A made-up resume" : "Someone asked for your first look"}
-          note="Then the page is gone and five short questions follow. No name, no account."
+          note="You can scroll. Then the page is gone and five short questions follow. No name, no account."
           problem={problem}
           onStart={start}
         />

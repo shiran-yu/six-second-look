@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { verdictFor } from "../../shared/verdict.ts";
 import { DeletePage } from "../results/DeletePage.tsx";
 import { HearIt } from "../results/HearIt.tsx";
 import { HedraFilm } from "../results/HedraFilm.tsx";
@@ -9,7 +10,6 @@ import ResultsView from "../results/ResultsView.tsx";
 import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
-import { verdictFor } from "../results/words.ts";
 import { siteUrl } from "../session.ts";
 import { Button, Page, Skeleton, useLocation, useRouteParam } from "../ui/index.ts";
 
@@ -36,8 +36,8 @@ function DemoResults({ slug }: { slug: string }) {
       <div className="stack">
         <h1 className="lede">Example results: {results.title}</h1>
         <p>
-          This resume is fictional. The answers come from people who visited this site, except the
-          ones labelled sample.
+          This resume is fictional. The answers come from visitors to this site, except the ones
+          labelled sample.
         </p>
         <div className="cluster">
           <Button to="/new">Test your page</Button>
@@ -78,10 +78,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
         {script !== null && <HearIt script={script} />}
       </div>
       {linkComesFirst && reviewLink}
-      <ResultsView
-        results={results}
-        imageUrl={siteUrl(`/api/page?owner=${encodeURIComponent(ownerKey)}`)}
-      />
+      <ResultsView results={results} imageUrl={results.imageUrl} />
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
       {deletion}

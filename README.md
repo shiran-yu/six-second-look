@@ -26,12 +26,15 @@ Four Convex components, each with one job:
 
 ## How the one-time look works
 
-1. Opening a review link gives the reviewer a ticket. The ticket is `ready`.
+1. Pressing the button on a review link gives the reviewer a ticket. The ticket is `ready`.
 2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions are sent only after that.
 6. The answer is accepted once, within 15 minutes.
+7. The same browser can start again only within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
+
+The example resumes can be looked at again. There one browser is one answer: a new answer replaces the earlier one.
 
 What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
 
@@ -49,20 +52,24 @@ A target counts once, whether it was named from memory, tapped, or both. Someone
 
 No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](shared/terms.ts), and the measuring is done by people.
 
+With fewer than five answers the page gives counts and no percentages. The percentage is a share of the tested terms, not of the whole page.
+
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 
 ## Privacy
 
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms and the job titles offered.
-- Review links are unlisted. The results link is a separate secret.
-- A page, its picture and its answers are deleted after 30 days, or at once from the results page.
-- Pasted posting text is not stored, only the title, the employer and the terms found in it.
+- Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
+- What a reviewer types or says is stored with the answer and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
+- A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept.
+- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after about 40 days if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
-- A recording is deleted from storage once its words are back, and AssemblyAI is asked to delete its transcript.
+- A recording is deleted from storage once its words are back, and AssemblyAI is asked to delete its transcript. Our copy of the transcript is deleted when the answer is given.
+- Requests are counted by network address to limit misuse. The counts are deleted every day.
 
 ## Run it
 
-You need Node 22.18 or later and a Convex account. Choose a cloud deployment when asked: in development the page image comes from the deployment's `.convex.site` address.
+You need Node 22.18 or later and a Convex account.
 
 ```sh
 npm install
@@ -91,13 +98,13 @@ npx convex run seed:run --prod
 ## Tests
 
 ```sh
-npm run test:unit    # parsing, term matching, scoring and redaction, on plain Node
+npm run test:unit    # parsing, matching, scoring, redaction and the example pages, on plain Node
 npm test             # the same, then the Convex functions
 npm run typecheck    # needs convex/_generated, which npx convex dev writes
 npm run demo:build   # lays out the example resumes again and checks them
 ```
 
-`demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page.
+`demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page. The unit tests run the same check, and fail when the written pages no longer match the script.
 
 ## Where things are
 

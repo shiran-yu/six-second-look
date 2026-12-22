@@ -8,6 +8,7 @@ import { problemSentence } from "../results/problem.ts";
 import { Button, Chip, Choice, Notice, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
+import { closeWords, forgetClosedWords, readClosedWords } from "./memory.ts";
 import { VoiceNote } from "./VoiceNote.tsx";
 import type { QuestionSet } from "./types.ts";
 import type { Point } from "./words.ts";
@@ -24,12 +25,16 @@ export interface QuestionsProps {
   ticket: string;
   questions: QuestionSet;
   leftTab: boolean;
+  /** True on a real person's page, whose owner is shown the first answer. */
+  ownerReads: boolean;
 }
 
-export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [furthestStep, setFurthestStep] = useState(0);
-  const [remembered, setRemembered] = useState("");
+export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsProps) {
+  // Set when the first question was left before a reload. It stays closed.
+  const [closedWords] = useState(() => readClosedWords(ticket));
+  const [stepIndex, setStepIndex] = useState(closedWords === null ? 0 : 1);
+  const [memoryLocked, setMemoryLocked] = useState(closedWords !== null);
+  const [remembered, setRemembered] = useState(closedWords ?? "");
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [roleChoice, setRoleChoice] = useState<string | null>(null);
   const [tappedTermIds, setTappedTermIds] = useState<ReadonlySet<Id<"terms">>>(new Set());
@@ -63,9 +68,12 @@ export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
 
   const goOn = async (event: FormEvent) => {
     event.preventDefault();
+    if (step === "remember") {
+      closeWords(ticket, remembered);
+      setMemoryLocked(true);
+    }
     if (step !== "call") {
       setStepIndex(stepIndex + 1);
-      setFurthestStep(Math.max(furthestStep, stepIndex + 1));
       return;
     }
     if (roleChoice === null || glance === null || call === null) return;
@@ -81,6 +89,7 @@ export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
         glance,
         call,
       });
+      forgetClosedWords(ticket);
     } catch (error) {
       setProblem(problemSentence(error, "Your answers did not arrive. Try again."));
       setSending(false);
@@ -91,7 +100,12 @@ export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
     (step === "job" && roleChoice === null) ||
     (step === "glance" && glance === null) ||
     (step === "call" && call === null);
-  const memoryLocked = furthestStep > 0;
+
+  let memoryHint = "A few words are enough. You cannot change this answer later.";
+  if (ownerReads) memoryHint = `The owner of this resume will read your words. ${memoryHint}`;
+  if (memoryLocked) {
+    memoryHint = "This answer is closed, because the later questions give things away.";
+  }
 
   let nextLabel = "Next";
   if (step === "remember" && remembered.trim() === "") nextLabel = "Skip";
@@ -118,11 +132,7 @@ export function Questions({ ticket, questions, leftTab }: QuestionsProps) {
             rows={3}
             maxLength={500}
             disabled={memoryLocked || voiceBusy}
-            hint={
-              memoryLocked
-                ? "This answer is closed, because the later questions give things away."
-                : "A few words are enough. You cannot change this answer later."
-            }
+            hint={memoryHint}
           />
           {speechEnabled && !memoryLocked && (
             <VoiceNote ticket={ticket} onWords={addWords} onBusy={setVoiceBusy} />

@@ -1,6 +1,6 @@
 import { Meter } from "../ui/index.ts";
 import type { Results, TermResult } from "./types.ts";
-import { rankedDecoys, rankedTargets, rememberedCount } from "./words.ts";
+import { rankedDecoys, rankedTargets } from "./words.ts";
 
 const ASKED_NOTE = "the posting asks for this";
 
@@ -15,7 +15,7 @@ interface TermMetersProps {
   showSamples: boolean;
 }
 
-// People and samples get a strip each, so the two counts are never added together.
+// Real answers and samples get a strip each, so the two counts are never added together.
 function TermMeters({
   label,
   tone,
@@ -74,10 +74,10 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
   return (
     <>
       <section className="stack">
-        <h3>What people remembered</h3>
+        <h3>What was remembered</h3>
         <p className="muted">
-          Terms from {page}, most remembered first. A term counts when a person named it from
-          memory or picked it from a list afterwards.
+          Terms from {page}, most remembered first. A term counts when it was named from memory or
+          picked from a list afterwards.
         </p>
         <ol className="results-terms" role="list">
           {targets.map((term) => (
@@ -90,7 +90,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
               <TermMeters
                 label={term.label}
                 tone="remembered"
-                count={rememberedCount(term)}
+                count={term.remembered}
                 total={term.shown}
                 note={targetNote(term)}
                 sampleCount={term.sampleTapped}

@@ -11,14 +11,14 @@ export interface OwnNumbers {
   falseAlarms: number;
 }
 
-/** What one person remembered, as one sentence. */
-export function rememberedSentence({ hits, targets, falseAlarms }: OwnNumbers): string {
-  const amount = hits === 0 ? "none" : hits === targets ? "all" : String(hits);
-  const remembered =
-    amount === "all" ? `You remembered all ${targets}` : `You remembered ${amount} of ${targets}`;
-  if (falseAlarms === 0) return `${remembered}, and nothing that was not there.`;
-  if (falseAlarms === 1) return `${remembered}, and 1 thing that was not there.`;
-  return `${remembered}, and ${falseAlarms} things that were not there.`;
+/** What one person remembered, then what they made up. */
+export function rememberedWords({ hits, targets, falseAlarms }: OwnNumbers): string {
+  const amount =
+    hits === 0 ? `none of ${targets}` : hits === targets ? `all ${targets}` : `${hits} of ${targets}`;
+  const remembered = `You remembered ${amount} things on the page.`;
+  if (falseAlarms === 0) return `${remembered} You made none up.`;
+  const tapped = hits === 0 ? "You tapped" : "You also tapped";
+  return `${remembered} ${tapped} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
 }
 
 const MARKER_STEP = 0.05;

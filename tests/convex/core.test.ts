@@ -159,10 +159,10 @@ test("nothing about the questions leaks before the look is closed", async () => 
 
   const openedAt = Date.now();
   await t.fetch(`/glimpse?ticket=${ticket}`);
-  expect(await t.query(api.looks.state, { ticket })).toEqual({
-    state: "open",
-    closesAt: openedAt + 7_500,
-  });
+  const open = await t.query(api.looks.state, { ticket });
+  expect(open?.state).toBe("open");
+  // convex-test gives every transaction a later time, so the clock can be a few milliseconds on.
+  expect(Math.round(((open?.closesAt ?? 0) - openedAt) / 100)).toBe(75);
   expect(await t.query(api.looks.questions, { ticket })).toBeNull();
   expect(await t.query(api.looks.reveal, { ticket })).toBeNull();
 
@@ -205,7 +205,7 @@ test("an answer counts once and is scored on the server", async () => {
   const tapped = await chipIds(t, ticket, ["Python", "Kotlin"]);
   expect(tapped).toHaveLength(2);
 
-  const given = answerWith(ticket, tapped, "They used Kubernetes, I think");
+  const given = answerWith(ticket, tapped, "They used Kubernetes and Python, I think");
   await t.mutation(api.looks.answer, given);
   await expect(t.mutation(api.looks.answer, given)).rejects.toThrow("already answered");
 
@@ -226,13 +226,54 @@ test("an answer counts once and is scored on the server", async () => {
   expect(results?.terms.find((term) => term.label === "Python")).toMatchObject({
     shown: 1,
     tapped: 1,
-    recalled: 0,
+    recalled: 1,
+    remembered: 1, // one person, who did both
   });
   expect(results?.terms.find((term) => term.label === "Kubernetes")).toMatchObject({
     tapped: 0,
     recalled: 1,
+    remembered: 1,
+  });
+  expect(results?.terms.find((term) => term.label === "Terraform")).toMatchObject({
+    remembered: 0,
   });
   expect(await t.query(api.results.siteTotal, {})).toBe(1);
+});
+
+test("the owner reads the reviewer's words; a demo never stores them", async () => {
+  const t = startBackend();
+  const user = await createUserPage(t);
+  const demo = await createDemoPage(t);
+  const words = "Python, and something about my neighbour";
+  const wordless = await seePage(t, user.slug, "reviewer-without-words");
+  await t.mutation(api.looks.answer, answerWith(wordless, []));
+  for (const slug of [user.slug, demo.slug]) {
+    const ticket = await seePage(t, slug);
+    await t.mutation(api.looks.answer, answerWith(ticket, [], words));
+  }
+
+  const forOwner = await t.query(api.results.forOwner, { ownerKey: user.ownerKey });
+  expect(forOwner?.answers.map((answer) => answer.words)).toEqual([words, null]);
+  const forDemo = await t.query(api.results.forDemo, { slug: demo.slug });
+  expect(forDemo?.answers.map((answer) => answer.words)).toEqual([null]);
+  expect(forDemo?.terms.find((term) => term.label === "Python")).toMatchObject({ recalled: 1 });
+  const stored = await t.run(async (ctx) => await ctx.db.query("answers").take(5));
+  expect(stored.filter((answer) => answer.remembered !== undefined)).toHaveLength(1);
+});
+
+test("the spoken note goes when the answer is given", async () => {
+  const t = startBackend();
+  const { slug } = await createUserPage(t);
+  const ticket = await seePage(t, slug);
+  await t.run(async (ctx) => {
+    const look = await ctx.db.query("looks").first();
+    if (look === null) throw new Error("The look is missing.");
+    await ctx.db.insert("voiceNotes", { lookId: look._id, status: "ready", transcript: "Python" });
+  });
+
+  await t.mutation(api.looks.answer, answerWith(ticket, [], "Python"));
+
+  expect(await t.run(async (ctx) => await ctx.db.query("voiceNotes").first())).toBeNull();
 });
 
 test("an answer with a term from another page is refused", async () => {
@@ -250,16 +291,21 @@ test("an answer with a term from another page is refused", async () => {
   expect(await t.query(api.results.siteTotal, {})).toBe(0);
 });
 
-test("a demo can be looked at again, a real page cannot", async () => {
+test("a demo can be looked at again and counts one person, a real page cannot", async () => {
   const t = startBackend();
   const demo = await createDemoPage(t);
   const user = await createUserPage(t);
 
-  for (let round = 0; round < 2; round++) {
+  const other = await seePage(t, demo.slug, "another-reviewer");
+  await t.mutation(api.looks.answer, answerWith(other, []));
+  for (const call of ["yes", "no"] as const) {
     const ticket = await seePage(t, demo.slug);
-    await t.mutation(api.looks.answer, answerWith(ticket, []));
+    await t.mutation(api.looks.answer, { ...answerWith(ticket, []), call });
   }
-  expect(await t.query(api.results.forDemo, { slug: demo.slug })).toMatchObject({ realCount: 2 });
+  const results = await t.query(api.results.forDemo, { slug: demo.slug });
+  expect(results).toMatchObject({ realCount: 2, summary: { realCount: 2 } });
+  expect(results?.answers.map((answer) => answer.call)).toEqual(["no", "yes"]);
+  expect(await t.query(api.results.siteTotal, {})).toBe(2);
 
   const ticket = await seePage(t, user.slug);
   await t.mutation(api.looks.answer, answerWith(ticket, []));
@@ -277,7 +323,97 @@ test("starting again without answering replaces the old look", async () => {
   expect(await t.run(async (ctx) => (await ctx.db.query("looks").take(5)).length)).toBe(1);
 });
 
-test("page images are served to the owner and on demos only", async () => {
+test("a look that ended over a minute ago cannot be started again on a real page", async () => {
+  const t = startBackend();
+  const user = await createUserPage(t);
+  const demo = await createDemoPage(t);
+  const ticket = await seePage(t, user.slug);
+  await seePage(t, demo.slug);
+
+  vi.advanceTimersByTime(2 * MINUTE);
+  await expect(beginLook(t, user.slug)).rejects.toThrow("One look per person");
+  await beginLook(t, demo.slug);
+
+  // The first look can still be answered.
+  await t.mutation(api.looks.answer, answerWith(ticket, []));
+  expect(await t.query(api.looks.state, { ticket })).toMatchObject({ state: "answered" });
+});
+
+test("a key longer than a browser makes is refused before it is stored", async () => {
+  const t = startBackend();
+  const { slug } = await createUserPage(t);
+  const long = "k".repeat(65);
+  await expect(beginLook(t, slug, long)).rejects.toThrow("Reload the page");
+  const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
+  await expect(
+    t.mutation(api.resumes.create, { ...newPage(pageStorageId), guestKey: long }),
+  ).rejects.toThrow("Reload the page");
+  const response = await t.fetch(`/upload?guestKey=${long}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/webp" },
+    body: PAGE_BYTES,
+  });
+  expect(response.status).toBe(400);
+  expect(await t.run(async (ctx) => await ctx.db.query("looks").first())).toBeNull();
+});
+
+test("new keys do not get one address past its limit, and others are not locked out", async () => {
+  const t = startBackend();
+  const { slug } = await createDemoPage(t);
+  const script = t.withRequestMetadata({ ip: "203.0.113.7" });
+  const begin = (from: Pick<Backend, "mutation">, reviewerKey: string) =>
+    from.mutation(api.looks.begin, { slug, reviewerKey });
+
+  for (let count = 0; count < 120; count++) await begin(script, `invented-${count}`);
+  await expect(begin(script, "invented-again")).rejects.toThrow("a lot of tries");
+  await begin(t.withRequestMetadata({ ip: "203.0.113.8" }), "somebody-else");
+
+  // One IPv6 network is one caller.
+  for (let count = 0; count < 120; count++) {
+    await begin(t.withRequestMetadata({ ip: `2001:db8:1:2:${count}::1` }), `invented-${count}`);
+  }
+  await expect(
+    begin(t.withRequestMetadata({ ip: "2001:db8:1:2:ffff::1" }), "invented-again"),
+  ).rejects.toThrow("a lot of tries");
+
+  await t.mutation(internal.limits.forgetCallers, {});
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  await begin(script, "the-next-day");
+});
+
+test("an upload is stored when it is a small photo, and refused in words when not", async () => {
+  const t = startBackend();
+  const upload = (type: string, body: string) =>
+    t.fetch(`/upload?guestKey=${GUEST_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": type },
+      body,
+    });
+
+  const stored = await upload("image/webp", PAGE_BYTES);
+  expect(stored.status).toBe(200);
+  const { storageId } = (await stored.json()) as { storageId: Id<"_storage"> };
+  const { ownerKey } = await t.mutation(api.resumes.create, newPage(storageId));
+  const results = await t.query(api.results.forOwner, { ownerKey });
+  expect(results?.imageUrl).toMatch(/^https:/);
+
+  const refused = [
+    { response: await upload("image/svg+xml", "<svg/>"), error: "WebP, PNG or JPEG" },
+    { response: await upload("image/webp", "x".repeat(400 * 1024 + 1)), error: "too large" },
+    { response: await upload("image/webp", ""), error: "empty" },
+  ];
+  for (const { response, error } of refused) {
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toContain(error);
+  }
+  expect(await t.run(async (ctx) => await ctx.db.system.query("_storage").take(5))).toHaveLength(1);
+
+  const asked = await t.fetch("/upload", { method: "OPTIONS" });
+  expect(asked.status).toBe(204);
+  expect(asked.headers.get("Access-Control-Allow-Headers")).toBe("Content-Type");
+});
+
+test("page images are served on demos only, and to the owner by address", async () => {
   const t = startBackend();
   const demo = await createDemoPage(t);
   const user = await createUserPage(t);
@@ -286,7 +422,11 @@ test("page images are served to the owner and on demos only", async () => {
   await t.mutation(api.looks.answer, answerWith(userTicket, []));
 
   const status = async (parameters: string) => (await t.fetch(`/page?${parameters}`)).status;
-  expect(await status(`owner=${user.ownerKey}`)).toBe(200);
+  expect(await status(`owner=${user.ownerKey}`)).toBe(404);
+  const forOwner = await t.query(api.results.forOwner, { ownerKey: user.ownerKey });
+  expect(forOwner?.imageUrl).toMatch(/^https:/);
+  expect(forOwner?.imageUrl).not.toContain(user.ownerKey);
+  expect(await t.query(api.results.forDemo, { slug: demo.slug })).toMatchObject({ imageUrl: null });
   expect(await status(`demo=${demo.slug}`)).toBe(200);
   expect(await status(`demo=${user.slug}`)).toBe(404);
   expect(await status(`ticket=${userTicket}`)).toBe(404);
@@ -343,7 +483,6 @@ test("removing a page leaves nothing behind", async () => {
   await t.mutation(api.resumes.remove, { ownerKey });
   expect(await t.query(api.results.forOwner, { ownerKey })).toBeNull();
   expect(await t.query(api.resumes.forReview, { slug })).toBeNull();
-  expect((await t.fetch(`/page?owner=${ownerKey}`)).status).toBe(404);
   await expect(beginLook(t, slug, "another-reviewer")).rejects.toThrow("no longer available");
 
   await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -371,7 +510,42 @@ test("removing a page leaves nothing behind", async () => {
   expect(await t.mutation(api.resumes.remove, { ownerKey })).toBeNull();
 });
 
-test("an upload that is too large or not a photo format is refused", async () => {
+test("a pasted posting goes with its last page, one read from a link stays", async () => {
+  const t = startBackend();
+  const insertPosting = (source: "pasted" | "jsonld") =>
+    t.run(
+      async (ctx) =>
+        await ctx.db.insert("postings", {
+          urlKey: source,
+          status: "ready",
+          source,
+          employer: "Fictional Freight",
+          terms: ["Python"],
+          fetchedAt: Date.now(),
+        }),
+    );
+  const createWith = async (postingId: Id<"postings">) => {
+    const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
+    return await t.mutation(api.resumes.create, { ...newPage(pageStorageId), postingId });
+  };
+  const isKept = async (postingId: Id<"postings">) =>
+    (await t.query(api.postings.get, { postingId })) !== null;
+
+  const pasted = await insertPosting("pasted");
+  const linked = await insertPosting("jsonld");
+  const first = await createWith(pasted);
+  const second = await createWith(pasted);
+  const third = await createWith(linked);
+
+  await t.mutation(api.resumes.remove, { ownerKey: first.ownerKey });
+  expect(await isKept(pasted)).toBe(true);
+  await t.mutation(api.resumes.remove, { ownerKey: second.ownerKey });
+  expect(await isKept(pasted)).toBe(false);
+  await t.mutation(api.resumes.remove, { ownerKey: third.ownerKey });
+  expect(await isKept(linked)).toBe(true);
+});
+
+test("a page made from an unsuitable file is refused", async () => {
   const t = startBackend();
   const large = await storeFile(t, "x".repeat(400 * 1024 + 1), "image/webp");
   await expect(t.mutation(api.resumes.create, newPage(large))).rejects.toThrow("too large");
@@ -384,17 +558,37 @@ test("the upload sweep deletes only files that belong to nothing", async () => {
   const t = startBackend();
   const { ownerKey } = await createUserPage(t);
   const demo = await createDemoPage(t);
+  const film = await storeFile(t, "a film", "video/mp4");
+  await t.run(async (ctx) => {
+    const resume = await ctx.db.query("resumes").first();
+    if (resume === null) throw new Error("The page is missing.");
+    await ctx.db.insert("verdicts", {
+      resumeId: resume._id,
+      script: "Three people saw your page.",
+      status: "ready",
+      videoStorageId: film,
+    });
+    // More than one batch.
+    for (let count = 0; count < 250; count++) {
+      await ctx.storage.store(new Blob([`tiny ${count}`], { type: "image/webp" }));
+    }
+  });
   const orphan = await storeFile(t, "never saved", "image/webp");
-  vi.setSystemTime(Date.now() + 3 * HOUR);
+  vi.setSystemTime(Date.now() + 2 * DAY); // an earlier sweep may have failed
   const fresh = await storeFile(t, "being saved now", "image/webp");
 
   await t.mutation(internal.resumes.sweepUploads, {});
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
 
   const exists = async (id: Id<"_storage">) =>
     (await t.run(async (ctx) => await ctx.db.system.get("_storage", id))) !== null;
   expect(await exists(orphan)).toBe(false);
   expect(await exists(fresh)).toBe(true);
-  expect((await t.fetch(`/page?owner=${ownerKey}`)).status).toBe(200);
+  expect(await exists(film)).toBe(true);
+  const left = await t.run(async (ctx) => await ctx.db.system.query("_storage").take(300));
+  expect(left).toHaveLength(4);
+  const results = await t.query(api.results.forOwner, { ownerKey });
+  expect(results?.imageUrl).toMatch(/^https:/);
   expect((await t.fetch(`/page?demo=${demo.slug}`)).status).toBe(200);
 });
 
@@ -405,6 +599,7 @@ test("a page goes after 30 days, a demo stays", async () => {
   vi.setSystemTime(Date.now() + 30 * DAY + MINUTE);
 
   await expect(beginLook(t, slug)).rejects.toThrow("no longer available");
+  expect(await t.query(api.resumes.forReview, { slug })).toBeNull(); // before the purge has run
   await t.mutation(internal.resumes.purgeExpired, {});
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 
@@ -412,16 +607,22 @@ test("a page goes after 30 days, a demo stays", async () => {
   expect(await t.query(api.resumes.forReview, { slug: demo.slug })).not.toBeNull();
 });
 
-test("looks left unanswered for a day are cleared", async () => {
+test("looks left unanswered for a day are cleared, without giving anyone a second look", async () => {
   const t = startBackend();
   const { slug } = await createUserPage(t);
+  const demo = await createDemoPage(t);
   const answered = await seePage(t, slug, "reviewer-who-answers");
   await t.mutation(api.looks.answer, answerWith(answered, []));
+  const neverOpened = await beginLook(t, slug, "reviewer-who-turns-back");
   const abandoned = await seePage(t, slug, "reviewer-who-leaves");
+  const abandonedDemo = await seePage(t, demo.slug, "reviewer-who-leaves");
   vi.setSystemTime(Date.now() + 25 * HOUR);
 
   await t.mutation(internal.looks.clearAbandoned, {});
 
-  expect(await t.query(api.looks.state, { ticket: abandoned })).toBeNull();
+  expect(await t.query(api.looks.state, { ticket: neverOpened })).toBeNull();
+  expect(await t.query(api.looks.state, { ticket: abandonedDemo })).toBeNull();
   expect(await t.query(api.looks.state, { ticket: answered })).toMatchObject({ state: "answered" });
+  await expect(beginLook(t, slug, "reviewer-who-leaves")).rejects.toThrow("One look per person");
+  expect(await t.query(api.looks.state, { ticket: abandoned })).toMatchObject({ state: "closed" });
 });

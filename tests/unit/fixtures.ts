@@ -147,7 +147,7 @@ AAT Level 3
 BA Economics, Carrow University`,
     expectedTerms: [
       "Accounts Assistant", "Accounts payable", "accounts receivable", "bank reconciliations", "VAT returns",
-      "journal entries", "Month-end close", "Xero", "Sage", "Excel", "pivot tables", "VLOOKUP", "AAT", "BA",
+      "journal entries", "Month-end close", "Xero", "Sage", "Excel", "pivot tables", "VLOOKUP", "AAT Level 3", "BA",
       "Economics", "Carrow University",
     ],
     postingTerms: ["Xero", "Bank Reconciliation", "VAT Returns", "QuickBooks", "Payroll", "Credit Control", "ACCA"],

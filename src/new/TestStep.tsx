@@ -10,6 +10,8 @@ export interface TestStepProps {
   built: BuiltTest;
   /** The terms left after the owner's removals. */
   terms: PlacedTerm[];
+  /** The words were pasted, so nothing has compared them with the black boxes. */
+  textWasPasted: boolean;
   removedCount: number;
   onRemove: (label: string) => void;
   onRestore: () => void;
@@ -20,10 +22,12 @@ interface TermListProps {
   note: string;
   terms: PlacedTerm[];
   canRemove: boolean;
+  /** Shown in place of the buttons when no more can be removed. */
+  limit: string;
   onRemove: (label: string) => void;
 }
 
-function TermList({ heading, note, terms, canRemove, onRemove }: TermListProps) {
+function TermList({ heading, note, terms, canRemove, limit, onRemove }: TermListProps) {
   const headingId = useId();
   const headingElement = useRef<HTMLHeadingElement>(null);
 
@@ -59,6 +63,7 @@ function TermList({ heading, note, terms, canRemove, onRemove }: TermListProps) 
           </li>
         ))}
       </ul>
+      {!canRemove && <p className="muted">{limit}</p>}
     </div>
   );
 }
@@ -68,10 +73,15 @@ export function TestStep({
   onRoleTitle,
   built,
   terms,
+  textWasPasted,
   removedCount,
   onRemove,
   onRestore,
 }: TestStepProps) {
+  const canRemoveTarget = canRemoveOne(terms, "target");
+  const canRemoveDecoy = canRemoveOne(terms, "decoy");
+  const swap = removedCount > 0 ? " To swap one, put the removed terms back." : "";
+
   return (
     <div className="stack">
       <TextField
@@ -95,19 +105,27 @@ export function TestStep({
               ))}
             </ol>
           </div>
+          {textWasPasted && (
+            <Notice title="Remove any term that you covered on the page">
+              The text you pasted is not compared with the black boxes, and people will see every
+              term below. If a term cannot be removed here, take it out of the text in step 2.
+            </Notice>
+          )}
           <div className="split">
             <TermList
               heading="On your page"
               note="Do people remember these?"
               terms={terms.filter((term) => term.kind === "target")}
-              canRemove={canRemoveOne(terms, "target")}
+              canRemove={canRemoveTarget}
+              limit={`The test needs at least four of these.${swap}`}
               onRemove={onRemove}
             />
             <TermList
               heading="Not on your page"
-              note="Mixed in to show who is guessing. Remove one if it does describe you."
+              note={`Mixed in to show who is guessing.${canRemoveDecoy ? " Remove one if it does describe you." : ""}`}
               terms={terms.filter((term) => term.kind === "decoy")}
-              canRemove={canRemoveOne(terms, "decoy")}
+              canRemove={canRemoveDecoy}
+              limit={`The test needs at least three of these.${swap}`}
               onRemove={onRemove}
             />
           </div>

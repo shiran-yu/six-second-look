@@ -1,5 +1,6 @@
 // The owner's version of a built test: places on the page, and what may be removed.
 
+import { matchTerms } from "../../shared/terms.ts";
 import type { TestTerm } from "../../shared/terms.ts";
 import { asFractions } from "./boxes.ts";
 import type { Box, PageSize } from "./boxes.ts";
@@ -24,6 +25,12 @@ export function placeTerms(
     const box = lines !== null && term.kind === "target" ? termBox(term.label, lines) : null;
     return box === null ? { ...term } : { ...term, box: asFractions(box, page) };
   });
+}
+
+/** The terms the page does not say even when its lines are read as one, so a wrapped term is found. */
+export function neverSaid(terms: readonly string[], text: string): string[] {
+  const said = matchTerms(terms, text.replaceAll("\n", " "));
+  return terms.filter((term) => !said.includes(term));
 }
 
 /** Whether the test still works with one term of this kind fewer. */

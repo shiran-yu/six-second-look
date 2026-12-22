@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestTerm } from "../../shared/terms.ts";
 import { linesFromRuns } from "../../src/new/pageText.ts";
-import { canRemoveOne, placeTerms } from "../../src/new/testTerms.ts";
+import { canRemoveOne, neverSaid, placeTerms } from "../../src/new/testTerms.ts";
 
 const page = { width: 1000, height: 1400 };
 const lines = linesFromRuns([
@@ -31,6 +31,10 @@ test("placeTerms leaves the box out for decoys, unknown places and pasted text",
     assert.equal("box" in placed, false, placed.label);
   }
   assert.deepEqual(placeTerms([target], null, page), [target]);
+});
+
+test("neverSaid finds a term that wraps over two lines", () => {
+  assert.deepEqual(neverSaid(["Rota planning", "Triage"], "I do the rota\nplanning"), ["Triage"]);
 });
 
 test("canRemoveOne keeps at least four targets and three decoys", () => {

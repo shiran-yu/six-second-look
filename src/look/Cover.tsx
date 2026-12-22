@@ -29,6 +29,9 @@ export function Cover({ eyebrow, note, problem, onStart, children }: CoverProps)
             <Button size="large" onClick={onStart}>
               Show me the resume
             </Button>
+            <p className="look-cover__note look-cover__turn">
+              Turn your phone sideways first. The page is larger that way.
+            </p>
             <p className="muted look-cover__note">{note}</p>
           </div>
         </div>

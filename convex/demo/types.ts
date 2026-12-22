@@ -21,7 +21,7 @@ export type DemoPage = {
   }[];
   samples: {
     roleChoice: number;
-    remembered?: string;
+    remembered?: string; // matched against the terms, never stored
     tapped: number[]; // indexes into terms
     glance: { x: number; y: number };
     call: Infer<typeof callValidator>;

@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { countFinishedLook, termsOf } from "./results.ts";
+import { countFinishedLook, termsOf, uncountFinishedLook } from "./results.ts";
 import { boxValidator, callValidator } from "./schema.ts";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 
@@ -14,6 +14,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 const EXPOSURE_MS = 7_500; // six seconds on screen, the rest for the image to arrive
+const RETRY_WINDOW_MS = MINUTE; // for a page image that never arrived
 const ANSWER_WINDOW_MS = 15 * MINUTE;
 const ABANDONED_AFTER_MS = DAY;
 const ABANDONED_SEARCH_MS = 3 * DAY;
@@ -35,8 +36,7 @@ export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): P
   }
 }
 
-/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
-export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
+async function deleteVoiceNotes(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
   const notes = await ctx.db
     .query("voiceNotes")
     .withIndex("by_lookId", (q) => q.eq("lookId", lookId))
@@ -45,7 +45,34 @@ export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise
     if (note.storageId !== undefined) await deleteFile(ctx, note.storageId);
     await ctx.db.delete("voiceNotes", note._id);
   }
+}
+
+/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
+export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
+  await deleteVoiceNotes(ctx, lookId);
   await ctx.db.delete("looks", lookId);
+}
+
+/** One browser is one answer on a demo, so a new answer takes the place of the earlier one. */
+async function deleteEarlierAnswer(ctx: MutationCtx, look: Doc<"looks">): Promise<void> {
+  const looks = await ctx.db
+    .query("looks")
+    .withIndex("by_resumeId_and_reviewerKey", (q) =>
+      q.eq("resumeId", look.resumeId).eq("reviewerKey", look.reviewerKey),
+    )
+    .take(10);
+  for (const earlier of looks) {
+    if (earlier._id === look._id) continue;
+    const given = await ctx.db
+      .query("answers")
+      .withIndex("by_lookId", (q) => q.eq("lookId", earlier._id))
+      .unique();
+    if (given !== null) {
+      await uncountFinishedLook(ctx, given);
+      await ctx.db.delete("answers", given._id);
+    }
+    await deleteLook(ctx, earlier._id);
+  }
 }
 
 async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
@@ -85,11 +112,13 @@ export const begin = mutation({
       .order("desc")
       .first();
     if (previous !== null) {
-      if (previous.state !== "answered") {
-        await deleteLook(ctx, previous._id);
-      } else if (resume.kind === "user") {
+      const isOver =
+        previous.state === "answered" ||
+        (previous.closesAt !== undefined && Date.now() > previous.closesAt + RETRY_WINDOW_MS);
+      if (isOver && resume.kind === "user") {
         throw new ConvexError("You have already looked at this page. One look per person.");
       }
+      if (previous.state !== "answered") await deleteLook(ctx, previous._id);
     }
 
     const terms = await termsOf(ctx, resume._id);
@@ -212,9 +241,7 @@ export const answer = mutation({
       throw new ConvexError("The questions open when the six seconds are over.");
     }
     if (Date.now() > look.closesAt + ANSWER_WINDOW_MS) {
-      throw new ConvexError(
-        "It has been more than 15 minutes since you saw the page. Open the link again to start over.",
-      );
+      throw new ConvexError("It has been more than 15 minutes since you saw the page. This look is over.");
     }
     const resume = await ctx.db.get("resumes", look.resumeId);
     if (resume === null) throw new ConvexError("This page is no longer available.");
@@ -245,12 +272,15 @@ export const answer = mutation({
     const recalledTermIds = targets.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
     const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
 
+    if (resume.kind === "demo") await deleteEarlierAnswer(ctx, look);
+    await deleteVoiceNotes(ctx, look._id);
     const answerId = await ctx.db.insert("answers", {
       resumeId: resume._id,
       lookId: look._id,
       isSample: false,
       roleChoice: args.roleChoice,
-      ...(remembered === "" ? {} : { remembered }),
+      // Only an owner may read these words, and only a user page has one.
+      ...(remembered === "" || resume.kind === "demo" ? {} : { remembered }),
       recalledTermIds,
       tappedTermIds,
       glance: args.glance,
@@ -335,7 +365,10 @@ export const reveal = query({
   },
 });
 
-/** Clears looks that were never answered. Runs daily, so three days back misses none. */
+/**
+ * Clears looks that were never answered. Runs daily, so three days back misses none.
+ * A user page keeps the looks that were opened, so that nobody gets a second first look.
+ */
 export const clearAbandoned = internalMutation({
   args: { after: v.optional(v.number()) },
   returns: v.null(),
@@ -350,7 +383,10 @@ export const clearAbandoned = internalMutation({
       )
       .take(ABANDONED_BATCH);
     for (const look of looks) {
-      if (look.state !== "answered") await deleteLook(ctx, look._id);
+      if (look.state === "answered") continue;
+      const resume = await ctx.db.get("resumes", look.resumeId);
+      if (look.state !== "ready" && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
+      else await deleteLook(ctx, look._id);
     }
     const last = looks.at(-1);
     if (last !== undefined && looks.length === ABANDONED_BATCH) {

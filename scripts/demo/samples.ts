@@ -5,7 +5,7 @@ import type { Call } from "../../shared/score.ts";
 
 export type SampleAnswer = {
   role: string; // one of the page's role options
-  remembered?: string;
+  remembered?: string; // matched against the terms by the seed, and not stored
   tapped: readonly string[]; // term labels
   glance: { x: number; y: number }; // fractions of the page
   call: Call;
@@ -84,33 +84,33 @@ export const samplesBySlug: Record<string, readonly SampleAnswer[]> = {
     },
     {
       role: "Senior Backend Engineer",
-      tapped: ["Java", "Software Engineer", "GraphQL"],
+      tapped: ["PCI DSS", "Software Engineer", "GraphQL"],
       glance: { x: 0.14, y: 0.12 },
       call: "maybe",
     },
     {
       role: "Senior Backend Engineer",
       remembered: "backend engineer, card payments",
-      tapped: ["Java", "Kafka", "Spring Boot"],
+      tapped: ["PCI DSS", "Kafka", "Spring Boot"],
       glance: { x: 0.45, y: 0.04 },
       call: "yes",
     },
     {
       role: "Senior Web Developer",
-      tapped: ["Java", "MongoDB", "GraphQL"],
+      tapped: ["Software Engineer", "MongoDB", "GraphQL"],
       glance: { x: 0.1, y: 0.35 },
       call: "no",
     },
     {
       role: "Senior Backend Engineer",
-      tapped: ["Kotlin", "Kubernetes", "Java", "PostgreSQL", "MongoDB"],
+      tapped: ["Kotlin", "Kubernetes", "PostgreSQL", "MongoDB"],
       glance: { x: 0.6, y: 0.23 },
       call: "maybe",
     },
     {
       role: "Senior Backend Engineer",
-      remembered: "Too much text. Java?",
-      tapped: ["Java"],
+      remembered: "Too much text. Kotlin?",
+      tapped: ["Kotlin"],
       glance: { x: 0.33, y: 0.05 },
       call: "no",
     },

@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T15:07:14Z
+- **Last updated:** 2026-12-22T15:25:02Z
 
 ## Partner evidence
 
@@ -35,7 +35,7 @@ the page does not say, and scores an answer, with unit tests. Added the design
 system, the router and parts of the upload and results pages (`shared/terms.ts`,
 `shared/posting.ts`, `shared/score.ts`, `src/ui/`).
 
-### 2026-12-22 - working tree
+### 2026-12-22 - a33491a
 Wrote the backend: a page image that is served once per ticket, a server clock
 that opens the questions, live results, deletion after 30 days, and rate limits.
 Added the Firecrawl reader, the optional AssemblyAI recording and the Hedra film,
@@ -45,3 +45,10 @@ sample answers that are never counted. Nothing has been deployed. Convex
 features: queries, mutations, actions, HTTP actions, scheduled functions, crons,
 file storage (`convex/looks.ts`, `convex/http.ts`, `convex/resumes.ts`,
 `convex/postings.ts`, `convex/seed.ts`, `scripts/build-demo-pages.ts`).
+
+### 2026-12-22 - working tree
+Uploads go through HTTP actions that check type and size (`convex/http.ts`).
+One browser counts once on an example page, and a reviewer's own words reach
+only the page's owner (`convex/looks.ts`, `convex/results.ts`). The posting
+reader skips menus, benefits and application forms (`shared/posting.ts`). The
+example resumes have larger print (`scripts/demo/resumes.ts`).

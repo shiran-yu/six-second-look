@@ -22,8 +22,9 @@ const LONGEST_LINK = 2_000;
 const LONGEST_PASTE = 100_000;
 
 // Firecrawl's free plan has 1,000 credits a month and a page costs one: 31 days x 30 = 930.
+// Days start at midnight UTC, because limits.ts deletes all counters just after it.
 const firecrawlBudget = new RateLimiter(components.rateLimiter, {
-  firecrawlPages: { kind: "fixed window", rate: 30, period: DAY },
+  firecrawlPages: { kind: "fixed window", rate: 30, period: DAY, start: 0 },
 });
 
 const postingPool = new Workpool(components.postingPool, {

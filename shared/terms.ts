@@ -18,6 +18,7 @@ import {
   seniorityWords,
   smallWords,
   spellings,
+  standardsBodies,
   studyWords,
   unchangedPlurals,
   writtenWithCapitals,
@@ -97,6 +98,7 @@ type Page = {
   tokens: Token[];
   words: Set<string>;
   spans: Map<string, Span[]>; // every run of one to six words, by its key
+  running: Page | null; // the same text with its line breaks read as spaces
 };
 
 function isWordCharacter(char: string): boolean {
@@ -165,6 +167,8 @@ function tokenise(text: string): Token[] {
         const following = text.charAt(end + 1);
         if (isWordCharacter(inner)) end++;
         else if ((inner === "+" || inner === "#") && !isWordCharacter(following)) end++;
+        // "C+E", the lorry licence
+        else if (inner === "+" && end === index + 1 && !isWordCharacter(text.charAt(end + 2))) end++;
         else if (inner === "." && isWordCharacter(following)) end++;
         else if (isApostrophe(inner) && isWordCharacter(following) && !isPossessive(text, end)) end++;
         else break;
@@ -329,8 +333,23 @@ function identityOf(term: string): string | null {
   return key === undefined ? null : (sameThingKey.get(key) ?? key);
 }
 
+// A blank line still ends a term. "front-" at the end of a line keeps its hyphen.
+function withoutLineBreaks(text: string): string {
+  let joined = "";
+  for (const line of text.split("\n")) {
+    const words = line.trim();
+    if (words === "") joined += "\n";
+    else joined += /[\p{L}\p{N}][-\u2010\u2011]$/u.test(words) ? words : `${words} `;
+  }
+  return joined;
+}
+
 function readPage(source: string): Page {
   const text = tidy(source, MAX_TEXT_LENGTH);
+  return { ...readText(text), running: text.includes("\n") ? readText(withoutLineBreaks(text)) : null };
+}
+
+function readText(text: string): Page {
   const tokens = tokenise(text);
   const words = new Set<string>();
   const spans = new Map<string, Span[]>();
@@ -347,7 +366,7 @@ function readPage(source: string): Page {
       }
     }
   }
-  return { text, tokens, words, spans };
+  return { text, tokens, words, spans, running: null };
 }
 
 function labelOf(page: Page, span: Span): string {
@@ -383,6 +402,12 @@ function findOnPage(page: Page, keys: readonly string[], guardUpTo: number): Spa
     }
   }
   return best;
+}
+
+// Whether the page says one of these keys, on one line or broken over two.
+function pageSays(page: Page, keys: readonly string[], guardUpTo: number): boolean {
+  if (findOnPage(page, keys, guardUpTo) !== null) return true;
+  return page.running !== null && findOnPage(page.running, keys, guardUpTo) !== null;
 }
 
 type Found = Span & {
@@ -568,6 +593,22 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
       const isDegree = token.word === "degree" || token.word === "diploma";
       if (names > 0) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
     }
+    // "ISO 27001", "SOC 2"
+    if (standardsBodies.has(token.raw) && next !== undefined && next.segment === token.segment) {
+      const isYear = /^(19|20)\d\d$/.test(next.raw);
+      if (/^\d+(\.\d+)*$/.test(next.raw) && !isYear) addByRule(index, 2, "skill");
+    }
+    // "AAT Level 3", "Level 3 Diploma"
+    if (token.word === "level" && next !== undefined && next.segment === token.segment && /^\d$/.test(next.raw)) {
+      const award = tokens[index - 1];
+      const known = award === undefined ? undefined : lexicon.get(award.word)?.category;
+      const isAward = known === "certificate" || known === "degree";
+      if (isAward && award?.segment === token.segment) addByRule(index - 1, 3, "certificate");
+      const kind = tokens[index + 2];
+      if (kind !== undefined && kind.segment === token.segment && certificateWords.has(kind.word)) {
+        addByRule(index, 3, "certificate");
+      }
+    }
     if (inLexicon[index] !== true && looksLikeProductName(token, linesWithLowerCase.has(token.line))) {
       addByRule(index, 1, "name");
     }
@@ -639,6 +680,22 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
   return [...byIdentity.values()];
 }
 
+// Drops the pieces of a known term that a line break cut in two: "Administrator" under
+// "Certified Kubernetes". A piece that also stands alone elsewhere is kept.
+function withoutFragments(page: Page, candidates: Candidate[]): Candidate[] {
+  if (page.running === null) return candidates;
+  const running = candidatesOn(page.running, true);
+  const whole = new Set(running.map((candidate) => candidate.identity));
+  const own = new Set(candidates.map((candidate) => candidate.identity));
+  const broken = running
+    .filter(({ identity }) => lexicon.has(identity) && !own.has(identity))
+    .map(({ label }) => readPage(label));
+  return candidates.filter(
+    ({ label, identity }) =>
+      whole.has(identity) || !broken.some((term) => findOnPage(term, keysOfTerm(label), GUARD_NONE) !== null),
+  );
+}
+
 // Terms a reader could remember from this text, in the order the text gives them.
 // A resume starts with a name, which is skipped; a posting does not.
 export function candidateTerms(text: string, kind: "resume" | "posting"): CandidateTerm[] {
@@ -655,10 +712,11 @@ export function termsFromText(text: string): string[] {
 
 // Which of these terms the text says, as whole words. Case, plural, hyphen and the short forms
 // in the word lists do not matter, except that a term which is also an ordinary word
-// ("IT", "Excel") must be written with its capitals. Reads the first 40,000 characters.
+// ("IT", "Excel") must be written with its capitals. A term may break over two lines.
+// Reads the first 40,000 characters.
 export function matchTerms(terms: readonly string[], text: string): string[] {
   const page = readPage(text);
-  return terms.filter((term) => findOnPage(page, keysOfTerm(term), GUARD_ALL) !== null);
+  return terms.filter((term) => pageSays(page, keysOfTerm(term), GUARD_ALL));
 }
 
 function contentWords(term: string): string[] {
@@ -672,7 +730,7 @@ function contentWords(term: string): string[] {
 export function namedTerms(terms: readonly string[], text: string): string[] {
   const page = readPage(text);
   return terms.filter((term) => {
-    if (findOnPage(page, keysOfTerm(term), GUARD_SHORT) !== null) return true;
+    if (pageSays(page, keysOfTerm(term), GUARD_SHORT)) return true;
     const words = contentWords(term);
     return (
       words.length >= 2 && words.every((word) => word.length >= 3 && page.words.has(word))
@@ -695,9 +753,11 @@ function sameWordFamily(word: string, pageWord: string): boolean {
 function mightBeOnPage(page: Page, term: string): boolean {
   const keys = keysOfTerm(term);
   if (keys.length === 0) return true;
-  if (findOnPage(page, keys, GUARD_NONE) !== null) return true;
+  if (pageSays(page, keys, GUARD_NONE)) return true;
   const words = contentWords(term);
   return words.every((word) => {
+    // "NVQ Level 2" is no fair decoy beside "NVQ Level 3".
+    if (/^\d+$/.test(word)) return true;
     for (const pageWord of page.words) {
       if (sameWordFamily(word, pageWord)) return true;
     }
@@ -710,7 +770,7 @@ function overlaps(term: string, others: readonly string[]): boolean {
   if (others.length === 0) return false;
   const keys = keysOfTerm(term);
   if (keys.length === 0) return true;
-  if (findOnPage(readPage(others.join("\n")), keys, GUARD_NONE) !== null) return true;
+  if (findOnPage(readPage(others.join("; ")), keys, GUARD_NONE) !== null) return true;
   const own = readPage(term);
   return others.some((other) => findOnPage(own, keysOfTerm(other), GUARD_NONE) !== null);
 }
@@ -773,7 +833,7 @@ export function pickDecoys(input: {
     if (chosen.length >= input.count || !fitsAsLabel(label)) return;
     if (mightBeOnPage(page, label) || overlaps(label, input.avoid)) return;
     const others = chosen.map((decoy) => decoy.label);
-    if (others.length > 0 && mightBeOnPage(readPage(others.join("\n")), label)) return;
+    if (others.length > 0 && mightBeOnPage(readPage(others.join("; ")), label)) return;
     chosen.push({ label, kind: "decoy", asked });
   };
   for (const term of input.missingTerms) consider(term, true);
@@ -874,7 +934,7 @@ function otherRoles(
   const eligible = field.titles.filter((names) =>
     names.every(
       (name) =>
-        findOnPage(page, keysOfTerm(name), GUARD_NONE) === null && !overlaps(name, [role]),
+        !pageSays(page, keysOfTerm(name), GUARD_NONE) && !overlaps(name, [role]),
     ),
   );
   if (eligible.length < 3) return null;
@@ -904,7 +964,7 @@ export function buildTest(input: {
   }
 
   const page = readPage(input.resumeText);
-  const candidates = candidatesOn(page, true);
+  const candidates = withoutFragments(page, candidatesOn(page, true));
   const postingTerms = (input.posting?.terms ?? [])
     .slice(0, MAX_POSTING_TERMS)
     .map(tidyLabel)
@@ -954,9 +1014,11 @@ export function buildTest(input: {
     const identity = identityOf(term);
     if (identity === null || seenPostingTerms.has(identity)) continue;
     seenPostingTerms.add(identity);
-    const span = findOnPage(page, keysOfTerm(term), GUARD_ALL);
-    if (span === null) missingTerms.push(term);
-    else addTarget(span, true);
+    const keys = keysOfTerm(term);
+    const span = findOnPage(page, keys, GUARD_ALL);
+    if (span !== null) addTarget(span, true);
+    // A term broken over two lines is on the page, but it has no one place to mark.
+    else if (!pageSays(page, keys, GUARD_ALL)) missingTerms.push(term);
   }
 
   // The page's own terms, one category at a time so the test is not all skills.

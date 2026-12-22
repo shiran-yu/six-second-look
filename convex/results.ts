@@ -54,6 +54,7 @@ const resultsValidator = v.object({
   title: v.string(),
   pageWidth: v.number(),
   pageHeight: v.number(),
+  imageUrl: v.union(v.string(), v.null()), // null on demos: /api/page?demo= serves those
   expiresAt: v.number(),
   lookingNow: v.number(),
   realCount: v.number(),
@@ -77,6 +78,7 @@ const resultsValidator = v.object({
       shown: v.number(),
       tapped: v.number(),
       recalled: v.number(),
+      remembered: v.number(), // people who tapped it, named it, or both
       sampleShown: v.number(),
       sampleTapped: v.number(),
     }),
@@ -92,6 +94,7 @@ const resultsValidator = v.object({
       score: v.number(),
       glance: v.object({ x: v.number(), y: v.number() }),
       call: callValidator,
+      words: v.union(v.string(), v.null()), // the reviewer's own words, for the owner only
     }),
   ),
   summary: v.object({
@@ -131,6 +134,7 @@ async function postingOf(ctx: QueryCtx, resume: Doc<"resumes">) {
 async function resultsOf(
   ctx: QueryCtx,
   resume: Doc<"resumes">,
+  reader: "owner" | "anyone",
 ): Promise<Infer<typeof resultsValidator>> {
   const terms = await termsOf(ctx, resume._id);
   const answers = await ctx.db
@@ -160,6 +164,7 @@ async function resultsOf(
       score: answer.score,
       glance: answer.glance,
       call: answer.call,
+      words: reader === "owner" ? (answer.remembered ?? null) : null,
     };
   });
   const real = answers.filter((answer) => !answer.isSample);
@@ -171,6 +176,7 @@ async function resultsOf(
     title: titleOf(resume),
     pageWidth: resume.pageWidth,
     pageHeight: resume.pageHeight,
+    imageUrl: reader === "owner" ? await ctx.storage.getUrl(resume.pageStorageId) : null,
     expiresAt: resume.expiresAt,
     lookingNow: open.length,
     realCount: await finishedByPage.count(ctx, { namespace: resume._id }),
@@ -186,6 +192,10 @@ async function resultsOf(
       shown: real.length, // every reviewer is shown every term
       tapped: real.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
       recalled: real.filter((answer) => answer.recalledTermIds.includes(term._id)).length,
+      remembered: real.filter(
+        (answer) =>
+          answer.tappedTermIds.includes(term._id) || answer.recalledTermIds.includes(term._id),
+      ).length,
       sampleShown: samples.length,
       sampleTapped: samples.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
     })),
@@ -202,7 +212,7 @@ export const forOwner = query({
       .query("resumes")
       .withIndex("by_ownerKey", (q) => q.eq("ownerKey", ownerKey))
       .unique();
-    return resume === null ? null : await resultsOf(ctx, resume);
+    return resume === null ? null : await resultsOf(ctx, resume, "owner");
   },
 });
 
@@ -214,7 +224,7 @@ export const forDemo = query({
       .query("resumes")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
-    return resume === null || resume.kind !== "demo" ? null : await resultsOf(ctx, resume);
+    return resume === null || resume.kind !== "demo" ? null : await resultsOf(ctx, resume, "anyone");
   },
 });
 

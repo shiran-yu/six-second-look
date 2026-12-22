@@ -4,7 +4,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { env, internalAction, internalMutation, mutation, query } from "./_generated/server";
+import { env, internalAction, internalMutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile } from "./looks.ts";
@@ -12,9 +12,9 @@ import { deleteFile } from "./looks.ts";
 const TRANSCRIPTS = "https://api.assemblyai.com/v2/transcript";
 
 const TYPE_INSTEAD = "We could not hear that. Type what you remember instead.";
-const TOO_LONG = "That recording is too long. Type what you remember instead.";
+export const NOTE_TOO_LONG = "That recording is too long. Type what you remember instead.";
 
-const LARGEST_NOTE_BYTES = 1_000_000;
+export const MOST_NOTE_BYTES = 1_000_000;
 const LONGEST_NOTE_SECONDS = 21; // twenty, plus the second the recorder takes to stop
 const LONGEST_TRANSCRIPT = 1_000;
 const POLL_EVERY_MS = 1_500;
@@ -56,34 +56,27 @@ export const enabled = query({
   handler: async () => Boolean(env.ASSEMBLYAI_API_KEY),
 });
 
-export const uploadUrl = mutation({
+export function checkAudioType(type: string): void {
+  if (!type.startsWith("audio/")) throw new ConvexError(TYPE_INSTEAD);
+}
+
+/** Called by the upload route before it stores a recording. */
+export const admit = internalMutation({
   args: { ticket: v.string() },
-  returns: v.string(),
-  handler: async (ctx, args) => {
-    const look = await lookAwaitingNote(ctx, args.ticket);
-    await enforceLimit(ctx, "uploadVoice", look.reviewerKey);
-    return await ctx.storage.generateUploadUrl();
+  returns: v.null(),
+  handler: async (ctx, { ticket }) => {
+    const look = await lookAwaitingNote(ctx, ticket);
+    await enforceLimit(ctx, "recordVoice", look.reviewerKey);
+    return null;
   },
 });
 
-export const transcribe = mutation({
+/** Called by the upload route once the recording is stored. */
+export const transcribe = internalMutation({
   args: { ticket: v.string(), storageId: v.id("_storage") },
   returns: v.null(),
   handler: async (ctx, args) => {
     const look = await lookAwaitingNote(ctx, args.ticket);
-    await enforceLimit(ctx, "transcribeVoice", look.reviewerKey);
-    const file = await ctx.db.system.get("_storage", args.storageId);
-    // Finished notes are deleted, so a file that is not audio must never become one.
-    if (file === null || !file.contentType?.startsWith("audio/")) {
-      throw new ConvexError(TYPE_INSTEAD);
-    }
-    if (file.size > LARGEST_NOTE_BYTES) {
-      // Throwing here would undo the deletion, so the refusal is recorded on the note.
-      await ctx.storage.delete(args.storageId);
-      await ctx.db.insert("voiceNotes", { lookId: look._id, status: "failed", error: TOO_LONG });
-      return null;
-    }
-
     const noteId = await ctx.db.insert("voiceNotes", {
       lookId: look._id,
       storageId: args.storageId,
@@ -195,7 +188,7 @@ export const poll = internalAction({
     await ctx.runMutation(
       internal.speech.finish,
       isTooLong || words === ""
-        ? { noteId, error: isTooLong ? TOO_LONG : TYPE_INSTEAD }
+        ? { noteId, error: isTooLong ? NOTE_TOO_LONG : TYPE_INSTEAD }
         : { noteId, transcript: words.slice(0, LONGEST_TRANSCRIPT) },
     );
     await ctx.scheduler.runAfter(0, internal.speech.forget, { transcriptId, attempt: 1 });

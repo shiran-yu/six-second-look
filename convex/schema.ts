@@ -35,6 +35,8 @@ export default defineSchema({
     .index("by_slug", ["slug"])
     .index("by_ownerKey", ["ownerKey"])
     .index("by_kind", ["kind"])
+    .index("by_pageStorageId", ["pageStorageId"])
+    .index("by_postingId", ["postingId"])
     .index("by_expiresAt", ["expiresAt"]),
 
   // What a reviewer can tap afterwards. Decoys are not on the page: they measure guessing.
@@ -70,7 +72,7 @@ export default defineSchema({
     lookId: v.optional(v.id("looks")), // absent on labelled sample answers
     isSample: v.boolean(),
     roleChoice: v.number(),
-    remembered: v.optional(v.string()), // typed or spoken before any chip is shown
+    remembered: v.optional(v.string()), // the reviewer's own words, kept for user pages only
     recalledTermIds: v.array(v.id("terms")), // targets named in `remembered`
     tappedTermIds: v.array(v.id("terms")),
     glance: v.object({ x: v.number(), y: v.number() }),
@@ -101,7 +103,8 @@ export default defineSchema({
     .index("by_urlKey", ["urlKey"])
     .index("by_fetchedAt", ["fetchedAt"]),
 
-  // A spoken "what do you remember", deleted once AssemblyAI returns the words.
+  // A spoken "what do you remember". The recording goes once AssemblyAI returns the words, the row
+  // when the answer is given.
   voiceNotes: defineTable({
     lookId: v.id("looks"),
     storageId: v.optional(v.id("_storage")),
@@ -127,5 +130,7 @@ export default defineSchema({
     jobId: v.optional(v.string()),
     videoStorageId: v.optional(v.id("_storage")),
     error: v.optional(v.string()),
-  }).index("by_resumeId", ["resumeId"]),
+  })
+    .index("by_resumeId", ["resumeId"])
+    .index("by_videoStorageId", ["videoStorageId"]),
 });

@@ -125,6 +125,16 @@
   }
 }
 
+/* The reviewer's own words, under the numbers of the same answer. */
+.results-answers tr:has(+ .results-words) td {
+  border-bottom: 0;
+}
+
+.results-answers .results-words td {
+  padding-top: 0;
+  white-space: normal;
+}
+
 @media (max-width: 30rem) {
   .results-answers th,
   .results-answers td {

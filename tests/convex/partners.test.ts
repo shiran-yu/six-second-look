@@ -46,6 +46,11 @@ async function runScheduled(): Promise<void> {
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
 
+// Small steps: running every timer at once would fire the give-up timers before the work is done.
+async function runInSteps(): Promise<void> {
+  await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(2_000), 1_000);
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
@@ -247,14 +252,24 @@ describe("speech, with a stubbed AssemblyAI", () => {
     });
   }
 
-  async function storeFile(type = "audio/webm;codecs=opus", size = 2_000): Promise<Id<"_storage">> {
-    return await t.run(
-      async (ctx) => await ctx.storage.store(new Blob([new Uint8Array(size)], { type })),
-    );
-  }
+  const sendNote = (type = "audio/webm;codecs=opus", size = 2_000) =>
+    t.fetch(`/voice?ticket=${TICKET}`, {
+      method: "POST",
+      headers: { "Content-Type": type },
+      body: new Uint8Array(size),
+    });
 
-  const isStored = (storageId: Id<"_storage">) =>
-    t.run(async (ctx) => (await ctx.db.system.get("_storage", storageId)) !== null);
+  const refusalOf = async (response: Response) => {
+    expect(response.status).toBe(400);
+    return ((await response.json()) as { error: string }).error;
+  };
+
+  // The page image is stored too, so only recordings are counted.
+  const recordingsLeft = () =>
+    t.run(async (ctx) => {
+      const files = await ctx.db.system.query("_storage").take(10);
+      return files.filter((file) => file.contentType !== "image/webp").length;
+    });
 
   const stubTranscript = (fields: object) => (sent: Sent) => {
     if (sent.method === "POST") return json({ id: "stub-transcript", status: "queued" });
@@ -263,7 +278,6 @@ describe("speech, with a stubbed AssemblyAI", () => {
 
   test("stubbed words are kept; the audio and the remote transcript are deleted", async () => {
     await insertLook("closed");
-    const storageId = await storeFile();
     let polls = 0;
     const requests = stubFetch((sent) => {
       const isDone = sent.method === "GET" && ++polls > 1;
@@ -271,19 +285,22 @@ describe("speech, with a stubbed AssemblyAI", () => {
         isDone ? { status: "completed", text: "Python, and a bank" } : { status: "processing" },
       )(sent);
     });
-    await t.mutation(api.speech.transcribe, { ticket: TICKET, storageId });
+    const sent = await sendNote();
+    expect(sent.status).toBe(200);
+    expect(await sent.json()).toEqual({});
     expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({
       status: "transcribing",
     });
-    await runScheduled();
+    expect(await recordingsLeft()).toBe(1);
+    await runInSteps();
 
     expect(await t.query(api.speech.get, { ticket: TICKET })).toEqual({
       status: "ready",
       transcript: "Python, and a bank",
       error: null,
     });
-    expect(await isStored(storageId)).toBe(false);
-    expect(requests.map((sent) => sent.method)).toEqual(["POST", "GET", "GET", "DELETE"]);
+    expect(await recordingsLeft()).toBe(0);
+    expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "GET", "DELETE"]);
     expect(requests.at(-1)?.url).toBe("https://api.assemblyai.com/v2/transcript/stub-transcript");
   });
 
@@ -294,50 +311,43 @@ describe("speech, with a stubbed AssemblyAI", () => {
     { name: "a stubbed job that never ends", fields: { status: "processing" } },
   ])("$name fails the note and still deletes the audio", async ({ fields }) => {
     await insertLook("closed");
-    const storageId = await storeFile();
     const requests = stubFetch(stubTranscript(fields));
-    await t.mutation(api.speech.transcribe, { ticket: TICKET, storageId });
-    await runScheduled();
+    expect((await sendNote()).status).toBe(200);
+    await runInSteps();
     expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({
       status: "failed",
       transcript: null,
     });
-    expect(await isStored(storageId)).toBe(false);
+    expect(await recordingsLeft()).toBe(0);
     expect(requests.at(-1)?.method).toBe("DELETE");
   });
 
   test.each(["open", "answered"] as const)("an %s look takes no note", async (state) => {
     await insertLook(state);
-    await expect(t.mutation(api.speech.uploadUrl, { ticket: TICKET })).rejects.toThrow();
+    expect(await refusalOf(await sendNote())).toContain("only after the look");
+    expect(await recordingsLeft()).toBe(0);
   });
 
   test("a look takes one note", async () => {
     await insertLook("closed");
     stubFetch(stubTranscript({ status: "completed", text: "Python" }));
-    await t.mutation(api.speech.transcribe, { ticket: TICKET, storageId: await storeFile() });
-    await runScheduled();
-    await expect(
-      t.mutation(api.speech.transcribe, { ticket: TICKET, storageId: await storeFile() }),
-    ).rejects.toThrow("You have already recorded once.");
+    expect((await sendNote()).status).toBe(200);
+    expect(await refusalOf(await sendNote())).toContain("You have already recorded once.");
+    await runInSteps();
+    expect(await refusalOf(await sendNote())).toContain("You have already recorded once.");
+    expect(await recordingsLeft()).toBe(0);
   });
 
-  test("a file that is not audio is refused and left alone", async () => {
+  test.each([
+    { name: "a file that is not audio", type: "video/webm", size: 2_000, error: "could not hear" },
+    { name: "a file over one megabyte", type: "audio/webm", size: 1_000_001, error: "too long" },
+  ])("$name is neither stored nor sent", async ({ type, size, error }) => {
     await insertLook("closed");
-    const storageId = await storeFile("image/webp");
-    await expect(
-      t.mutation(api.speech.transcribe, { ticket: TICKET, storageId }),
-    ).rejects.toThrow();
-    expect(await isStored(storageId)).toBe(true);
-  });
-
-  test("a file over one megabyte is deleted and never sent", async () => {
-    await insertLook("closed");
-    const storageId = await storeFile("audio/webm", 1_000_001);
     const requests = stubFetch(stubTranscript({ status: "completed" }));
-    await t.mutation(api.speech.transcribe, { ticket: TICKET, storageId });
-    await runScheduled();
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({ status: "failed" });
-    expect(await isStored(storageId)).toBe(false);
+    expect(await refusalOf(await sendNote(type, size))).toContain(error);
+    await runInSteps();
+    expect(await t.query(api.speech.get, { ticket: TICKET })).toBeNull();
+    expect(await recordingsLeft()).toBe(0);
     expect(requests).toHaveLength(0);
   });
 
@@ -353,8 +363,8 @@ describe("verdicts, with a stubbed Hedra", () => {
   const HEDRA = "https://api.hedra.com/v3";
   const VIDEO_LINK = "https://storage.stub.example/film.mp4?signature=stub";
 
-  async function insertAnsweredPage(answers: number): Promise<void> {
-    const resumeId = await insertPage(OWNER);
+  async function insertAnsweredPage(answers: number, ownerKey = OWNER): Promise<void> {
+    const resumeId = await insertPage(ownerKey);
     await t.run(async (ctx) => {
       const termId = await ctx.db.insert("terms", {
         resumeId,
@@ -377,13 +387,14 @@ describe("verdicts, with a stubbed Hedra", () => {
     });
   }
 
-  function stubHedra(wallet: { balance: number; estimate: number }): Sent[] {
+  function stubHedra(wallet: { balance: number; speech?: number; film?: number }): Sent[] {
     return stubFetch((sent) => {
       if (sent.url === VIDEO_LINK) return new Response("stub video bytes");
       const path = sent.url.slice(HEDRA.length);
       if (path === "/balance") return json({ balance: wallet.balance, currency: "USD" });
       if (path === "/files") return json({ url: "https://storage.stub.example/presenter" }, 201);
-      if (path.endsWith("/estimate")) return json({ cost: wallet.estimate, currency: "USD" });
+      if (path === "/models/hedra-avatar/estimate") return json({ cost: wallet.film ?? 0.5 });
+      if (path.endsWith("/estimate")) return json({ cost: wallet.speech ?? 0.02 });
       if (path === "/jobs/job_speech") {
         return json({ status: "COMPLETED", outputs: [{ asset_id: "asset_speech", url: null }] });
       }
@@ -399,41 +410,71 @@ describe("verdicts, with a stubbed Hedra", () => {
 
   test("available reads the key, the page and the stubbed wallet", async () => {
     await insertAnsweredPage(3);
-    stubHedra({ balance: 0, estimate: 0.02 });
+    expect(await t.query(api.verdicts.enabled, {})).toBe(true);
+    stubHedra({ balance: 0 });
     expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "empty" });
-    const requests = stubHedra({ balance: 5, estimate: 0.02 });
+    const requests = stubHedra({ balance: 5 });
     expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "ready" });
     expect(requests.map((sent) => `${sent.method} ${sent.url}`)).toEqual([`GET ${HEDRA}/balance`]);
 
     expect(await t.action(api.verdicts.available, { ownerKey: "nobody" })).toEqual({ state: "off" });
     vi.stubEnv("HEDRA_API_KEY", undefined);
     expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "off" });
+    expect(await t.query(api.verdicts.enabled, {})).toBe(false);
+    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
+      "Films are not available.",
+    );
     expect(requests).toHaveLength(1);
   });
 
-  test("on a stubbed empty wallet only the balance is read, and no film appears", async () => {
+  test("on a stubbed empty wallet only the balance is read, and the owner is told", async () => {
     await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 0, estimate: 0.02 });
-    await t.mutation(api.verdicts.render, { ownerKey: OWNER });
-    await runScheduled();
+    const requests = stubHedra({ balance: 0 });
+    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
+      "cannot pay for a film",
+    );
     expect(requests.map((sent) => `${sent.method} ${sent.url}`)).toEqual([`GET ${HEDRA}/balance`]);
     expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toBeNull();
   });
 
-  test("a stubbed estimate above the balance sends no generation request", async () => {
+  test("a stubbed Hedra that is down leaves the page its film", async () => {
     await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 1, estimate: 2 });
-    await t.mutation(api.verdicts.render, { ownerKey: OWNER });
-    await runScheduled();
-    expect(generations(requests)).toHaveLength(0);
+    stubFetch(() => json({}, 503));
+    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
+      "Hedra did not answer.",
+    );
+    expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toBeNull();
+  });
+
+  test.each([
+    { name: "speech", costs: { speech: 0.2 }, sent: 0 },
+    { name: "film", costs: { film: 0.8 }, sent: 1 },
+  ])("a stubbed $name estimate above its budget is not bought", async ({ costs, sent }) => {
+    await insertAnsweredPage(3);
+    const requests = stubHedra({ balance: 100, ...costs });
+    await t.action(api.verdicts.render, { ownerKey: OWNER });
+    await runInSteps();
+    expect(generations(requests)).toHaveLength(sent);
     expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toMatchObject({ status: "failed" });
+  });
+
+  test("the site stops at three films a day", async () => {
+    stubHedra({ balance: 100 });
+    for (let page = 0; page < 4; page++) await insertAnsweredPage(3, `owner-${page}`);
+    for (let page = 0; page < 3; page++) {
+      await t.action(api.verdicts.render, { ownerKey: `owner-${page}` });
+    }
+    await expect(t.action(api.verdicts.render, { ownerKey: "owner-3" })).rejects.toThrow(
+      "Try again in 12 hours.",
+    );
+    expect(await t.query(api.verdicts.get, { ownerKey: "owner-3" })).toBeNull();
   });
 
   test("a funded stub speaks, films, keeps the video, and does so once", async () => {
     await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 5, estimate: 0.5 });
-    await t.mutation(api.verdicts.render, { ownerKey: OWNER });
-    await runScheduled();
+    const requests = stubHedra({ balance: 5 });
+    await t.action(api.verdicts.render, { ownerKey: OWNER });
+    await runInSteps();
 
     const film = await t.query(api.verdicts.get, { ownerKey: OWNER });
     expect(film).toMatchObject({ status: "ready", error: null });
@@ -448,15 +489,15 @@ describe("verdicts, with a stubbed Hedra", () => {
     const download = requests.find((sent) => sent.url === VIDEO_LINK);
     expect(download?.headers.has("Authorization")).toBe(false);
 
-    await expect(t.mutation(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
+    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
       "This page has already had its one film.",
     );
   });
 
   test("two people are too few for a film", async () => {
     await insertAnsweredPage(2);
-    const requests = stubHedra({ balance: 5, estimate: 0.5 });
-    await expect(t.mutation(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
+    const requests = stubHedra({ balance: 5 });
+    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
       "three real people",
     );
     expect(requests).toHaveLength(0);

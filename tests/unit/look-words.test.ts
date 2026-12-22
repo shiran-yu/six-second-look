@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { moveMarker, placeOnPage, rememberedSentence } from "../../src/look/words.ts";
+import { moveMarker, placeOnPage, rememberedWords } from "../../src/look/words.ts";
 
-test("the sentence says what was remembered and what was imagined", () => {
+test("the words say what was remembered and what was made up", () => {
   assert.equal(
-    rememberedSentence({ hits: 4, targets: 7, falseAlarms: 1 }),
-    "You remembered 4 of 7, and 1 thing that was not there.",
+    rememberedWords({ hits: 4, targets: 7, falseAlarms: 1 }),
+    "You remembered 4 of 7 things on the page. You also tapped 1 that was never there.",
   );
   assert.equal(
-    rememberedSentence({ hits: 0, targets: 7, falseAlarms: 2 }),
-    "You remembered none of 7, and 2 things that were not there.",
+    rememberedWords({ hits: 3, targets: 7, falseAlarms: 2 }),
+    "You remembered 3 of 7 things on the page. You also tapped 2 that were never there.",
   );
   assert.equal(
-    rememberedSentence({ hits: 7, targets: 7, falseAlarms: 0 }),
-    "You remembered all 7, and nothing that was not there.",
+    rememberedWords({ hits: 0, targets: 7, falseAlarms: 2 }),
+    "You remembered none of 7 things on the page. You tapped 2 that were never there.",
+  );
+  assert.equal(
+    rememberedWords({ hits: 7, targets: 7, falseAlarms: 0 }),
+    "You remembered all 7 things on the page. You made none up.",
   );
 });
 

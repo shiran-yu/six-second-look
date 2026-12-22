@@ -93,7 +93,9 @@ export function Link({ to, className, children }: LinkProps) {
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
     if (event.defaultPrevented || opensElsewhere) return;
     event.preventDefault();
-    if (!isCurrent) navigate(to);
+    // Loading the current page afresh clears what it remembers, such as a finished demo look.
+    if (isCurrent) window.location.assign(to);
+    else navigate(to);
   };
 
   return (

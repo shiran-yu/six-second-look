@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
-import { problemSentence } from "../results/problem.ts";
+import { siteUrl } from "../session.ts";
 import { Button } from "../ui/index.ts";
 
 const LONGEST_RECORDING_MS = 20_000;
@@ -32,8 +31,6 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   const [stage, setStage] = useState<Stage>({ name: "idle" });
   const recorder = useRef<MediaRecorder | null>(null);
   const hasLeft = useRef(false);
-  const makeUploadUrl = useMutation(api.speech.uploadUrl);
-  const transcribe = useMutation(api.speech.transcribe);
   const note = useQuery(api.speech.get, stage.name === "writing" ? { ticket } : "skip");
 
   useEffect(() => {
@@ -76,17 +73,16 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   const send = async (recording: Blob) => {
     setStage({ name: "writing" });
     try {
-      const uploadUrl = await makeUploadUrl({ ticket });
-      const response = await fetch(uploadUrl, {
+      const response = await fetch(siteUrl(`/api/voice?ticket=${encodeURIComponent(ticket)}`), {
         method: "POST",
         headers: { "Content-Type": recording.type },
         body: recording,
       });
-      if (!response.ok) throw new Error(`The upload answered ${response.status}`);
-      const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
-      await transcribe({ ticket, storageId });
-    } catch (error) {
-      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD) });
+      if (response.ok) return;
+      const refusal = (await response.json()) as { error?: string };
+      setStage({ name: "failed", problem: refusal.error ?? TYPE_INSTEAD });
+    } catch {
+      setStage({ name: "failed", problem: TYPE_INSTEAD });
     }
   };
 

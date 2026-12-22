@@ -1,6 +1,5 @@
 // Turns the counts of a results query into rankings and sentences. No React, no Convex.
 
-import { verdictScript } from "../../shared/score.ts";
 import type { Summary } from "../../shared/score.ts";
 
 export type TermCounts = {
@@ -10,11 +9,15 @@ export type TermCounts = {
   shown: number;
   tapped: number;
   recalled: number;
+  remembered: number; // tapped, named, or both
   sampleShown: number;
   sampleTapped: number;
 };
 
+export type PageKind = "demo" | "user";
+
 export type Totals = {
+  kind: PageKind;
   summary: Summary; // real answers only
   terms: readonly TermCounts[];
 };
@@ -22,13 +25,10 @@ export type Totals = {
 // Below this many real answers the view gives counts only and says the numbers are small.
 export const FEWEST_ANSWERS_FOR_PERCENTAGES = 5;
 
-export function people(count: number): string {
+/** "3 people", or "3 answers" on a demo, where one person can answer from two browsers. */
+export function answerers(count: number, kind: PageKind): string {
+  if (kind === "demo") return count === 1 ? "1 answer" : `${count} answers`;
   return count === 1 ? "1 person" : `${count} people`;
-}
-
-// Taps and free recall overlap and the query sends no union, so this is the count that is certain.
-export function rememberedCount(term: TermCounts): number {
-  return Math.min(term.shown, Math.max(term.tapped, term.recalled));
 }
 
 function share(count: number, total: number): number {
@@ -36,7 +36,7 @@ function share(count: number, total: number): number {
 }
 
 function rememberedShare(term: TermCounts): number {
-  return share(rememberedCount(term), term.shown);
+  return share(term.remembered, term.shown);
 }
 
 /** Terms on the page, most remembered first. */
@@ -64,22 +64,40 @@ export function rankedDecoys<Term extends TermCounts>(terms: readonly Term[]): T
     );
 }
 
-function everyone(all: number): string {
-  return all === 2 ? "Both people" : `All ${all} people`;
+function everyone(all: number, kind: PageKind): string {
+  return all === 2 ? `Both ${kind === "demo" ? "answers" : "people"}` : `All ${answerers(all, kind)}`;
 }
 
-function roleSentence(correct: number, all: number): string {
+function roleSentence(correct: number, all: number, kind: PageKind): string {
+  if (kind === "demo") {
+    if (all === 1) return `The only answer so far names the ${correct === 1 ? "right" : "wrong"} job.`;
+    if (correct === 0) return `None of the ${all} answers names the right job.`;
+    if (correct === all) return `${everyone(all, kind)} name the right job.`;
+    return `${correct} of ${all} answers ${correct === 1 ? "names" : "name"} the right job.`;
+  }
   if (all === 1) {
     return correct === 1
       ? "1 person has looked, and could name the job."
       : "1 person has looked, and could not name the job.";
   }
   if (correct === 0) return `None of the ${all} people could name the job.`;
-  if (correct === all) return `${everyone(all)} could name the job.`;
+  if (correct === all) return `${everyone(all, kind)} could name the job.`;
   return `${correct} of ${all} people could name the job.`;
 }
 
-function termSentence(terms: readonly TermCounts[], all: number): string | null {
+function nobodyRemembered(all: number, kind: PageKind): string {
+  if (kind === "demo") return all === 1 ? "It does not include" : "No answer includes";
+  return all === 1 ? "They did not remember" : "Nobody remembered";
+}
+
+function everythingRemembered(all: number, kind: PageKind): string {
+  if (kind === "demo") {
+    return all === 1 ? "It includes every term." : "Every answer includes every term.";
+  }
+  return all === 1 ? "They remembered every term." : "Everyone remembered every term.";
+}
+
+function termSentence(terms: readonly TermCounts[], all: number, kind: PageKind): string | null {
   const answered = rankedTargets(terms).filter((term) => term.shown > 0);
   const best = answered[0];
   const worst = answered.at(-1);
@@ -87,9 +105,9 @@ function termSentence(terms: readonly TermCounts[], all: number): string | null 
 
   // Terms the posting asks for matter most, so they are named first.
   const forgotten = answered
-    .filter((term) => rememberedCount(term) === 0)
+    .filter((term) => term.remembered === 0)
     .sort((first, second) => Number(second.asked) - Number(first.asked));
-  const nobody = all === 1 ? "They did not remember" : "Nobody remembered";
+  const nobody = nobodyRemembered(all, kind);
   const [first, second, ...others] = forgotten;
 
   if (forgotten.length === answered.length) return `${nobody} any of the terms.`;
@@ -100,11 +118,10 @@ function termSentence(terms: readonly TermCounts[], all: number): string | null 
     return `${nobody} ${first.label}, ${second.label} or ${rest}.`;
   }
 
-  if (rememberedShare(worst) === 1) {
-    return all === 1 ? "They remembered every term." : "Everyone remembered every term.";
-  }
+  if (rememberedShare(worst) === 1) return everythingRemembered(all, kind);
   if (rememberedShare(best) === rememberedShare(worst)) return null;
-  return `${best.label} was remembered most, by ${rememberedCount(best)} of ${best.shown}.`;
+  const by = kind === "demo" ? "in" : "by";
+  return `${best.label} was remembered most, ${by} ${best.remembered} of ${best.shown}.`;
 }
 
 /** The results in one or two sentences, counts only. */
@@ -112,8 +129,8 @@ export function headline(totals: Totals): string {
   const { realCount: all, roleCorrectCount } = totals.summary;
   if (all === 0) return "Nobody has answered yet.";
 
-  const role = roleSentence(roleCorrectCount, all);
-  const term = termSentence(totals.terms, all);
+  const role = roleSentence(roleCorrectCount, all, totals.kind);
+  const term = termSentence(totals.terms, all, totals.kind);
   return term === null ? role : `${role} ${term}`;
 }
 
@@ -121,11 +138,17 @@ export function callSentence(totals: Totals): string | null {
   const { realCount: all, callYesCount: yes } = totals.summary;
   if (all === 0) return null;
 
+  if (totals.kind === "demo") {
+    if (all === 1) return yes === 1 ? "It says yes to a call." : "It does not say yes to a call.";
+    if (yes === 0) return "No answer says yes to a call.";
+    if (yes === all) return `${everyone(all, totals.kind)} say yes to a call.`;
+    return `${yes} of ${all} ${yes === 1 ? "says" : "say"} yes to a call.`;
+  }
   if (all === 1) {
     return yes === 1 ? "They would call." : "They did not say yes to a call.";
   }
   if (yes === 0) return "Nobody said yes to a call.";
-  if (yes === all) return `${everyone(all)} would call.`;
+  if (yes === all) return `${everyone(all, totals.kind)} would call.`;
   return `${yes} of ${all} would call.`;
 }
 
@@ -136,8 +159,8 @@ export function scoreSentence(totals: Totals): string | null {
 
   const percent = Math.round(score * 100);
   return percent > 0
-    ? `With guesses taken out, ${percent} percent of the page stuck.`
-    : "Their taps were no better than guessing.";
+    ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
+    : "The taps were no better than guessing.";
 }
 
 export function lookingNowSentence(count: number): string {
@@ -148,26 +171,7 @@ export function lookingNowSentence(count: number): string {
 export function termReadout(term: TermCounts): string {
   if (term.shown === 0) return `${term.label}: no answers yet.`;
 
-  const remembered = `${term.label}: remembered by ${rememberedCount(term)} of ${term.shown}.`;
+  const remembered = `${term.label}: remembered by ${term.remembered} of ${term.shown}.`;
   if (term.recalled === 0) return remembered;
-  return `${remembered} ${people(term.recalled)} named it before seeing the list.`;
-}
-
-/** The paragraph that is read aloud. Null until three real people have answered. */
-export function verdictFor(totals: Totals): string | null {
-  const answered = rankedTargets(totals.terms).filter((term) => term.shown > 0);
-  const best = answered[0];
-  const bestShare = best === undefined ? 0 : rememberedShare(best);
-
-  const topRemembered = answered
-    .filter((term) => rememberedCount(term) > 0)
-    .slice(0, 2)
-    .map((term) => term.label);
-  const topMissed = answered
-    .toReversed()
-    .filter((term) => rememberedShare(term) < bestShare && !topRemembered.includes(term.label))
-    .slice(0, 2)
-    .map((term) => term.label);
-
-  return verdictScript(totals.summary, topRemembered, topMissed);
+  return `${remembered} ${term.recalled} named it before seeing the list.`;
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { AnswerRow } from "./types.ts";
 
 const callWords = { yes: "Yes", maybe: "Maybe", no: "No" } as const;
@@ -52,31 +52,42 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples }: Answer
                 answerIdsAtOpen.has(answer.answerId) ? "" : "is-new",
               ].filter((name) => name !== "");
               return (
-                <tr key={answer.answerId} className={rowClasses.join(" ")}>
-                  <td>
-                    {answer.isSample ? (
-                      "sample"
-                    ) : isOwn ? (
-                      "You"
-                    ) : (
-                      <time dateTime={new Date(answer.at).toISOString()}>
-                        {whenWords(answer.at)}
-                      </time>
-                    )}
-                  </td>
-                  <td>{answer.roleCorrect ? "Right" : "Wrong"}</td>
-                  <td className="figure">{answer.hits}</td>
-                  <td className="figure">{answer.falseAlarms}</td>
-                  <td>{callWords[answer.call]}</td>
-                </tr>
+                <Fragment key={answer.answerId}>
+                  <tr className={rowClasses.join(" ")}>
+                    <td>
+                      {answer.isSample ? (
+                        "sample"
+                      ) : isOwn ? (
+                        "You"
+                      ) : (
+                        <time dateTime={new Date(answer.at).toISOString()}>
+                          {whenWords(answer.at)}
+                        </time>
+                      )}
+                    </td>
+                    <td>{answer.roleCorrect ? "Right" : "Wrong"}</td>
+                    <td className="figure">{answer.hits}</td>
+                    <td className="figure">{answer.falseAlarms}</td>
+                    <td>{callWords[answer.call]}</td>
+                  </tr>
+                  {answer.words !== null && (
+                    <tr className="results-words">
+                      <td colSpan={5}>
+                        <q>{answer.words}</q>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
       <p className="muted results-note">
-        Hits are terms from the page that the person remembered. Guesses are terms they tapped
-        that were never on the page.
+        Hits are terms from the page that were remembered. Guesses are terms that were tapped but
+        were never on the page.
+        {rows.some((answer) => answer.words !== null) &&
+          " A quote is what the person typed or said before seeing any terms."}
       </p>
     </div>
   );

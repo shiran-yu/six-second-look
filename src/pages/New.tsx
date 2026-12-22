@@ -14,13 +14,13 @@ import { PageProblem } from "../new/problem.ts";
 import { readPage } from "../new/readPage.ts";
 import type { ReadPage } from "../new/readPage.ts";
 import { redactLines, redactText } from "../new/redaction.ts";
-import { placeTerms } from "../new/testTerms.ts";
+import { neverSaid, placeTerms } from "../new/testTerms.ts";
 import { TestStep } from "../new/TestStep.tsx";
 import { useLeaveWarning } from "../new/useLeaveWarning.ts";
 import "../new/new.css";
 import { problemSentence } from "../results/problem.ts";
-import { guestKey } from "../session.ts";
-import { Button, Notice, Page, Skeleton, TextArea } from "../ui/index.ts";
+import { guestKey, siteUrl } from "../session.ts";
+import { Button, Link, Notice, Page, Skeleton, TextArea } from "../ui/index.ts";
 
 interface CreatedPage {
   slug: string;
@@ -30,22 +30,31 @@ interface CreatedPage {
 const UNSAVED_WORK = "Leave this page? Your resume and the boxes are only in this tab and will be lost.";
 const UNSAVED_LINK = "Leave this page? You have not copied your results link, and it is not shown again.";
 
-async function uploadImage(uploadUrl: string, image: Blob): Promise<Id<"_storage">> {
+async function uploadImage(image: Blob): Promise<Id<"_storage">> {
+  let answer: { storageId?: Id<"_storage">; error?: string } = {};
   try {
-    const response = await fetch(uploadUrl, {
+    const response = await fetch(siteUrl(`/api/upload?guestKey=${guestKey()}`), {
       method: "POST",
       headers: { "Content-Type": image.type },
       body: image,
     });
-    if (!response.ok) throw new Error(`upload answered ${response.status}`);
-    const { storageId } = (await response.json()) as { storageId: Id<"_storage"> };
-    return storageId;
+    answer = (await response.json()) as typeof answer;
   } catch {
-    throw new PageProblem("The page did not upload. Check your connection and try again.");
+    // No connection, or an answer that is not ours: the sentence below covers both.
   }
+  if (answer.storageId !== undefined) return answer.storageId;
+  throw new PageProblem(
+    answer.error ?? "The page did not upload. Check your connection and try again.",
+  );
 }
 
-function WhatLeaves() {
+interface WhatLeavesProps {
+  /** The words were pasted because the file is a picture or a scan. */
+  textWasPasted: boolean;
+  postingWasPasted: boolean;
+}
+
+function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
   return (
     <div className="split">
       <div className="stack stack--tight">
@@ -56,14 +65,26 @@ function WhatLeaves() {
           <li>What the posting asks for and your page does not say</li>
           <li>The posting was already sent in step 3, to read what the job asks for</li>
         </ul>
-        <p>It is deleted after 30 days, or when you delete it from your results.</p>
+        <p>
+          The picture, the terms and the answers are deleted after 30 days, or when you delete the
+          page from your results.{" "}
+          {postingWasPasted
+            ? "The posting you pasted goes with them."
+            : "The posting was read from a link and is kept for up to 40 days, because others may use the same link."}
+        </p>
       </div>
       <div className="stack stack--tight">
         <h3>What stays in this browser</h3>
         <ul>
           <li>Your file</li>
-          <li>The text of your resume</li>
-          <li>Everything under a black box</li>
+          {textWasPasted ? (
+            <li>The text you pasted, except the terms listed above</li>
+          ) : (
+            <>
+              <li>The text of your resume, except the terms listed above</li>
+              <li>Everything under a black box</li>
+            </>
+          )}
         </ul>
       </div>
     </div>
@@ -88,7 +109,6 @@ export default function New() {
   const latestFile = useRef<File | null>(null);
 
   const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
-  const requestUploadUrl = useMutation(api.resumes.uploadUrl);
   const createResume = useMutation(api.resumes.create);
 
   const nothingToLose = created === null ? read === null : resultsLinkCopied;
@@ -143,15 +163,20 @@ export default function New() {
   const testedPaste = useDeferredValue(pastedResume);
   const hasResumeText = coveredLines !== null || testedPaste.trim() !== "";
 
+  const resumeText = useMemo(
+    () => (coveredLines === null ? redactText(testedPaste) : pageText(coveredLines)),
+    [coveredLines, testedPaste],
+  );
+
   const built = useMemo(() => {
     if (!checked || !hasResumeText || readyPosting === null) return null;
     return buildTest({
-      resumeText: coveredLines === null ? redactText(testedPaste) : pageText(coveredLines),
+      resumeText,
       posting: { title: readyPosting.title ?? null, terms: readyPosting.terms },
       roleTitle: testedRoleTitle,
       seed,
     });
-  }, [checked, hasResumeText, readyPosting, coveredLines, testedPaste, testedRoleTitle, seed]);
+  }, [checked, hasResumeText, readyPosting, resumeText, testedRoleTitle, seed]);
 
   const terms = useMemo(() => {
     if (built === null || !built.ok || read === null) return [];
@@ -168,8 +193,7 @@ export default function New() {
         read.picture,
         covers.map((cover) => cover.box),
       );
-      const uploadUrl = await requestUploadUrl({ guestKey: guestKey() });
-      const pageStorageId = await uploadImage(uploadUrl, image.blob);
+      const pageStorageId = await uploadImage(image.blob);
       setCreated(
         await createResume({
           guestKey: guestKey(),
@@ -181,7 +205,9 @@ export default function New() {
           roleAnswer: built.roleAnswer,
           postingId,
           // A term the owner took out of the test is not reported as missing either.
-          missingTerms: built.missingTerms.filter((term) => !removed.includes(term)),
+          missingTerms: neverSaid(built.missingTerms, resumeText).filter(
+            (term) => !removed.includes(term),
+          ),
           terms,
         }),
       );
@@ -216,8 +242,14 @@ export default function New() {
         <div className="stack">
           <h1>Test your page</h1>
           <p className="lede">
+            You need a PDF of your resume, and the text or the link of a job posting.
+          </p>
+          <p>
             Your file and its text stay in this browser. Nothing from your resume is sent until you
             press Create, and then only a picture you have checked and a short list of terms.
+          </p>
+          <p>
+            <Link to="/results/demo/demo-2">See example results</Link>
           </p>
         </div>
 
@@ -265,7 +297,7 @@ export default function New() {
                   value={pastedResume}
                   onChange={setPastedResume}
                   rows={8}
-                  hint="It is used here to choose the terms and is not sent. Leave out anything you covered."
+                  hint="It is used here to choose the terms, and only those terms are sent. Leave out anything you covered."
                 />
               )}
             </section>
@@ -330,6 +362,7 @@ export default function New() {
                       onRoleTitle={setRoleTitle}
                       built={built}
                       terms={terms}
+                      textWasPasted={read.lines === null}
                       removedCount={removed.length}
                       onRemove={(label) => setRemoved([...removed, label])}
                       onRestore={() => setRemoved([])}
@@ -337,7 +370,10 @@ export default function New() {
                   </div>
                   {built.ok && (
                     <>
-                      <WhatLeaves />
+                      <WhatLeaves
+                        textWasPasted={read.lines === null}
+                        postingWasPasted={readyPosting?.source === "pasted"}
+                      />
                       {createProblem !== null && <Notice tone="problem">{createProblem}</Notice>}
                       <Button size="large" busy={creating} onClick={() => void create()}>
                         {creating ? "Creating the test" : "Create the test"}

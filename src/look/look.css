@@ -1,4 +1,4 @@
-/* The blank paper has the size of the sheet that replaces it. It grows when the text is large. */
+/* The blank paper fits the screen, so its button is in view. It grows when the text is large. */
 
 .look-paper {
   display: grid;
@@ -36,33 +36,105 @@
   font-size: var(--size-small);
 }
 
+.look-cover__turn {
+  display: none;
+  font-weight: 680;
+}
+
+@media (max-width: 40rem) and (orientation: portrait) and (pointer: coarse) {
+  .look-cover__turn {
+    display: block;
+  }
+}
+
+/* A phone on its side: wide paper with the ring beside the words, so the button stays in view. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .look-paper {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+
+  .look-cover {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-4);
+  }
+
+  .look-cover > .stopwatch {
+    grid-row: span 2;
+  }
+
+  .look-cover__line {
+    font-size: 1.875rem;
+  }
+}
+
 .look-aside {
   text-align: center;
 }
 
-/* The look itself */
+/* The look itself: the page at reading size, edge to edge on a phone, under a clock that stays. */
 
-.look-glimpse {
-  display: grid;
-  gap: var(--space-3);
+.look-glimpse .sheet {
+  max-width: 50rem;
+}
+
+.look-glimpse__clock,
+.look-glimpse__page {
+  margin-inline: calc(-1 * var(--gutter));
 }
 
 .look-glimpse__clock {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 4rem;
+  justify-content: center;
+  padding-block: var(--space-1);
+  background: var(--desk);
 }
 
-@media (min-width: 56rem) {
+.look-glimpse__clock .stopwatch {
+  width: 3rem;
+}
+
+.look-glimpse__wait {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-5);
+}
+
+/* With room to the side, or little height, the clock stands beside the page. */
+@media (min-width: 56rem), (max-height: 30rem) and (orientation: landscape) {
   .look-glimpse {
-    --sheet-reserve: 7rem;
-    grid-template-columns: 14rem minmax(0, 1fr) 14rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 50rem);
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  .look-glimpse__clock,
+  .look-glimpse__page {
+    margin-inline: 0;
   }
 
   .look-glimpse__clock {
-    flex-direction: column;
-    align-items: flex-start;
+    top: var(--space-4);
+    align-self: start;
+  }
+}
+
+@media (min-width: 56rem) {
+  .look-glimpse__clock .stopwatch {
+    width: 4rem;
+  }
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .look-glimpse {
+    gap: var(--space-2);
+    margin-inline: calc(-0.75 * var(--gutter));
   }
 }
 
@@ -121,6 +193,25 @@
   letter-spacing: -0.015em;
 }
 
+/* One column has the page right under the headline. Two columns put it beside headline and lists. */
+.look-result {
+  gap: var(--space-4) var(--space-6);
+}
+
+@media (min-width: 56rem) {
+  .look-result {
+    grid-template-rows: auto 1fr;
+  }
+
+  .look-result__page {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .look-result__details {
+    grid-area: 2 / 1;
+  }
+}
+
 .look-lists {
   display: grid;
   gap: var(--space-4);
@@ -136,6 +227,10 @@
   margin-top: var(--space-7);
   padding-top: var(--space-5);
   border-top: 2px solid var(--ink);
+}
+
+.look-how__next {
+  gap: var(--space-4);
 }
 
 .look-how .look-lists dt {

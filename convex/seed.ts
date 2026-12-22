@@ -113,7 +113,8 @@ async function putPosting(ctx: MutationCtx, page: DemoPage): Promise<Id<"posting
   return stored._id;
 }
 
-// Straight into the table: sample answers have no look and never reach the aggregate.
+// Straight into the table: sample answers have no look and never reach the aggregate. Like any
+// answer on a demo, they keep the terms that were named and not the words.
 async function putSampleAnswers(
   ctx: MutationCtx,
   resumeId: Id<"resumes">,
@@ -130,7 +131,6 @@ async function putSampleAnswers(
       resumeId,
       isSample: true,
       roleChoice,
-      ...(remembered === undefined ? {} : { remembered }),
       recalledTermIds,
       tappedTermIds,
       glance,

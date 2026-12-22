@@ -44,5 +44,8 @@ export function siteUrl(path: string): string {
   // The dev server is not the Convex site, so HTTP routes live on another origin.
   const convexUrl = import.meta.env.VITE_CONVEX_URL;
   if (convexUrl === undefined) throw new Error("VITE_CONVEX_URL is not set");
-  return new URL(path, convexUrl.replace(".convex.cloud", ".convex.site")).href;
+  // A local deployment serves HTTP routes on another port, which only the second variable names.
+  const httpUrl =
+    import.meta.env.VITE_CONVEX_SITE_URL ?? convexUrl.replace(".convex.cloud", ".convex.site");
+  return new URL(path, httpUrl).href;
 }

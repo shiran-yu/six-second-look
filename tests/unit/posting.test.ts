@@ -103,6 +103,8 @@ test("parsePosting falls back to markdown when the JSON-LD cannot be used", () =
     "![logo](https://example.com/logo.png)",
     "## About us",
     "We move parcels and care about Python.",
+    "## About the job",
+    "The office keeps its lists in Excel.",
     "## What you'll need",
     "- A **forklift licence** (counterbalance)",
     "- Order picking with [RF scanners](https://example.com/rf)",
@@ -122,7 +124,8 @@ test("parsePosting falls back to markdown when the JSON-LD cannot be used", () =
     assert.equal(posting.title, "Warehouse Operative");
     assert.equal(posting.employer, "Castleford Distribution");
     assert.deepEqual(posting.terms.slice(0, 4).sort(), ["Manual handling", "Order picking", "RF scanners", "forklift licence"]);
-    assert.equal(posting.terms.at(-1), "Python", "terms outside the requirements rank last");
+    assert.equal(posting.terms.at(-1), "Excel", "terms outside the requirements rank last");
+    assert.ok(!posting.terms.includes("Python"), "what the employer says about itself is not asked for");
   }
 });
 
@@ -158,7 +161,7 @@ test("parsePosting reads schema.org fields beside the description", () => {
     ),
   });
   assert.equal(posting.employer, "Fenwick & Lowe LLP");
-  for (const term of ["Xero", "Bank reconciliation", "AAT", "ACCA", "bachelor degree"]) {
+  for (const term of ["Xero", "Bank reconciliation", "AAT Level 3", "ACCA", "bachelor degree"]) {
     assert.ok(posting.terms.includes(term), `missing ${term} in ${posting.terms.join(" | ")}`);
   }
 });
@@ -311,4 +314,74 @@ test("parsePastedPosting reads labelled lines and a title with its employer", ()
 
   const sentence = parsePastedPosting("We are hiring a nurse to join our ward in Leeds from next month.\nWound care.");
   assert.equal(sentence.title, null, "an opening sentence is not a title");
+});
+
+// The next pages are invented, and shaped like the ones job boards serve.
+
+test("parsePosting reads the heading of a page, not its menu or its cookie notice", () => {
+  const html = `<html><head><title>Job Advert</title></head><body>
+<h2>Cookies on this site</h2><p>We'd like to use analytics cookies. See Google Analytics.</p>
+<ul><li>Home</li><li>English</li><li>Welsh</li></ul>
+<h1>Community Dental Nurse</h1><p>Apply for this job</p>
+<h2>Job summary</h2><p>You will help with home visits.</p>
+<h2>Person specification</h2><h3>Essential</h3><ul><li>Infection control</li><li>Evidence of triage</li></ul>
+<h2>Employer details</h2><h3>Employer name</h3><p>Penhallow Vale NHS Trust</p>
+<p>This post is subject to the Rehabilitation of Offenders Act, formerly checked by the CRB.</p>
+</body></html>`;
+  const posting = parsePosting({ html });
+  checkShape(posting);
+  assert.equal(posting.title, "Community Dental Nurse");
+  assert.equal(posting.employer, "Penhallow Vale NHS Trust");
+  assert.deepEqual(posting.terms, ["Infection control", "triage", "home visits"]);
+});
+
+test("parsePastedPosting stops at the application form", () => {
+  const posting = parsePastedPosting(
+    [
+      "Job Application for Account Manager, Retail at Corvane",
+      "Back to jobs",
+      "What you\u2019ll do at Corvane:",
+      "Lead contract negotiation with a designer and a lawyer",
+      "We\u2019d love to hear from you if you have:",
+      "Experience of pipeline management in SaaS",
+      "Pay and benefits",
+      "Mental health days and an HRA",
+      "Corvane is an equal opportunity employer, regardless of race. Secretary of Labor. VEVRAA.",
+      "Apply for this job",
+      "indicates a required field",
+      "LinkedIn Profile",
+      "Powered by Greenhouse",
+    ].join("\n"),
+  );
+  assert.equal(posting.title, "Account Manager, Retail");
+  assert.equal(posting.employer, "Corvane");
+  assert.deepEqual(posting.terms, ["contract negotiation", "pipeline management", "SaaS"]);
+});
+
+test("parsePastedPosting finds the title in a whole copied page", () => {
+  const posting = parsePastedPosting(
+    [
+      "Jobs",
+      "Sign in",
+      "Kitchen Assistant",
+      "Head Chef",
+      "The Gilded Turnip",
+      "Head Chef",
+      "12 December by The Gilded Turnip",
+      "What we'd love from you:",
+      "Menu planning",
+      "What\u2019s in it for you:",
+      "A quarterly BONUS and Wellbeing support",
+    ].join("\n"),
+  );
+  assert.equal(posting.title, "Head Chef");
+  assert.equal(posting.employer, "The Gilded Turnip");
+  assert.deepEqual(posting.terms, ["Menu planning"]);
+});
+
+test("a fact line does not hide the text after it, and benefits are read when nothing else is there", () => {
+  const facts = parsePastedPosting("Cashier\nSalary: 24,000\nLocation: Leeds\nCash handling on a busy till.");
+  assert.deepEqual(facts.terms, ["Cash handling"]);
+  const onlyBenefits = parsePastedPosting("Payroll Clerk\nBenefits\nWork with Xero and SAP every day.");
+  assert.deepEqual([...onlyBenefits.terms].sort(), ["SAP", "Xero"]);
 });

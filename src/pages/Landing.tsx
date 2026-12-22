@@ -12,12 +12,13 @@ export default function Landing() {
 
   return (
     <LookFlow
+      kind="demo"
       chooseSlug={async () => chooseDemo(loadedDemos ?? (await convex.query(api.resumes.demos, {})))}
       memory={historyMemory}
       offersAnother
       opening={(start, problem) => (
         <Cover
-          note="A made-up resume appears here, then it is gone. We ask what you saw."
+          note="A made-up resume appears here, and you can scroll it. Then it is gone and we ask what you saw."
           problem={problem}
           onStart={start}
         >

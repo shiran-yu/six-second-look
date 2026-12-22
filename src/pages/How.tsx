@@ -1,6 +1,6 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { Button, Page } from "../ui/index.ts";
+import { Button, Link, Page } from "../ui/index.ts";
 import "../look/look.css";
 
 const study2012 =
@@ -11,6 +11,7 @@ const critique2020 = "https://www.ere.net/articles/is-the-6-second-resume-scan-a
 
 export default function How() {
   const speechEnabled = useQuery(api.speech.enabled, {});
+  const filmEnabled = useQuery(api.verdicts.enabled, {});
 
   return (
     <Page title="How it works">
@@ -56,6 +57,11 @@ export default function How() {
             does not shorten them.
           </p>
           <p>
+            On a real person's page each browser gets one look, and the questions close 15 minutes
+            after it. If the picture never arrived, that browser can try again for about a minute. A
+            made-up resume can be looked at again, and only the latest answer from a browser counts.
+          </p>
+          <p>
             It cannot stop a screenshot, a second phone, or someone who asks for another look from a
             different browser. Send the link to people you trust, and cover your contact details
             first.
@@ -86,17 +92,26 @@ export default function How() {
               the job titles offered.
             </li>
             <li>
-              Answers are stored with the page, including anything a reviewer typed or said from memory.
-              We do not ask reviewers for a name. A random key in the browser keeps it to one answer
-              per browser.
+              Answers are stored with the page. The words a reviewer types or says from memory are
+              stored too, and only the page's owner sees them. We do not ask reviewers for a name. A
+              random key in the browser keeps it to one answer per browser.
             </li>
             <li>
-              A page and its answers are deleted after 30 days, or when you press delete on your
-              results page.
+              A page you add and its answers are deleted after 30 days, or when you press delete on
+              your results page.
+            </li>
+            <li>
+              Answers to the made-up resumes are kept, but not the words. Those are compared with the
+              resume and then dropped.
             </li>
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to
-              about 40 days. Text you paste is not kept.
+              about 40 days. Text you paste is not kept. What we found in it is deleted with your
+              page, or after about 40 days if you never finish one.
+            </li>
+            <li>
+              To limit misuse we count requests by network address. Those counts are deleted every
+              day.
             </li>
           </ul>
         </section>
@@ -131,16 +146,21 @@ export default function How() {
             <div>
               <dt>Hedra</dt>
               <dd>
-                Can turn the summary into a short film, and only when it is switched on. When it is
-                not switched on, the results page has no film button and nothing on this site is made
-                by Hedra. A film it did make is labelled. The read-aloud button is your browser's
-                own voice.
+                {filmEnabled === undefined && "Checking whether films are switched on."}
+                {filmEnabled === false &&
+                  "Not switched on. It would turn the summary of your results into a short film."}
+                {filmEnabled === true &&
+                  "Can turn the summary of your results into a short film. The button appears only when our Hedra account can pay for one, and every film is labelled."}{" "}
+                The read-aloud button is your browser's own voice.
               </dd>
             </div>
           </dl>
         </section>
 
-        <Button to="/">Try a look</Button>
+        <div className="cluster look-how__next">
+          <Button to="/">Try a look</Button>
+          <Link to="/results/demo/demo-2">See example results</Link>
+        </div>
       </article>
     </Page>
   );

@@ -123,7 +123,7 @@ test("verdictScript is built from the numbers", () => {
     verdictScript(summaryOf(6, 4, 2, 0.55), ["Python", "Lumen Labs"], ["Docker", "CI/CD"]),
     "6 people saw your page for six seconds each. 4 people picked the right job. 2 people would call you. " +
       "They remembered Python and Lumen Labs best. Least noticed were Docker and CI/CD. " +
-      "With guesses taken out, 55 percent of your page stuck.",
+      "With guesses taken out, 55 percent of the tested terms stuck.",
   );
 });
 
@@ -135,17 +135,28 @@ test("verdictScript gets singulars, plurals and extremes right", () => {
   assert.match(one, /Least noticed was ACLS\./);
   assert.doesNotMatch(one, /1 people|were ACLS/);
 
-  const all = verdictScript(summaryOf(3, 3, 3, 1), [], [])!;
+  const all = verdictScript(summaryOf(5, 5, 5, 1), [], [])!;
   assert.equal(
     all,
-    "3 people saw your page for six seconds each. All 3 picked the right job. All 3 would call you. " +
-      "With guesses taken out, 100 percent of your page stuck.",
+    "5 people saw your page for six seconds each. All 5 picked the right job. All 5 would call you. " +
+      "With guesses taken out, 100 percent of the tested terms stuck.",
   );
 
-  const none = verdictScript(summaryOf(4, 0, 0, -0.1), ["Epic"], [])!;
+  const none = verdictScript(summaryOf(5, 0, 0, -0.1), ["Epic"], [])!;
   assert.match(none, /Nobody picked the right job\. Nobody would call you\./);
   assert.match(none, /Their taps were no better than guessing\.$/);
   assert.doesNotMatch(none, /percent|Least noticed/);
+});
+
+test("verdictScript gives counts only below five answers", () => {
+  assert.equal(
+    verdictScript(summaryOf(4, 2, 1, 0.4), ["Epic"], ["ACLS"]),
+    "4 people saw your page for six seconds each. 2 people picked the right job. 1 person would call you. " +
+      "They remembered Epic best. Least noticed was ACLS.",
+  );
+  for (const score of [-1, 0, 0.4, 1]) {
+    assert.doesNotMatch(verdictScript(summaryOf(3, 3, 3, score), ["Epic"], ["ACLS"])!, /percent|guess/);
+  }
 });
 
 test("verdictScript stays under 60 words and has no stray punctuation", () => {
@@ -175,5 +186,11 @@ test("verdictScript names fewer terms when the labels are very long", () => {
   const script = verdictScript(summaryOf(8, 5, 3, 0.4), veryLong, veryLong)!;
   assert.ok(script.split(/\s+/).length < 60);
   assert.match(script, /^8 people saw your page/);
-  assert.match(script, /40 percent of your page stuck\.$/);
+  assert.match(script, /40 percent of the tested terms stuck\.$/);
+});
+
+test("verdictScript does not let one endless word through", () => {
+  const endless = ["x".repeat(80), "y".repeat(80)];
+  const script = verdictScript(summaryOf(8, 5, 3, 0.4), endless, endless)!;
+  assert.ok(script.length < 400, `${script.length} characters`);
 });

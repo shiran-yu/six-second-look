@@ -423,3 +423,68 @@ test("no decoy is on the page, over 400 generated resumes and postings", () => {
   }
   assert.ok(built >= 360, `only ${built} of 400 generated cases produced a test`);
 });
+
+test("names with odd spelling are read as one term", () => {
+  const names = [
+    "PCI DSS", "gRPC", "CI/CD", "C#", "F#", "C++", ".NET", ".NET Core", "ASP.NET Core", "VB.NET", "Node.js",
+    "D3.js", "jQuery", "T-SQL", "PL/SQL", "NoSQL", "Objective-C", "OAuth 2.0", "macOS", "HTML5", "CSS3",
+    "A&E", "P&L", "R&D", "M&A", "F&B", "L&D", "FP&A", "GD&T", "SAP S/4HANA", "SAP FICO", "TCP/IP", "A/B testing",
+    "NVQ Level 3", "AAT Level 4", "Level 3 Diploma", "Key Stage 2", "Level 2 Food Hygiene", "HGV Class 1",
+    "Class 1 HGV", "C+E licence", "City & Guilds", "CompTIA A+", "18th Edition", "Part P", "BS 7671",
+    "ISO 27001", "ISO 13485", "IEC 62304", "SOC 2", "WCAG 2.1", "Office 365", "Dynamics 365", "GA4", "Amazon S3",
+    "Azure DevOps", "B2B", "AI", "5S",
+  ];
+  for (const name of names) {
+    const inSentence = candidateTerms(`Good knowledge of ${name} and more is needed`, "posting");
+    assert.deepEqual(inSentence.map((term) => term.label), [name]);
+    const inList = candidateTerms(`Tools: Xero, ${name}, Trello`, "posting");
+    assert.deepEqual(inList.map((term) => term.label), ["Xero", name, "Trello"]);
+    assert.deepEqual(matchTerms([name], `Worked with ${name}, daily.`), [name]);
+  }
+  assert.deepEqual(matchTerms(["A&E", "AI", "BS 7671"], "a and e, ai, BS Physics 2019"), []);
+  assert.deepEqual(
+    candidateTerms("BS 2019, NVQ Level 3 Diploma, PCI DSS Level 1", "posting").map((term) => term.label),
+    ["BS", "NVQ Level 3", "PCI DSS"],
+  );
+});
+
+test("a line break inside a term reads as a space", () => {
+  const page = "I do the rota\nplanning and fault-\nfinding, front\nend work, and sold front of\n  house tickets";
+  assert.deepEqual(
+    matchTerms(["Rota Planning", "Fault Finding", "Frontend", "Front of House", "Python"], page),
+    ["Rota Planning", "Fault Finding", "Frontend", "Front of House"],
+  );
+  assert.deepEqual(matchTerms(["Rota Planning"], "rota\n\nplanning"), [], "a blank line ends a term");
+  assert.deepEqual(matchTerms(["Rota Planning"], "- rota\n- planning"), [], "a bullet starts a new term");
+  assert.deepEqual(matchTerms(["Rota Planning"], "rota,\nplanning"), []);
+  assert.deepEqual(namedTerms(["SQL Server"], "sql\nserver"), ["SQL Server"]);
+});
+
+test("a term broken over two lines is neither missing nor a decoy", () => {
+  const fixture = fixtures[1]!;
+  const resumeText = `${fixture.resume}\nI also did some loss\nprevention`;
+  const posting = { title: fixture.role, terms: ["Loss Prevention", "Upselling"] };
+  const built = passed(buildTest({ resumeText, posting, roleTitle: null, seed: 5 }));
+  checkTest(resumeText, fixture.role, built);
+  assert.deepEqual(built.missingTerms, ["Upselling"]);
+  assert.ok(!built.terms.some((term) => term.label === "Loss Prevention"));
+});
+
+test("half of a term broken over two lines is not a target", () => {
+  const fixture = fixtures[6]!;
+  const input = { posting: null, roleTitle: "Backend Developer", seed: 1 };
+  const labels = (resumeText: string): string[] =>
+    passed(buildTest({ ...input, resumeText })).terms.map((term) => term.label);
+  const top = "Ada Lind\n\nCertified Kubernetes\nAdministrator, 2022\nPython, Redis, Kafka, Docker";
+  assert.ok(!labels(top).includes("Administrator"));
+  assert.ok(labels(`${top}\n\nAdministrator, Lumen Labs`).includes("Administrator"));
+  assert.ok(labels(fixture.resume).includes("Software Engineer"));
+});
+
+test("a decoy never differs from the page by a number alone", () => {
+  const input = { occupation: "care", avoid: [], count: 60, seed: 2 };
+  const decoys = pickDecoys({ ...input, pageText: "NVQ Level 3", missingTerms: ["NVQ Level 2", "Autism Support"] });
+  const labels = decoys.map((decoy) => decoy.label);
+  assert.ok(labels.includes("Autism Support"));
+  assert.ok(!labels.includes("NVQ Level 2"));
+});

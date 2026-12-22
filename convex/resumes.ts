@@ -17,7 +17,8 @@ const PAGE_LIFETIME_MS = 30 * DAY;
 const POSTING_LIFETIME_MS = 40 * DAY; // reused for 7 days, then shown for the 30 days a page lives
 
 const IMAGE_TYPES = ["image/webp", "image/png", "image/jpeg"];
-const MOST_IMAGE_BYTES = 400 * 1024;
+export const MOST_IMAGE_BYTES = 400 * 1024;
+export const IMAGE_TOO_LARGE = "The page image is too large. It can be 400 kB at most.";
 const MOST_IMAGE_PIXELS = 10_000;
 const BLUR_DATA_URL = /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 const MOST_BLUR_CHARACTERS = 6 * 1024;
@@ -27,10 +28,9 @@ const MOST_MISSING_TERMS = 60;
 
 // A page must be saved within an hour of its upload, so an older file without a page is abandoned.
 const UPLOAD_LIFETIME_MS = HOUR;
-const SWEEP_FROM_MS = 8 * HOUR;
+const SWEEP_FROM_MS = 3 * DAY;
 const SWEEP_UNTIL_MS = 2 * HOUR;
-const MOST_PAGES_IN_SWEEP = 1_200;
-const MOST_FILMS_IN_SWEEP = 200;
+const FILE_BATCH = 200;
 
 const MOST_DEMOS = 20;
 const EXPIRED_BATCH = 20;
@@ -46,14 +46,12 @@ const termValidator = v.object({
   box: v.optional(boxValidator),
 });
 
-export const uploadUrl = mutation({
-  args: { guestKey: v.string() },
-  returns: v.string(),
-  handler: async (ctx, { guestKey }) => {
-    await enforceLimit(ctx, "uploadPage", guestKey);
-    return await ctx.storage.generateUploadUrl();
-  },
-});
+/** Throws unless the file is one of the photo formats a page may have. */
+export function checkImageType(type: string | undefined): void {
+  if (!IMAGE_TYPES.includes(type ?? "")) {
+    throw new ConvexError("The page must be a WebP, PNG or JPEG image.");
+  }
+}
 
 // A throw undoes the whole mutation, a deletion too, so sweepUploads removes refused files.
 async function checkImage(ctx: MutationCtx, storageId: Id<"_storage">): Promise<void> {
@@ -61,12 +59,8 @@ async function checkImage(ctx: MutationCtx, storageId: Id<"_storage">): Promise<
   if (file === null || Date.now() - file._creationTime > UPLOAD_LIFETIME_MS) {
     throw new ConvexError("The upload has expired. Choose your resume again.");
   }
-  if (!IMAGE_TYPES.includes(file.contentType ?? "")) {
-    throw new ConvexError("The page must be a WebP, PNG or JPEG image.");
-  }
-  if (file.size > MOST_IMAGE_BYTES) {
-    throw new ConvexError("The page image is too large. It can be 400 kB at most.");
-  }
+  checkImageType(file.contentType);
+  if (file.size > MOST_IMAGE_BYTES) throw new ConvexError(IMAGE_TOO_LARGE);
 }
 
 function isPixelLength(value: number): boolean {
@@ -172,8 +166,8 @@ export const forReview = query({
       .query("resumes")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
-    if (resume === null) return null;
-    return { kind: resume.kind, pageWidth: resume.pageWidth, pageHeight: resume.pageHeight };
+    if (resume === null || resume.expiresAt <= Date.now()) return null;
+    return { kind: resume.kind,pageWidth: resume.pageWidth, pageHeight: resume.pageHeight };
   },
 });
 
@@ -192,22 +186,12 @@ export const demos = query({
   },
 });
 
-/** The page image for its owner, for anyone on a demo, or for a demo reviewer who has answered. */
+/** A demo's page image, by its slug or by the ticket of a reviewer who has answered. */
 export const pageImage = internalQuery({
-  args: {
-    by: v.union(v.literal("owner"), v.literal("demo"), v.literal("ticket")),
-    key: v.string(),
-  },
+  args: { by: v.union(v.literal("demo"), v.literal("ticket")), key: v.string() },
   returns: v.union(v.id("_storage"), v.null()),
   handler: async (ctx, { by, key }) => {
     let resume: Doc<"resumes"> | null;
-    if (by === "owner") {
-      resume = await ctx.db
-        .query("resumes")
-        .withIndex("by_ownerKey", (q) => q.eq("ownerKey", key))
-        .unique();
-      return resume?.pageStorageId ?? null;
-    }
     if (by === "demo") {
       resume = await ctx.db
         .query("resumes")
@@ -229,7 +213,19 @@ export const pageImage = internalQuery({
 async function deletePage(ctx: MutationCtx, resume: Doc<"resumes">): Promise<void> {
   await ctx.db.delete("resumes", resume._id);
   await deleteFile(ctx, resume.pageStorageId);
+  if (resume.postingId !== undefined) await deletePastedPosting(ctx, resume.postingId);
   await ctx.scheduler.runAfter(0, internal.resumes.clearPage, { resumeId: resume._id });
+}
+
+// A posting read from a link is public and may be shared. A pasted one goes with its last page.
+async function deletePastedPosting(ctx: MutationCtx, postingId: Id<"postings">): Promise<void> {
+  const posting = await ctx.db.get("postings", postingId);
+  if (posting?.source !== "pasted") return;
+  const otherPage = await ctx.db
+    .query("resumes")
+    .withIndex("by_postingId", (q) => q.eq("postingId", postingId))
+    .first();
+  if (otherPage === null) await ctx.db.delete("postings", postingId);
 }
 
 export const remove = mutation({
@@ -312,47 +308,47 @@ export const purgeExpired = internalMutation({
 
 /**
  * Deletes uploads that never became a page, a voice note or a film: refused, abandoned or orphaned.
- * Runs every two hours over a six hour span, so each file is checked three times.
+ * Runs every two hours over the last three days, one batch at a time, oldest first.
  */
 export const sweepUploads = internalMutation({
-  args: {},
+  args: { after: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx) => {
+  handler: async (ctx, { after }): Promise<null> => {
     const now = Date.now();
-    const sweepFrom = now - SWEEP_FROM_MS;
-
-    const unused: Id<"_storage">[] = [];
-    for await (const file of ctx.db.system.query("_storage").order("desc")) {
-      if (file._creationTime < sweepFrom) break;
-      if (file._creationTime < now - SWEEP_UNTIL_MS) unused.push(file._id);
+    const files = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (q) =>
+        q
+          .gt("_creationTime", after ?? now - SWEEP_FROM_MS)
+          .lt("_creationTime", now - SWEEP_UNTIL_MS),
+      )
+      .take(FILE_BATCH);
+    for (const file of files) {
+      if (!(await isUsed(ctx, file._id))) await ctx.storage.delete(file._id);
     }
-    if (unused.length === 0) return null;
-
-    const pages = await ctx.db
-      .query("resumes")
-      .withIndex("by_creation_time", (q) => q.gte("_creationTime", sweepFrom))
-      .take(MOST_PAGES_IN_SWEEP);
-    // The upload limit keeps this far below the cap. At the cap, a file in use could look unused.
-    if (pages.length === MOST_PAGES_IN_SWEEP) return null;
-    const demos = await ctx.db
-      .query("resumes")
-      .withIndex("by_kind", (q) => q.eq("kind", "demo"))
-      .take(MOST_DEMOS);
-    const films = await ctx.db
-      .query("verdicts")
-      .withIndex("by_creation_time", (q) => q.gte("_creationTime", sweepFrom - DAY))
-      .take(MOST_FILMS_IN_SWEEP);
-
-    const used = new Set<Id<"_storage"> | undefined>([
-      ...[...pages, ...demos].map((resume) => resume.pageStorageId),
-      ...films.map((film) => film.videoStorageId),
-    ]);
-    for (const storageId of unused) {
-      if (!used.has(storageId)) await ctx.storage.delete(storageId);
+    const last = files.at(-1);
+    if (last !== undefined && files.length === FILE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.resumes.sweepUploads, {
+        after: last._creationTime,
+      });
     }
     return null;
   },
 });
+
+// A voice note keeps its file for two minutes at most, so an older recording is never in use.
+async function isUsed(ctx: MutationCtx, storageId: Id<"_storage">): Promise<boolean> {
+  const page = await ctx.db
+    .query("resumes")
+    .withIndex("by_pageStorageId", (q) => q.eq("pageStorageId", storageId))
+    .first();
+  if (page !== null) return true;
+  const film = await ctx.db
+    .query("verdicts")
+    .withIndex("by_videoStorageId", (q) => q.eq("videoStorageId", storageId))
+    .first();
+  return film !== null;
+}
 
 /** Clears postings no page can still show. Demo postings stay. */
 export const clearOldPostings = internalMutation({

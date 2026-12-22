@@ -3,18 +3,18 @@ import { GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.t
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
 import { Switch } from "./Switch.tsx";
 import type { Results } from "./types.ts";
-import { rememberedCount, termReadout } from "./words.ts";
+import { termReadout } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
-  imageUrl: string;
+  imageUrl: string | null;
   highlightAnswerId: string | undefined;
   showSamples: boolean;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
 }
 
-/** The tested page with a highlighter mark on each term, as strong as people remembered it. */
+/** The tested page with a highlighter mark on each term, as strong as it was remembered. */
 export function MarkedPage({
   results,
   imageUrl,
@@ -23,8 +23,9 @@ export function MarkedPage({
   linkedTermId,
   onLink,
 }: MarkedPageProps) {
-  const [showGlances, setShowGlances] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  // A visitor who has just placed a dot sees it at once.
+  const [showGlances, setShowGlances] = useState(highlightAnswerId !== undefined);
+  const [imageFailed, setImageFailed] = useState(imageUrl === null);
 
   const targets = results.terms.filter((term) => term.kind === "target");
   const placed = targets.flatMap((term) => (term.box === null ? [] : [{ term, box: term.box }]));
@@ -34,10 +35,10 @@ export function MarkedPage({
   const marks: HighlightBox[] = placed.map(({ term, box }) => ({
     id: term.termId,
     box,
-    strength: term.shown === 0 ? 0 : rememberedCount(term) / term.shown,
+    strength: term.shown === 0 ? 0 : term.remembered / term.shown,
     label:
       term.termId === linkedTermId && term.shown > 0
-        ? `${rememberedCount(term)} of ${term.shown}`
+        ? `${term.remembered} of ${term.shown}`
         : undefined,
   }));
 
@@ -57,7 +58,7 @@ export function MarkedPage({
   const realGlanceCount = glances.length - sampleGlanceCount;
   const glanceWords = [
     realGlanceCount > 0
-      ? `Each solid dot is where one person looked first, ${realGlanceCount} in all.`
+      ? `Each solid dot is where one answer says the eye went first, ${realGlanceCount} in all.`
       : null,
     glances.some((glance) => glance.tone === "own") ? "The ringed dot is yours." : null,
     sampleGlanceCount > 0 ? `Hollow dots are sample answers, ${sampleGlanceCount} in all.` : null,
@@ -72,14 +73,14 @@ export function MarkedPage({
       <Sheet
         pageWidth={results.pageWidth}
         pageHeight={results.pageHeight}
-        imageUrl={imageUrl}
+        imageUrl={imageUrl ?? undefined}
         imageAlt="The page as reviewers saw it"
         fit="viewport"
         onImageError={() => setImageFailed(true)}
       >
         <HighlightLayer
           boxes={marks}
-          description="Highlighter marks on the terms people remembered. The list of terms gives each count."
+          description="Highlighter marks on the terms that were remembered. The list of terms gives each count."
         />
         {placed.map(({ term, box }) => (
           <SheetBox key={term.termId} box={box}>
@@ -103,15 +104,15 @@ export function MarkedPage({
           <p>{termReadout(linkedTerm)}</p>
         ) : results.realCount === 0 ? (
           <p>
-            Each outline is a term people are asked about. The highlighter fills in as they answer.
+            Each outline is a term from the test. The highlighter fills in as answers arrive.
           </p>
         ) : (
           <p>
-            Remembered by <Mark tone="remembered">everyone</Mark> down to{" "}
+            Remembered in <Mark tone="remembered">every answer</Mark> down to{" "}
             <Mark tone="remembered" strength={0.25}>
               a few
             </Mark>
-            . A thin outline means nobody. Select a mark to see its count.
+            . A thin outline means none. Select a mark to see its count.
           </p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}
@@ -127,7 +128,7 @@ export function MarkedPage({
 
       {glances.length > 0 && (
         <Switch
-          label="Show where people looked first"
+          label="Show where eyes went first"
           checked={showGlances}
           onChange={setShowGlances}
         />

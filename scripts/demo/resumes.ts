@@ -20,19 +20,19 @@ function blank(face: Face, paper: { width: number; height: number }, bodySize: n
 
 // One column, clear headings, what the posting asks for near the top: the page that reads fast.
 function clearPage(): Layout {
-  const layout = blank("sans", A4, 10.5, 1.45);
-  const page = column(layout, 56, 483, 44);
-  const body: Style = { size: 10.5 };
-  const dates: Style = { size: 9.5, grey: true };
+  const layout = blank("sans", A4, 12.5, 1.5);
+  const page = column(layout, 44, 507, 44);
+  const body: Style = { size: 12.5 };
+  const dates: Style = { size: 11.5, grey: true };
   const heading = (words: string): void => {
-    page.space(15);
-    page.text(words, { size: 9.5, bold: true, grey: true });
+    page.space(13);
+    page.text(words, { size: 11, bold: true, grey: true });
     page.space(-1);
     page.rule(0.3);
     page.space(7);
   };
   const job = (role: string, when: string, employer: string, points: readonly string[]): void => {
-    page.row(role, { size: 11.5, bold: true }, when, dates);
+    page.row(role, { size: 13.5, bold: true }, when, dates);
     page.text(employer, body);
     page.space(2);
     page.bullets(points, body);
@@ -40,9 +40,9 @@ function clearPage(): Layout {
   };
 
   page.text("Imogen Farrowdale", { size: 27, bold: true });
-  page.text("Staff Nurse, acute medicine", { size: 13 });
+  page.text("Staff Nurse, acute medicine", { size: 15 });
   page.space(1);
-  page.text("Tarnley \u00b7 020 7946 0112 \u00b7 imogen.farrowdale@example.com", { size: 9.5, grey: true });
+  page.text("Tarnley \u00b7 020 7946 0112 \u00b7 imogen.farrowdale@example.com", { size: 11.5, grey: true });
 
   heading("PROFILE");
   page.text(
@@ -83,33 +83,32 @@ function clearPage(): Layout {
 
 // Two columns of small type with every tool and every number: the page that says too much.
 function crowdedPage(): Layout {
-  const layout = blank("sans", LETTER, 9.7, 1.4);
-  const body: Style = { size: 9.7 };
-  const small: Style = { size: 8.8 };
+  const layout = blank("sans", LETTER, 10.6, 1.28);
+  const body: Style = { size: 10.6 };
+  const small: Style = { size: 10.3 };
 
-  const header = column(layout, 22, 568, 14);
+  const header = column(layout, 14, 584, 10);
   header.row(
     "Kofi Brandvold",
-    { size: 15, bold: true },
-    "Portland, Oregon \u00b7 503-555-0147 \u00b7 kofi.brandvold@example.com \u00b7 github.example/kbrandvold",
+    { size: 16, bold: true },
+    "Portland, Oregon \u00b7 503-555-0147 \u00b7 kofi.brandvold@example.com",
     small,
   );
-  header.space(-2);
-  header.text("Senior Backend Engineer \u2013 payments, ledgers, reconciliation", { size: 8.5 });
+  header.text("Senior Backend Engineer \u2013 payments, ledgers, reconciliation", small);
   header.space(3);
   header.rule(0.75);
 
-  layout.blocks.push({ x: 0, y: 53, width: 180, height: LETTER.height - 53, tint: 0.07 });
-  const side = column(layout, 22, 146, 60);
+  layout.blocks.push({ x: 0, y: 49, width: 176, height: LETTER.height - 49, tint: 0.07 });
+  const side = column(layout, 14, 154, 56);
   const sideHeading = (words: string): void => {
-    side.space(7);
-    side.text(words, { size: 7.8, bold: true });
-    side.space(1.5);
+    side.space(5);
+    side.text(words, { size: 10, bold: true });
+    side.space(1);
   };
   const list = (label: string, items: string): void => {
-    side.text(label, { size: 8, italic: true, grey: true });
+    side.text(label, { size: 10, italic: true, grey: true });
     side.text(items, small);
-    side.space(2.5);
+    side.space(2);
   };
   side.space(-7);
   sideHeading("SKILLS");
@@ -128,34 +127,26 @@ function crowdedPage(): Layout {
   side.text("AWS Certified Developer, 2023", small);
   side.text("Certified Kubernetes Administrator, 2022", small);
   sideHeading("EDUCATION");
-  side.text("BS Computer Science", { size: 7.8, bold: true });
+  side.text("BS Computer Science", { size: 10.3, bold: true });
   side.text("Marlow Falls University, 2015", small);
-  side.text("Senior project: a card terminal emulator in C", small);
-  side.text("Dean's list, six of eight semesters", small);
   sideHeading("OPEN SOURCE");
-  side.text(
-    "ledgerlint: a Go tool that checks double-entry postings balance before they are written. 1,900 stars, run in CI at four companies.",
-    small,
-  );
+  side.text("ledgerlint: a Go tool that checks double-entry postings. 1,900 stars.", small);
   sideHeading("TALKS");
-  side.text("\"Exactly once is a lie we tell auditors\", Cascadia Payments Meetup, 2024", small);
-  side.text("\"Ledgers for people who hate accounting\", company tech day, 2023", small);
+  side.text("\"Exactly once is a lie we tell auditors\", 2024", small);
   sideHeading("SPOKEN LANGUAGES");
   side.text("English, Twi, some Spanish", small);
   sideHeading("INTERESTS");
-  side.text("Trail running, sourdough, restoring a 1984 synthesizer", small);
-  sideHeading("REFERENCES");
-  side.text("On request", small);
+  side.text("Trail running, sourdough, old synthesizers", small);
 
-  const main = column(layout, 194, 396, 60);
+  const main = column(layout, 186, 414, 56);
   const mainHeading = (words: string): void => {
-    main.text(words, { size: 8.4, bold: true });
+    main.text(words, { size: 10, bold: true });
     main.space(1);
   };
   const job = (role: string, when: string, points: readonly string[]): void => {
-    main.row(role, { size: 9.7, bold: true }, when, small);
+    main.row(role, { size: 10.6, bold: true }, when, small);
     main.bullets(points, body);
-    main.space(4);
+    main.space(3);
   };
   mainHeading("SUMMARY");
   main.text(
@@ -205,26 +196,26 @@ function crowdedPage(): Layout {
 
 // A letter-style page in date order: the current job and the licence the posting asks for come last.
 function buriedPage(): Layout {
-  const layout = blank("serif", A4, 12, 1.3);
-  const page = column(layout, 64, 467, 52);
-  const body: Style = { size: 12 };
+  const layout = blank("serif", A4, 14, 1.25);
+  const page = column(layout, 50, 495, 40);
+  const body: Style = { size: 14 };
   const heading = (words: string): void => {
-    page.space(11);
-    page.text(words, { size: 13, bold: true });
+    page.space(9);
+    page.text(words, { size: 15, bold: true });
     page.space(2);
   };
   const job = (line: string, account: string): void => {
-    page.text(line, { size: 12, italic: true });
+    page.text(line, { size: 14, italic: true });
     page.text(account, body);
     page.space(6);
   };
 
-  page.text("CURRICULUM VITAE", { size: 12, bold: true }, "center");
-  page.space(4);
-  page.text("Rosalind Averhill", { size: 15, bold: true }, "center");
+  page.text("CURRICULUM VITAE", { size: 13, bold: true }, "center");
+  page.space(3);
+  page.text("Rosalind Averhill", { size: 17, bold: true }, "center");
   page.text(
     "14 Example Lane, Marlbeck \u00b7 07700 900461 \u00b7 rosalind.averhill@example.com",
-    { size: 10.5 },
+    { size: 12 },
     "center",
   );
 
@@ -311,7 +302,7 @@ Requirements
 - Five or more years building backend services in Kotlin
 - PostgreSQL and Kafka in production
 - Kubernetes
-- Work that passes a card security assessment
+- PCI DSS assessments
 
 Nice to have
 - Rust

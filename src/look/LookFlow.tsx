@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
-import { Page, Skeleton } from "../ui/index.ts";
+import { Button, Page, Skeleton } from "../ui/index.ts";
 import { DemoReveal } from "./DemoReveal.tsx";
 import { fetchPage } from "./fetchPage.ts";
 import type { FetchedPage } from "./fetchPage.ts";
@@ -13,11 +13,13 @@ import type { LookMemory } from "./memory.ts";
 import { Questions } from "./Questions.tsx";
 import { SlowNote } from "./SlowNote.tsx";
 import { Thanks } from "./Thanks.tsx";
+import type { Reveal } from "./types.ts";
 import "./look.css";
 
-// The server refuses answers this long after the look, so a reload must offer a new one.
+// The server refuses answers this long after the look.
 const ANSWER_WINDOW_MS = 15 * 60_000;
-const NO_PAGE = "The page did not arrive, so nothing was counted. Try again.";
+// "Now", because the server gives a real person's page again for about a minute only.
+const NO_PAGE = "The page did not arrive, so nothing was counted. Try again now.";
 const TOO_OLD = "You saw this page more than 15 minutes ago, so the look starts over.";
 
 type Phase =
@@ -27,6 +29,8 @@ type Phase =
 
 export interface LookFlowProps {
   title?: string;
+  /** A real person's page can be seen once. A demo can be looked at again. */
+  kind: Reveal["kind"];
   /** Names the page to look at. Called on the press, never before. */
   chooseSlug: () => Promise<string>;
   memory: LookMemory;
@@ -37,6 +41,7 @@ export interface LookFlowProps {
 
 export function LookFlow({
   title,
+  kind,
   chooseSlug,
   memory,
   opening,
@@ -51,8 +56,9 @@ export function LookFlow({
 
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
-  const questions = useQuery(api.looks.questions, forTicket);
-  const reveal = useQuery(api.looks.reveal, forTicket);
+  // Asked for only when there is something to get, because every subscription costs calls.
+  const questions = useQuery(api.looks.questions, look?.state === "closed" ? forTicket : "skip");
+  const reveal = useQuery(api.looks.reveal, look?.state === "answered" ? forTicket : "skip");
 
   const request = useRef<AbortController | null>(null);
   const imageUrl = useRef<string | null>(null);
@@ -125,6 +131,22 @@ export function LookFlow({
     look?.state === "closed" &&
     look.closesAt !== null &&
     Date.now() > look.closesAt + ANSWER_WINDOW_MS;
+  // The ticket is remembered only once the page was on screen, so this person has seen it.
+  if (phase.name === "over" && kind === "user" && (isTooOld || look === null)) {
+    return (
+      <Page title={title}>
+        <div className="stack">
+          <h1 className="title">This look is over.</h1>
+          <p>
+            You have seen this page, and each person gets one look. The questions close 15 minutes
+            after it.
+          </p>
+          <Button to="/">Try a made-up resume</Button>
+        </div>
+      </Page>
+    );
+  }
+
   // A remembered look that the server no longer has, or never opened, starts over.
   const startsOver = isTooOld || look === null || look?.state === "ready";
   if (phase.name === "opening" || startsOver) {
@@ -135,13 +157,19 @@ export function LookFlow({
   if (look?.state === "closed" && questions != null && ticket !== null) {
     return (
       <Page title={title} minimal>
-        <Questions key={ticket} ticket={ticket} questions={questions} leftTab={leftTab} />
+        <Questions
+          key={ticket}
+          ticket={ticket}
+          questions={questions}
+          leftTab={leftTab}
+          ownerReads={kind === "user"}
+        />
       </Page>
     );
   }
 
   if (look?.state === "answered") {
-    const isDemo = reveal?.kind === "demo";
+    const isDemo = kind === "demo";
     return (
       <Page title={title} width={isDemo ? "wide" : "text"}>
         {reveal == null && <Skeleton />}
@@ -163,7 +191,11 @@ export function LookFlow({
         <p className="title" role="status">
           Closing the file
         </p>
-        <SlowNote>The server has not answered yet. Check your connection.</SlowNote>
+        {look?.state === "open" ? (
+          <p className="muted">The questions open in a few seconds.</p>
+        ) : (
+          <SlowNote>The server has not answered yet. Check your connection.</SlowNote>
+        )}
       </div>
     </Page>
   );

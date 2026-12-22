@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Button, Notice } from "../ui/index.ts";
 import { problemSentence } from "./problem.ts";
@@ -7,7 +7,7 @@ import { problemSentence } from "./problem.ts";
 /** The summary as a film rendered by Hedra. Shows nothing unless Hedra can render or has rendered. */
 export function HedraFilm({ ownerKey }: { ownerKey: string }) {
   const askAvailable = useAction(api.verdicts.available);
-  const startRender = useMutation(api.verdicts.render);
+  const startRender = useAction(api.verdicts.render);
   const film = useQuery(api.verdicts.get, { ownerKey });
   const [canRender, setCanRender] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -32,7 +32,8 @@ export function HedraFilm({ ownerKey }: { ownerKey: string }) {
 
   const rendering = film !== null && (film.status === "speaking" || film.status === "filming");
   const failed = film !== null && film.status === "failed";
-  const canStart = canRender && (film === null || failed);
+  // A page gets one film, so a failed one is not offered again.
+  const canStart = canRender && film === null;
 
   const render = async () => {
     setStarting(true);
@@ -59,7 +60,7 @@ export function HedraFilm({ ownerKey }: { ownerKey: string }) {
       {canStart && (
         <div className="cluster">
           <Button variant="quiet" onClick={() => void render()} busy={starting}>
-            {failed ? "Try the film again" : "Film it with Hedra"}
+            Film it with Hedra
           </Button>
           <span className="muted">Hedra renders a short film from these numbers.</span>
         </div>

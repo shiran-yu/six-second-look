@@ -29,7 +29,9 @@ export type Summary = {
 };
 
 const FEWEST_ANSWERS_FOR_VERDICT = 3;
+const FEWEST_ANSWERS_FOR_PERCENTAGE = 5;
 const MOST_WORDS_IN_VERDICT = 59;
+const LONGEST_SPOKEN_WORD = 12; // a longer run of letters takes the time of two words or more
 
 // A target counts once, whether it was tapped, named from memory, or both. Naming a decoy from
 // memory is not counted: free recall is matched against targets only.
@@ -103,11 +105,14 @@ function listOf(labels: readonly string[], joiner: string): string {
 }
 
 function wordCount(text: string): number {
-  return text.split(/\s+/).filter((word) => word !== "").length;
+  return text
+    .split(/\s+/)
+    .reduce((count, word) => count + Math.ceil(word.length / LONGEST_SPOKEN_WORD), 0);
 }
 
 // One paragraph to be read aloud, under 60 words, built only from the numbers. Null until three
-// real people have answered. `topRemembered` and `topMissed` are term labels, best first.
+// real people have answered; it says how much stuck from five on. `topRemembered` and `topMissed`
+// are term labels, best first.
 export function verdictScript(
   summary: Summary,
   topRemembered: readonly string[],
@@ -121,10 +126,11 @@ export function verdictScript(
     howMany(summary.roleCorrectCount, people, "picked the right job"),
     howMany(summary.callYesCount, people, "would call you"),
   ];
-  const closing =
+  const score =
     percent > 0
-      ? `With guesses taken out, ${percent} percent of your page stuck.`
+      ? `With guesses taken out, ${percent} percent of the tested terms stuck.`
       : "Their taps were no better than guessing.";
+  const closing = people < FEWEST_ANSWERS_FOR_PERCENTAGE ? [] : [score];
   // Fewer terms are named when long labels would push the paragraph past its length.
   for (const limit of [2, 1]) {
     const remembered = topRemembered.slice(0, limit);
@@ -135,9 +141,9 @@ export function verdictScript(
     }
     if (missed.length === 1) sentences.push(`Least noticed was ${missed[0]}.`);
     if (missed.length > 1) sentences.push(`Least noticed were ${listOf(missed, "and")}.`);
-    sentences.push(closing);
+    sentences.push(...closing);
     const script = sentences.join(" ");
     if (wordCount(script) <= MOST_WORDS_IN_VERDICT) return script;
   }
-  return [...fixed, closing].join(" ");
+  return [...fixed, ...closing].join(" ");
 }

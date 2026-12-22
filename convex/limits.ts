@@ -1,37 +1,37 @@
 import { DAY, HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
+import { internalMutation } from "./_generated/server";
 import type { ActionCtx, MutationCtx } from "./_generated/server";
 
-// Browsers choose their own keys, so every action also has one limit shared by everybody.
+// Personal limits count by network address, which a whole office or judging room can share, so
+// they are generous. Every action also has one limit shared by everybody.
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  uploadPagePerKey: { kind: "token bucket", rate: 10, period: HOUR },
-  uploadPageOverall: { kind: "token bucket", rate: 100, period: HOUR },
+  uploadPagePerCaller: { kind: "token bucket", rate: 30, period: HOUR },
+  uploadPageOverall: { kind: "token bucket", rate: 200, period: HOUR },
 
-  createPagePerKey: { kind: "token bucket", rate: 10, period: HOUR },
+  createPagePerCaller: { kind: "token bucket", rate: 30, period: HOUR },
   createPageOverall: { kind: "token bucket", rate: 100, period: HOUR },
 
-  beginLookPerKey: { kind: "token bucket", rate: 20, period: 10 * MINUTE },
+  beginLookPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
   beginLookOverall: { kind: "token bucket", rate: 1500, period: HOUR },
 
-  // One Firecrawl credit each, 1,000 a month.
-  readPostingPerKey: { kind: "token bucket", rate: 5, period: HOUR },
+  // One Firecrawl credit each. postings.ts stops at 30 a day, so one address gets half of that.
+  readPostingPerCaller: { kind: "token bucket", rate: 15, period: DAY },
   readPostingOverall: { kind: "token bucket", rate: 100, period: DAY, capacity: 40 },
 
-  pastePostingPerKey: { kind: "token bucket", rate: 20, period: HOUR },
+  pastePostingPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   pastePostingOverall: { kind: "token bucket", rate: 400, period: HOUR },
 
-  uploadVoicePerKey: { kind: "token bucket", rate: 10, period: HOUR },
-  uploadVoiceOverall: { kind: "token bucket", rate: 100, period: HOUR },
+  recordVoicePerCaller: { kind: "token bucket", rate: 40, period: HOUR },
+  recordVoiceOverall: { kind: "token bucket", rate: 100, period: HOUR },
 
-  transcribeVoicePerKey: { kind: "token bucket", rate: 10, period: HOUR },
-  transcribeVoiceOverall: { kind: "token bucket", rate: 100, period: HOUR },
-
-  checkFilmPerKey: { kind: "token bucket", rate: 20, period: HOUR },
+  checkFilmPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   checkFilmOverall: { kind: "token bucket", rate: 200, period: HOUR },
 
-  renderFilmPerKey: { kind: "fixed window", rate: 2, period: DAY },
-  renderFilmOverall: { kind: "fixed window", rate: 20, period: DAY },
+  // Films cost real money. Days start at midnight UTC, see forgetCallers.
+  renderFilmPerCaller: { kind: "fixed window", rate: 2, period: DAY, start: 0 },
+  renderFilmOverall: { kind: "fixed window", rate: 3, period: DAY, start: 0 },
 });
 
 export type LimitedAction =
@@ -40,18 +40,27 @@ export type LimitedAction =
   | "beginLook"
   | "readPosting"
   | "pastePosting"
-  | "uploadVoice"
-  | "transcribeVoice"
+  | "recordVoice"
   | "checkFilm"
   | "renderFilm";
 
-/** Counts one use of an action, or throws a sentence the visitor can read. */
+const LONGEST_KEY = 64; // real keys have 32 characters
+
+/**
+ * Counts one use of an action, or throws a sentence the visitor can read. Call it before a key from
+ * the browser is stored: it also refuses keys that are too long.
+ */
 export async function enforceLimit(
   ctx: MutationCtx | ActionCtx,
   action: LimitedAction,
   key: string,
 ): Promise<void> {
-  const own = await rateLimiter.limit(ctx, `${action}PerKey`, { key });
+  if (key.length > LONGEST_KEY) throw new ConvexError("Reload the page and try again.");
+  // Browsers choose their own keys, so the address counts. A mutation called by an HTTP action
+  // sees the address of the HTTP request.
+  const { ip } = await ctx.meta.getRequestMetadata();
+  const caller = ip === null ? key : networkOf(ip);
+  const own = await rateLimiter.limit(ctx, `${action}PerCaller`, { key: caller });
   if (!own.ok) {
     throw new ConvexError(
       `That is a lot of tries in a short time. Try again in ${waitInWords(own.retryAfter)}.`,
@@ -64,6 +73,21 @@ export async function enforceLimit(
     );
   }
 }
+
+// One home gets a whole IPv6 network, so only its first four groups count. IPv4 stays as it is.
+function networkOf(ip: string): string {
+  return ip.split(":").slice(0, 4).join(":");
+}
+
+/** Deletes every counter, and the addresses in them. Runs just after midnight UTC. */
+export const forgetCallers = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx): Promise<null> => {
+    await ctx.runMutation(components.rateLimiter.lib.clearAll, {});
+    return null;
+  },
+});
 
 function waitInWords(milliseconds: number): string {
   const minutes = Math.ceil(milliseconds / MINUTE);
