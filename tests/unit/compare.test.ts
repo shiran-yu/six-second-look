@@ -67,10 +67,10 @@ test("the comparison gives counts side by side, the biggest gain first", () => {
       rows: [{ label: "Sage", before: "3 of 4", now: "1 of 5 guessed it" }],
     },
     {
-      heading: "On neither page, so fewer is better",
+      heading: "Guessed, though on neither page. Fewer is better",
       rows: [
-        { label: "Oracle", before: "3 of 4 guessed it", now: "0 of 5 guessed it" },
-        { label: "SAP", before: "1 of 4 guessed it", now: "2 of 5 guessed it" },
+        { label: "Oracle", before: "3 of 4", now: "0 of 5" },
+        { label: "SAP", before: "1 of 4", now: "2 of 5" },
       ],
     },
     {

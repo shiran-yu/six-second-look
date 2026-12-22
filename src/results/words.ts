@@ -245,20 +245,24 @@ export function comparisonGroups(
     const percent = withPercent ? ` (${Math.round(share(count, realCount) * 100)}%)` : "";
     return `${count} of ${realCount}${percent}`;
   };
-  // Someone who gives a term that is not on the page guessed it.
-  const termWords = (term: TalliedTerm | null, version: VersionCounts): string => {
+  // Someone who gives a term that is not on the page guessed it. The group on neither page says so
+  // in its heading.
+  const termWords = (term: TalliedTerm | null, version: VersionCounts, isOnNeither: boolean): string => {
     if (term === null) return "not tested";
-    return `${words(term.remembered, version)}${term.kind === "decoy" ? " guessed it" : ""}`;
+    return `${words(term.remembered, version)}${term.kind === "decoy" && !isOnNeither ? " guessed it" : ""}`;
   };
   const gain = (pair: TermPair<TalliedTerm>): number =>
     share(pair.now?.remembered ?? 0, now.realCount) -
     share(pair.before?.remembered ?? 0, before.realCount);
   const byGain = [...terms].sort((first, second) => gain(second) - gain(first));
-  const termRow = (pair: TermPair<TalliedTerm>) => ({
-    label: (pair.now ?? pair.before)?.label ?? "",
-    before: termWords(pair.before, before),
-    now: termWords(pair.now, now),
-  });
+  const termRow = (pair: TermPair<TalliedTerm>) => {
+    const isOnNeither = pair.before?.kind === "decoy" && pair.now?.kind === "decoy";
+    return {
+      label: (pair.now ?? pair.before)?.label ?? "",
+      before: termWords(pair.before, before, isOnNeither),
+      now: termWords(pair.now, now, isOnNeither),
+    };
+  };
   const rowsOf = (kindBefore: TermKind, kindNow: TermKind) =>
     byGain
       .filter((pair) => pair.before?.kind === kindBefore && pair.now?.kind === kindNow)
@@ -285,7 +289,7 @@ export function comparisonGroups(
     { heading: "Remembered, on both pages", rows: rowsOf("target", "target") },
     { heading: "Taken off since the version before", rows: rowsOf("target", "decoy") },
     // Here the biggest drop comes first.
-    { heading: "On neither page, so fewer is better", rows: rowsOf("decoy", "decoy").reverse() },
+    { heading: "Guessed, though on neither page. Fewer is better", rows: rowsOf("decoy", "decoy").reverse() },
     {
       heading: "Tested in one version only",
       rows: terms.filter((pair) => pair.before === null || pair.now === null).map(termRow),

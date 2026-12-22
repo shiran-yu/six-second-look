@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../../shared/refusals.ts";
 import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
 import { Button, Page, Skeleton } from "../ui/index.ts";
@@ -160,6 +161,21 @@ export function LookFlow({
             You have seen this page, and each person gets one look. The questions close 15 minutes
             after it.
           </p>
+          <Button to="/">Try a made-up resume</Button>
+        </div>
+      </Page>
+    );
+  }
+
+  if (
+    phase.name === "opening" &&
+    (phase.problem === ALREADY_LOOKED || phase.problem === SAW_EARLIER_VERSION)
+  ) {
+    return (
+      <Page title={title}>
+        <div className="stack">
+          <h1 className="title">This look is for someone else.</h1>
+          <p role="alert">{phase.problem}</p>
           <Button to="/">Try a made-up resume</Button>
         </div>
       </Page>

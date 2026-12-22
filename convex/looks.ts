@@ -7,6 +7,7 @@ import { enforceLimit } from "./limits.ts";
 import { countFinishedLook, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
 import { ROBOT_REVIEWER_KEY } from "./robot.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
+import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
 import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 
 const MINUTE = 60_000;
@@ -50,16 +51,14 @@ export const begin = mutation({
         (previous.closesAt !== undefined &&
           (previous.isRetry === true || Date.now() > previous.closesAt + RETRY_WINDOW_MS));
       if (isOver && resume.kind === "user") {
-        throw new ConvexError("You have already looked at this page. One look per person.");
+        throw new ConvexError(ALREADY_LOOKED);
       }
       if (previous.state !== "answered") await deleteLook(ctx, previous._id);
     }
     for (const earlierId of resume.earlierVersions ?? []) {
       const look = await newestLook(ctx, earlierId, reviewerKey);
       if (look !== null && hasSeenPage(look)) {
-        throw new ConvexError(
-          "You saw an earlier version of this page, so you would remember too much. The owner needs someone new.",
-        );
+        throw new ConvexError(SAW_EARLIER_VERSION);
       }
     }
 

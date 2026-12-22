@@ -153,6 +153,7 @@
   letter-spacing: normal;
   text-transform: none;
   white-space: normal;
+  overflow-wrap: break-word;
   color: inherit;
 }
 
