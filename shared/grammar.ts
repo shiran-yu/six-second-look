@@ -21,7 +21,7 @@ export const functionWords = words(
   "something everything nothing anyone someone everyone everybody anybody somebody nobody according due regarding",
   "concerning including include includes included excluding except despite amongst whilst onwards today tomorrow now",
   "later soon ago maybe perhaps indeed thus therefore hence otherwise meanwhile especially particularly namely",
-  "specifically whoever",
+  "specifically whoever lieu behalf amid amidst",
 );
 
 // Verbs of duties that are hardly ever nouns. Other forms ("manages", "managing") are found by rule.
@@ -58,7 +58,14 @@ export const plainVerbs = words(
   "sold sent spent gave given gone went came took taken wrote chosen drawn grown thrown arise emerge occur redefine",
   "foresee forge harness hone ignite invest juggle mobilise mobilize multitask onboard persevere pertain pivot raise",
   "reimagine reinvent reside revamp revise stabilise stabilize strategise strategize synchronise synchronize touch",
-  "vet worry disclose encounter restart automate architect query quantify instrument prescribe",
+  "vet worry disclose encounter restart automate architect query quantify instrument prescribe settle span outlast",
+  "outperform withstand undergo surpass accrue amend annotate append arrive ask avoid await borrow browse buy",
+  "chase circulate decorate deduct depart deter dig disassemble dismantle dispatch divide enlist enrol enroll enquire equip",
+  "erect evacuate exploit fasten fetch fold fry grab hang interrogate isolate itemise itemize lay lend let loosen",
+  "lubricate memorise memorize mend modernise modernize notify obey outfit peel polish pour prohibit propel pull push",
+  "react reassure rebuild redesign regulate rehearse reimburse remind render reopen repay reuse revisit rewrite ride",
+  "rinse roast scrape scrub sharpen shorten slice spread sterilise sterilize stir strip summon swap sweep tidy tighten",
+  "transcribe uncover unload unpack wash wear weigh widen wipe wrap yield",
 );
 
 // Verbs that are nouns just as often: "test plans" and "a test plan". A verb only where a verb can stand.
@@ -69,7 +76,8 @@ export const nounVerbs = words(
   "refactor release repair report request research restock review schedule scope score screen script source staff",
   "stock store study support survey target test time trade train transfer transport treat trial weld wire benchmark",
   "ticket triage tune fabricate flag influence shadow advise rotate engineer code sign name care need focus result",
-  "balance state benefit experience lift reach respond issue return deal travel search",
+  "balance state benefit experience lift reach respond issue return deal travel search call scan seal trace upgrade",
+  "trim punch patrol post book invoice",
 );
 
 // "Testing", "planning": forms that name a kind of work and may start a term.
@@ -132,7 +140,7 @@ export const vagueAdjectives = words(
   "stated thriving understanding unified minded emotional overarching unparalleled unmatched substantial sustained",
   "hourly overnight adjacent underlying corresponding respective subsequent principal chief junior mid like-minded",
   "data-driven results-driven purpose-driven goal-oriented results-oriented customer-centric customer-obsessed",
-  "user-centric people-first ambiguous nuanced",
+  "user-centric people-first ambiguous nuanced completed tidy accredited",
 );
 
 // Adjectives that are vague alone but part of the term in front of a noun: "open source", "functional testing".
@@ -197,7 +205,7 @@ export const vagueNouns = words(
   "gender religion headquarter footage lunch breakfast snack drink meal coffee gym parking scheme expense assumption",
   "iteration cadence rhythm motion theme lever silo vacuum scratch variation variance comparison subset limitation",
   "formula odor fume noise illness emphasis distinction determinant completion transition coordination engine cycle",
-  "pocket ladder stair",
+  "pocket ladder stair pc mileage equivalency",
 );
 
 // Words for people. "Site managers" are colleagues, not a skill.
@@ -212,12 +220,14 @@ export const personNouns = words(
   "nurse officer operative operator owner paralegal parent partner patient peer pharmacist photographer physician",
   "pilot planner player plumber politician practitioner principal producer professional professor programmer provider",
   "pupil receptionist recruiter regulator rep representative reporter researcher resident reviewer salesperson",
-  "scientist secretary self-starter seller specialist staff stakeholder starter steward storyteller strategist",
+  "scientist secretary self-starter seller specialist staff stakeholder steward storyteller strategist",
   "student subcontractor sub-contractor superintendent supervisor supplier surgeon surveyor talent teacher teammate",
   "technician technologist tenant tester therapist thinker trainee trainer translator tutor undergraduate vendor",
   "veterinarian volunteer waiter welder worker writer person user ic ics pm pms vp svp evp ceo cto cfo coo csm csms",
   "finalist gp gps fte ftes ect ects nqt nqts team department squad crew committee council auditor controller lender",
-  "borrower landlord homeowner spouse dependent dependant veteran builder solver problem-solver people",
+  "borrower landlord homeowner spouse dependent dependant veteran builder solver problem-solver people man woman",
+  "child baby toddler teenager adult pensioner parent sibling relative tourist traveller traveler shopper diner",
+  "commuter neighbour neighbor spectator villager farmer inmate prisoner refugee evaluator",
 );
 
 // Words that end in the letters of an adjective but are nouns.
@@ -272,4 +282,10 @@ export const calendarAndPlaces = words(
   "houston francisco angeles diego toronto vancouver sydney melbourne berlin paris amsterdam dublin edinburgh",
   "manchester birmingham leeds bristol glasgow american british european canadian australian asian african north",
   "south east west northern southern eastern western ca ny nj tx fl wa ma il pa va nc dc am pm est pst usd gbp eur",
+);
+
+// The states of the US by their two letters. Some mean something else too, so the place in the text decides.
+export const stateCodes = words(
+  "al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa",
+  "ri sc sd tn tx ut vt va wa wv wi wy dc",
 );

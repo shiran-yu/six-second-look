@@ -585,3 +585,131 @@ test("people and the places they live are no terms", () => {
   assert.ok(terms.length > 0);
   assert.ok(!terms.some((term) => /homes|patients/i.test(term)), terms.join(", "));
 });
+
+// The next tests are for the reader of phrases, with invented lines.
+
+function askedOf(...lines: string[]): string[] {
+  return termsAsked("Worker", "Requirements:", ...lines.map((line) => `- ${line}`));
+}
+
+test("a length of time is never part of a term", () => {
+  assert.deepEqual(askedOf("5+ years building timber sheds"), ["timber sheds"]);
+  assert.deepEqual(askedOf("6 months to 1 year experience operating dough mixers"), ["operating dough mixers"]);
+});
+
+test("a number that belongs to a name is kept, and an amount is no term", () => {
+  assert.deepEqual(askedOf("Knowledge of 3D scanning and 2nd Edition weaving standards"), ["2nd Edition weaving standards", "3D scanning"]);
+  assert.deepEqual(askedOf("Experience with 12 tonne diggers"), []);
+});
+
+test("verbs do not start a term, in the duties or in a list of things done", () => {
+  assert.deepEqual(askedOf("Settle supplier invoices"), ["supplier invoices"]);
+  assert.deepEqual(askedOf("Experience hanging doors, grouting tiles and lacquering floors"), []);
+  assert.deepEqual(askedOf("Experience lacquering oak beams and hanging sash windows"), ["oak beams", "sash windows"]);
+  assert.deepEqual(askedOf("So teams design for real people, and it will outlive single designs"), []);
+});
+
+test("a line in capitals is read like any other", () => {
+  const terms = termsAsked("DRIVER", "WHAT YOU'LL DO", "RESPONSIBLE FOR TRAILER INSPECTIONS AND FOR LOAD PLANNING", "KNOWLEDGE OF PULLEY SYSTEMS");
+  assert.deepEqual([...terms].sort(), ["LOAD PLANNING", "PULLEY SYSTEMS", "TRAILER INSPECTIONS"]);
+});
+
+test("requirements are found however late they stand in one long paragraph", () => {
+  const talk = "We like a calm day and good people around us. ".repeat(60);
+  const terms = termsAsked(`Boat builder wanted. ${talk}You need experience with cedar planking, epoxy resins and hull fairing.`);
+  assert.deepEqual(terms, ["cedar planking", "epoxy resins", "hull fairing"]);
+});
+
+test("plain words count only in a list with something surer", () => {
+  assert.deepEqual(askedOf("Comfortable with mud, wasps and ladders"), []);
+  assert.deepEqual(askedOf("Experience with bay windows, roof lanterns and cornices"), ["bay windows", "roof lanterns", "cornices"]);
+});
+
+test("people, places and states are no terms", () => {
+  assert.deepEqual(askedOf("Experience with toddlers, teenagers and overseas tourists"), []);
+  assert.deepEqual(askedOf("Familiar with Netherby, Ashford and Leeds"), []);
+  assert.deepEqual(askedOf("Licensed in one of these states: OH, GA, MD or UT", "Based in Millbrook, DE"), []);
+  assert.deepEqual(askedOf("Experience in the U.S. and D.C."), []);
+});
+
+test("a licence is found by the work it is for", () => {
+  assert.deepEqual(askedOf("Valid state beekeeper license", "Current upholstery certificate"), ["beekeeper license", "upholstery certificate"]);
+  assert.deepEqual(askedOf("Must be a licensed plumber"), ["licensed plumber"]);
+  assert.deepEqual(askedOf("Work beside a licensed plumber", "Minimum qualification", "Relevant certification"), []);
+});
+
+test("an unknown name is found beside an ordinary word", () => {
+  assert.deepEqual(askedOf("Knowledge of QXTR rules and VZKL regulations"), ["QXTR", "VZKL"]);
+  assert.deepEqual(askedOf("You know Plover Desk inside out"), ["Plover Desk"]);
+  assert.deepEqual(askedOf("QXTR's, HMI's and hoists"), ["QXTR", "HMI"]);
+});
+
+test("a piece of a longer name or word is no term", () => {
+  assert.deepEqual(askedOf("Studies of hepatitis C", "Support for the Marlow R"), []);
+  assert.deepEqual(askedOf("Cross-disciplinary work", "Renewal: after twelve months"), []);
+  assert.deepEqual(askedOf("Outreach to a Great Employer\u2122 and Certified\u2122 partner"), []);
+});
+
+test("what is not needed is no term, but a wish is", () => {
+  assert.deepEqual(askedOf("Experience in Java is not required", "No sales experience is needed", "Not required: a PhD"), []);
+  assert.deepEqual(askedOf("3 years of joinery (does not include upholstery)"), ["joinery"]);
+  assert.deepEqual(askedOf("Rust is helpful but not required"), ["Rust"]);
+  assert.deepEqual(askedOf("Java is not needed but Kotlin is"), ["Kotlin"]);
+});
+
+test("pay, perks and the law after the last list ask for nothing", () => {
+  const closing = [
+    "Your pay is based on skills, experience and relevant education.",
+    "Applicants with conviction records will be considered.",
+    "Tell us if you need an accommodation and send your CV to Req. # K77-1201.",
+    "We never ask for a fee for recruitment or training.",
+    "Orchard Tools, Inc. (NYSE: ORCH) makes ladders. Visit our ToolTalk page.",
+    "Medical, dental and vision cover",
+    "Virtual onboarding, FitPass and tuition reimbursement",
+  ];
+  assert.deepEqual(askedOf("Stock control", ...closing), ["Stock control"]);
+});
+
+test("duties about leave and insurance do not end the list of duties", () => {
+  const terms = termsAsked("Office Clerk", "Duties", "Track paid leave for forty staff", "Sell gym membership", "Bookkeeping in Xero", "Minute taking");
+  assert.deepEqual(terms, ["Minute taking", "Bookkeeping", "Xero"]);
+});
+
+test("only the item about the right to work is left out", () => {
+  assert.deepEqual(askedOf("Forklift licence, first aid and the right to work in the UK"), ["Forklift licence", "first aid"]);
+  assert.deepEqual(askedOf("Forklift licence, clean criminal record and stock control"), ["Forklift licence", "stock control"]);
+  const paragraph = termsAsked("Roofer wanted. Must have a CSCS card and know scaffolding. Please call Ann about FEXS.");
+  assert.deepEqual(paragraph, ["CSCS card", "scaffolding"]);
+  assert.deepEqual(askedOf("Stock control and a CSCS card. We give 28 days holiday."), ["CSCS card", "Stock control"]);
+});
+
+test("exposure to noise or dust is no skill", () => {
+  assert.deepEqual(askedOf("Occasional exposure to noise, dust and fumes", "Welding"), ["Welding"]);
+});
+
+test("a skill that opens two sentences is not the employer's name", () => {
+  const talk = "Massage is our passion. Massage has been part of our spa for years.";
+  assert.ok(termsAsked("Therapist", talk, "Requirements:", "- Massage and waxing").includes("Massage"));
+});
+
+test("a long first line gives its first part as the title", () => {
+  const title = "Night Porter - four shifts a week, free meals, staff rooms and a bonus after the summer season - Ambleside";
+  assert.equal(parsePastedPosting(`${title}\nRequirements:\n- Manual handling`).title, "Night Porter");
+});
+
+test("a tag inside a word does not split it, and lost line breaks are put back", () => {
+  const html = "<h1>Developer</h1><h2>Requirements</h2><ul><li>P<span>ython</span> and T<b>erraform</b></li></ul>";
+  assert.deepEqual(parsePosting({ html }).terms, ["Python", "Terraform"]);
+  assert.deepEqual(askedOf("Degree in a related fieldPrevious experience with Kafka"), ["Kafka"]);
+});
+
+test("long hostile lines are read in under a second", () => {
+  const pieces = ["experience with sash windows, ", "TX, OH, ", "electrician license ", "no degree ", "do not require ", "exposure to ", "pay is based ", "good ", "# ", "U.S.", "(es)", "fieldPrevious ", "teams design "];
+  for (const piece of pieces) {
+    const text = `Worker\nRequirements:\n${piece.repeat(Math.ceil(200_000 / piece.length))}`;
+    const started = performance.now();
+    checkShape(parsePastedPosting(text));
+    const elapsed = performance.now() - started;
+    assert.ok(elapsed < 1000, `${piece} took ${Math.round(elapsed)} ms`);
+  }
+});

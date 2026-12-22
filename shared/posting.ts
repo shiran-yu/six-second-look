@@ -3,9 +3,9 @@
 // stripped, and every regular expression here runs in time proportional to its input.
 
 import { fieldsOfStudy, hiringWords, ignoredAcronyms, neverAskedFor, registeredTitles, softSkills } from "./lexicon.ts";
-import { candidateTerms, inWordLists, matchTerms, oneOf, withoutRepeats } from "./terms.ts";
+import { candidateTerms, inWordLists, isName, matchTerms, oneOf, withoutRepeats } from "./terms.ts";
 import type { CandidateTerm } from "./terms.ts";
-import { isOrdinaryWord, phrasesIn } from "./phrases.ts";
+import { isOrdinaryWord, phrasesIn, startsWithDuty } from "./phrases.ts";
 
 export type PostingSource = "jsonld" | "markdown" | "pasted";
 
@@ -44,6 +44,8 @@ const BLOCK_TAGS = new Set([
   "article", "header", "footer", "hr", "dt", "dd", "blockquote",
 ]);
 
+const INLINE_TAGS = new Set(["span", "b", "strong", "i", "em", "u", "a", "font"]);
+
 const NAMED_ENTITIES = new Map<string, string>([
   ["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", '"'], ["apos", "'"], ["nbsp", " "], ["ndash", "-"],
   ["mdash", " - "], ["rsquo", "'"], ["lsquo", "'"], ["ldquo", '"'], ["rdquo", '"'], ["bull", "\n"],
@@ -80,7 +82,9 @@ function withoutTags(html: string): string {
       index = match.index;
       continue;
     }
-    text += name !== undefined && BLOCK_TAGS.has(name) ? "\n" : " ";
+    // "P<span>ython</span>" is one word.
+    const isInsideWord = name !== undefined && INLINE_TAGS.has(name) && /\p{L}$/u.test(text.slice(-2)) && /^\p{Ll}/u.test(html.slice(close + 1, close + 3));
+    text += name !== undefined && BLOCK_TAGS.has(name) ? "\n" : isInsideWord ? "" : " ";
     if (name !== undefined && !closesItself) {
       if (/^h[1-6]$/.test(name)) text += HEADING_MARK;
       if (name === "li") text += "\u2022 ";
@@ -102,8 +106,11 @@ function decodeEntities(text: string): string {
 
 function tidyText(text: string): string {
   return text
+    .replace(/[\u2120\u2122\u00a9\u00ae]/g, "") // NFKC would make letters of the trademark sign
     .normalize("NFKC")
     .replace(UNWANTED_CHARACTERS, "")
+    // "a related fieldPrevious experience": a list that lost its line breaks
+    .replace(/(?<!\S)\p{Ll}{4,}(?=\p{Lu}\p{Ll}{2})/gu, "$&\n")
     .replace(/[ \t\r]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -269,17 +276,39 @@ const POSTING_ENDS =
 const LEGAL_TEXT =
   /\b(?:equal (?:employment )?opportunit(?:y|ies)|reasonable (?:accommodation|adjustment)s?|regardless of (?:race|age|gender|sex|background|colou?r)|protected veterans?|rehabilitation of offenders|recruit(?:ing|ment) scams?|(?:use|accept|analytics|our) cookies|privacy (?:notice|policy))\b/;
 
-// Who may be hired. "Experience with export control" is about the work, so a line that asks is kept.
+// Who may be hired. "Experience with export control" is about the work, so a sentence that asks is kept.
 const ELIGIBILITY =
-  /\b(?:without regard to|discriminat(?:e|es|ion) (?:on|against|and)|criminal (?:histor(?:y|ies)|records?)|e-verify|export (?:control|regulation)s?|(?:lawful )?permanent residents?|authori[sz]ed to work|work authori[sz]ation|eligib(?:le|ility) to work|right to work in|visa sponsorship)\b/;
+  /\b(?:without regard to|discriminat(?:e|es|ion) (?:on|against|and)|(?:arrest|conviction|criminal) (?:histor(?:y|ies)|(?:or conviction |and conviction )?records?)|e-verify|export (?:control|regulation)s?|(?:lawful )?permanent residents?|work authori[sz]ation|visa sponsorship)\b/;
+
+// The same as one item among others: "CSCS card, driving licence and the right to work in the UK".
+const ELIGIBILITY_ITEM =
+  /\b(?:right to work in|authori[sz]ed to work|eligib(?:le|ility) to work|(?:clear|clean|no) (?:criminal|police) (?:record|history))\b/;
 
 // Pay and perks under a heading no rule knows. They end the requirements until the next heading that asks.
 // "Check dental insurance" is a duty, so insurance counts only in a list of covers.
 const PAY_OR_PERKS =
-  /\b(?:401\(?k|(?:health|medical|dental|vision|life)(?:,| and| &|, and) (?:dental|vision|life|disability)|paid (?:time off|holidays?|vacation|parental|maternity|sick|family|leave)|parental leave|\d+ days(?:'|\u2019)? (?:of )?(?:paid |annual )?(?:holiday|leave|vacation)|cycle to work|stock options|commuter benefits|gym membership|employee (?:assistance|discount|stock)|(?:base|starting) (?:salary|pay|wage)|(?:salary|pay|wage|compensation) range|(?:total )?compensation package|benefits package|hourly rate)\b/;
+  /\b(?:401\(?k|(?:health|medical|dental|vision|life)(?:,| and| &|, and) (?:dental|vision|life|disability)|paid (?:time off|holidays?|vacation|parental|maternity|sick|family|leave)|parental leave|\d+ days(?:'|\u2019)? (?:of )?(?:paid |annual )?(?:holiday|leave|vacation)|\d+% (?:off|(?:staff )?discount)|cycle to work|stock options|commuter benefits|gym membership|employee (?:assistance|discount|stock)|(?:base|starting) (?:salary|pay|wage)|(?:salary|pay|wage|compensation) range|(?:total )?compensation package|benefits package|hourly rate|(?:tuition|wellness|fitness|relocation|commuter|phone|internet|education) (?:reimbursement|stipend|assistance|allowance)s?|competitive (?:salary|pay|compensation|equity|benefits)|eligible for .{0,60}(?:bonus(?:es)?|equity|benefits|commission))\b/;
+
+// How the pay is set and how to apply. These sentences speak of experience and training, and ask for none.
+const ABOUT_APPLYING =
+  /\b(?:pay|salary|salaries|compensation|wages?) (?:[a-z]+ ){0,3}(?:determined|based on|depends?|dependent|var(?:y|ies)|commensurate)\b|\b(?:submit|send|email|upload|attach) (?:us )?(?:your|an?) (?:[a-z]+ )?(?:r[e\u00e9]sum[e\u00e9]|cv|cover letter|application)\b|\breq(?:uisition)?\.? ?(?:#|id\b|no\b|number\b)|\b(?:need|require|request|requesting|specific) (?:an? )?(?:[a-z]+ )?accommodations?\b|\b(?:not|never) (?:charge|ask|request)\b.{0,80}\b(?:fees?|payments?|money)\b|\b(?:visit|check out|explore) our\b.{0,60}\b(?:page|website|site|blog)\b|\((?:nyse|nasdaq|lse|asx|tsx)\b/;
 
 // "Experience running a pension scheme" is still a requirement.
 const ASKS_IN_LINE = /\b(?:experience|knowledge|understanding|proficien\w{1,4}|administer|process|familiar\w{0,4})\b/;
+
+// A stop inside "Node.js" or after "e.g." ends no sentence.
+const SENTENCES = /(?:[^.!?;\n]|[.!?;](?=\S)|(?<=\b(?:Inc|Ltd|Corp|e\.g|i\.e))\.)+/g;
+
+// "Not required: a degree", "experience in retail is not needed". "Helpful but not required" is still a wish.
+const NOT_NEEDED =
+  /(?<!\b(?:but|though|although|while|if) )(?:\b(?:is|are) not|\b(?:is|are)n['\u2019]t|\bnot) (?:strictly |necessarily |a )?(?:required|needed|necessary|essential|expected|requirement|must)\b/i;
+const NONE_NEEDED = /\bno (?:[\p{L}/-]+ ){1,6}(?:(?:is|are) )?(?:required|needed|necessary|expected)\b/giu;
+// Up to the end of the bracket or of the thought.
+const LEFT_OUT = /\b(?:(?:does|do|will)(?: not|n['\u2019]t)|won['\u2019]t) (?:require|need|expect|include)\b(?:(?! but )[^)])*/gi;
+
+// Noise, dust and cold at the place of work.
+const PHYSICAL_CONDITIONS =
+  /\bexpos(?:ed|ure) to\b.{0,80}\b(?:noise|dust|fumes|heat|cold|temperatures?|weather|vibrations?|moving (?:mechanical )?parts)\b/;
 
 // "We have a long history of ...": the employer about itself, under any heading but the requirements.
 const EMPLOYER_HISTORY =
@@ -350,7 +379,9 @@ function ownNames(text: string): Set<string> {
   const counts = new Map<string, number>();
   for (const match of [...text.matchAll(PLACE_OF_WORK), ...text.matchAll(SPEAKS_OF_ITSELF)]) {
     const name = match[1]!.split(" ")[0]!;
-    if (!isOrdinaryWord(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
+    // "Safeguarding is everyone's job" speaks of the work.
+    const isWork = isOrdinaryWord(name) || (inWordLists(name) && !isName(name));
+    if (!isWork) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return new Set([...counts].filter(([, count]) => count >= 2).map(([name]) => name));
 }
@@ -365,33 +396,71 @@ type Sections = {
 
 type Section = Exclude<keyof Sections, "names">;
 
+// The section that a heading opens, or null when no rule knows it.
+function sectionUnder(heading: string): Section | null {
+  const lower = lowerCase(heading);
+  if (ONE_FACT.test(lower)) return "rest";
+  if (ABOUT_A_NAME.test(heading) || ABOUT_THE_NAME.test(heading)) return "employer";
+  if (CONDITIONS.test(lower)) return "unrelated";
+  if (ASKS.test(lower)) return "asked";
+  if (ABOUT_THE_EMPLOYER.test(lower)) return "employer";
+  if (DOES_NOT_ASK.test(lower)) return "unrelated";
+  return ABOUT_THE_JOB.test(lower) ? "rest" : null;
+}
+
+// A sentence without what it says is not needed.
+function withoutDenied(sentence: string): string {
+  const text = sentence.replace(NONE_NEEDED, ";").replace(LEFT_OUT, ";");
+  const denial = NOT_NEEDED.exec(text);
+  if (denial === null) return text;
+  const before = text.slice(0, denial.index);
+  // "Not required: a degree or a car"
+  if (!/[\p{L}\p{N}]/u.test(before)) return "";
+  return `${before.slice(0, before.lastIndexOf(" but ") + 1)};${text.slice(denial.index + denial[0].length)}`;
+}
+
+function needsCheck(sentence: string): boolean {
+  const lower = lowerCase(sentence);
+  return CHECK_NEEDED.test(lower) && !LEGAL_TEXT.test(lower);
+}
+
+function isPerk(sentence: string): boolean {
+  return PAY_OR_PERKS.test(lowerCase(sentence)) && !startsWithDuty(sentence);
+}
+
+// The sentences of a line that may ask for something. A posting pasted as one paragraph is one line,
+// so a sentence about pay or the law must not take the others with it.
+function sentencesThatAsk(line: string): string {
+  let isClosing = false; // what follows the legal text and the perks is more of the same
+  return line.replace(SENTENCES, (written) => {
+    const sentence = ELIGIBILITY_ITEM.test(lowerCase(written))
+      ? written.split(/,|\band\b/).filter((item) => !ELIGIBILITY_ITEM.test(lowerCase(item))).join(",")
+      : written;
+    const lower = lowerCase(sentence);
+    const asks = ASKS_IN_LINE.test(lower);
+    if (LEGAL_TEXT.test(lower) || (!asks && (ELIGIBILITY.test(lower) || isPerk(sentence)))) isClosing = true;
+    else if (asks) isClosing = false;
+    if (isClosing || ABOUT_APPLYING.test(lower) || PHYSICAL_CONDITIONS.test(lower)) return "";
+    return !asks && WHOM_TO_ASK.test(lower) ? "" : withoutDenied(sentence);
+  });
+}
+
 function splitByHeading(lines: readonly PostingLine[]): Sections {
   const parts: Record<Section, string[]> = { asked: [], rest: [], employer: [], unrelated: [] };
   let current: Section = "rest";
   for (const line of lines) {
     const lower = lowerCase(line.text);
-    if (line.heading) {
-      if (parts.asked.length > 0 && POSTING_ENDS.test(lower)) break;
-      if (ONE_FACT.test(lower)) current = "rest";
-      else if (ABOUT_A_NAME.test(line.text) || ABOUT_THE_NAME.test(line.text)) current = "employer";
-      else if (CONDITIONS.test(lower)) current = "unrelated";
-      else if (ASKS.test(lower)) current = "asked";
-      else if (ABOUT_THE_EMPLOYER.test(lower)) current = "employer";
-      else if (DOES_NOT_ASK.test(lower)) current = "unrelated";
-      else if (ABOUT_THE_JOB.test(lower)) current = "rest";
-    }
-    if (LEGAL_TEXT.test(lower)) continue;
-    if (!line.heading && !ASKS_IN_LINE.test(lower)) {
-      if (WHOM_TO_ASK.test(lower) || ELIGIBILITY.test(lower)) continue;
-      if (current === "asked" && PAY_OR_PERKS.test(lower)) current = "unrelated";
-    }
-    if (current === "rest" && EMPLOYER_HISTORY.test(lower)) {
-      parts.employer.push(line.text);
-      continue;
-    }
+    const opened = line.heading ? sectionUnder(line.text) : null;
+    if (line.heading && parts.asked.length > 0 && POSTING_ENDS.test(lower)) break;
+    if (opened !== null) current = opened;
+    const checks = (line.text.match(SENTENCES) ?? []).filter(needsCheck).join("; ");
+    if (checks !== "") parts[current === "asked" ? "asked" : "rest"].push(checks);
     const isOffer = !line.heading && OFFERS.test(lower);
-    if (CHECK_NEEDED.test(lower)) parts[current === "asked" ? "asked" : "rest"].push(line.text);
-    else parts[isOffer ? "unrelated" : current].push(line.text);
+    const isHistory = current === "rest" && EMPLOYER_HISTORY.test(lower);
+    parts[isOffer ? "unrelated" : isHistory ? "employer" : current].push(sentencesThatAsk(line.text));
+    // A short line that opens nothing is text: "Paid holidays".
+    const isText = !line.marked && opened === null;
+    if (isText && current === "asked" && !ASKS_IN_LINE.test(lower) && isPerk(line.text)) current = "unrelated";
   }
   return {
     asked: parts.asked.join("\n"),
@@ -445,6 +514,7 @@ function withoutTalk(text: string, isPeopleJob: boolean): string {
       .replace(WORD_AT_START, "; ")
       .replace(WORKING_HOURS, ";")
       .replace(INVITATION, ";")
+      .replace(/(?<=\p{L})\((e?s)\)/gu, "$1") // "licence(s)"
       .replace(/[^.!?;\n]+/g, (sentence) => (ON_APPLYING.test(sentence) ? "" : sentence))
       .replace(/\bA Level(?= \d)/g, "a level")
       .replace(/\bable to drive(?=[.;,]?(?:\n|$))/gi, "driving licence")
@@ -461,17 +531,40 @@ function lineAround(text: string, offset: number): string {
   return text.slice(text.lastIndexOf("\n", offset - 1) + 1, end < 0 ? text.length : end).slice(0, 2_000);
 }
 
+// Whether a known term is only a piece of something longer, or a label in front of a colon.
+function isPiece(text: string, { label, offset }: CandidateTerm): boolean {
+  const before = text.slice(Math.max(0, offset - 40), offset);
+  const after = text.slice(offset + label.length, offset + label.length + 12);
+  // "people-related", "cross-disciplinary". "Machine learning-based" still asks for machine learning.
+  if (/^\p{Ll}/u.test(label) && (/^-(?!based|driven|powered)\p{L}/u.test(after) || /\p{L}-$/u.test(before))) return true;
+  // "AWS D1.1" is a standard for welders.
+  if (/^\p{Lu}+$/u.test(label) && /^ \p{Lu}\d+\.\d/u.test(after)) return true;
+  if (label.includes(" ") || (label.length > 1 && isName(label))) return false;
+  // "Renewal: after twelve months"
+  if (after.startsWith(":") && /(?:^|\n)(?:[-*\u2022\u2013] )?$/.test(before)) return true;
+  // "Hepatitis C", "Model R", "Lamont Literacy": the word before is part of the name.
+  const previous = /(?:^|[^\p{L}\p{N}])([\p{L}\p{N}]+) $/u.exec(before)?.[1] ?? "";
+  const isUnknown = previous !== "" && !isOrdinaryWord(previous) && !inWordLists(previous);
+  return isUnknown && (label.length === 1 || (/^\p{Lu}/u.test(label) && /^\p{Lu}/u.test(previous)));
+}
+
 // Whether an unknown name reads as a tool or a qualification: "QuickSight", or an acronym that is
 // a list item of its own. "(MARS)", "the ICB" and "#MoreThanACareer" are something else.
 function standsAlone(text: string, term: CandidateTerm): boolean {
   const before = text.slice(Math.max(0, term.offset - 24), term.offset);
   if (before.endsWith("#")) return false;
   const after = text.slice(term.offset + term.label.length, term.offset + term.label.length + 12);
+  // The heading "PLUSES", but not IDEA, the audit tool, in a list.
+  if (isOrdinaryWord(term.label) && lineAround(text, term.offset) === term.label) return false;
   // "WeCare" and "the BrightHomes scheme" are the employer's own.
   if (/^(?:We|My|Our|You)[A-Z]/.test(term.label) || /^ (?:scheme|group|communit|team|store|branch)/i.test(after)) return false;
   if (/[a-z][A-Z]/.test(term.label)) return true;
-  const starts = /(?:^|[\n,;:/]|\b(?:and|or|using|including|(?:knowledge|experience|use) (?:of|in|with))) ?$/i.test(before);
-  return starts && /^ ?(?:$|[\n,;./)]|(?:and|or)\b)/i.test(after);
+  // "Experience of SMCR in a bank": after such an opening the sentence may go on.
+  if (/\b(?:know|using|(?:knowledge|experience|use) (?:of|in|with)) $/i.test(before)) {
+    return /^ ?(?:$|[\n,;./()]|(?:and|or|in|at|for|within|on|to|is)\b)/i.test(after);
+  }
+  const starts = /(?:(?:^|\n)[-*\u2022\u2013]?|[,;:/]|\b(?:and|or|including)) ?$/i.test(before);
+  return starts && /^(?:['\u2019]s)? ?(?:$|[\n,;./)]|(?:and|or)\b)/i.test(after); // "HMI's" is a plural
 }
 
 // "You will work with the Community Nursing and Marketing teams" and "the Administration Manager"
@@ -484,6 +577,13 @@ function isOnlyATeam(text: string, label: string): boolean {
 // "Minimum Qualifications" is a heading, and "Teaching Qualification" is not.
 const HEADING_NOT_CERTIFICATE =
   /\b(?:minimum|basic|required|desired|desirable|preferred|bonus|essential|additional|key|core|general|other|specific|ideal|these|your|our|the|and|&) (?:qualification|certification|license|licence|accreditation)s?$/i;
+
+// "Current Cosmetology License", "State Nursing License": the word in front is not part of the name.
+function withBareCertificate(term: CandidateTerm): CandidateTerm {
+  if (term.category !== "certificate" || inWordLists(term.label)) return term;
+  const label = term.label.replace(/^(?:(?:Current|Valid|Active|State) )+(?=\S+ )/, "");
+  return { ...term, label, offset: term.offset + term.label.length - label.length };
+}
 
 type Requirement = CandidateTerm & {
   confidence: 0 | 1 | 2 | 3; // of a phrase that only the grammar found; 0 for a term of `candidateTerms`
@@ -539,33 +639,46 @@ function mostCertain(labels: readonly string[], confidence: ReadonlyMap<string, 
   return labels.filter((label) => kept.has(label));
 }
 
-// Text without the known terms that hold an "and", which the grammar would cut in two:
-// "health and safety legislation" does not ask for "safety legislation". Offsets stay the same.
+// Text without the known terms that hold a small word, which the grammar would cut in two: "health and
+// safety legislation" does not ask for "safety legislation", nor "first aid" for aid. Offsets stay the same.
 function withoutJoined(text: string, terms: readonly CandidateTerm[]): string {
-  const joined = terms.map((term) => term.label).filter((label) => /[ &](?:and|&|of|to|or) |&/.test(label));
+  const joined = terms.map((term) => term.label).filter((label) => /[ &](?:and|&|of|to|or) |&|^first /i.test(label));
   if (joined.length === 0) return text;
   const escaped = joined.map((label) => label.replace(/[^\p{L}\p{N} ]/gu, "\\$&"));
   return text.replace(new RegExp(escaped.join("|"), "gi"), (found) => ",".padEnd(found.length));
 }
 
-// The noun phrases that the asked lines name and `read` does not.
-function requirementsByGrammar(askedText: string, read: readonly CandidateTerm[]): Requirement[] {
+// The noun phrases that the asked lines name and `read` does not. `kept` are the terms of `read` that count.
+function requirementsByGrammar(
+  askedText: string,
+  read: readonly CandidateTerm[],
+  kept: readonly CandidateTerm[],
+): Requirement[] {
   const isRead = oneOf(read.map((term) => term.label));
-  // "Kafka pipelines" asks for Kafka.
-  const isToolAndMore = (label: string): boolean => {
+  const isKept = oneOf(kept.map((term) => term.label));
+  // Unknown names that did not stand alone: the FCA in "knowledge of FCA regulations".
+  const isLeftName = oneOf(read.filter((term) => term.category === "name" && !kept.includes(term)).map((term) => term.label));
+  const found: Requirement[] = [];
+  for (const { label, offset, kind, confidence } of phrasesIn(withoutJoined(askedText, read), inWordLists)) {
     const words = label.split(" ");
-    const last = words.pop() ?? "";
-    return /^\p{Lu}/u.test(label) && isOrdinaryWord(last) && isRead(words.join(" "));
-  };
-  return phrasesIn(withoutJoined(askedText, read))
-    .filter(({ label }) => !isRead(label) && !ignoredAcronyms.has(label) && !isNeverAskedFor(label) && !isToolAndMore(label))
-    .map(({ label, offset, named, confidence }) => ({
-      label,
-      offset,
-      confidence,
-      category: named ? "name" : "skill",
-      generic: false,
-    }));
+    const head = words.slice(0, -1).join(" ");
+    const last = words.at(-1)!;
+    if (isRead(label) || ignoredAcronyms.has(label) || isNeverAskedFor(label)) continue;
+    // "C# .NET" and "PHR/SPHR" are two things each.
+    if (/[ /]/.test(label) && label.split(/[ /]/).every(isKept)) continue;
+    // "UK driving licence" is the driving licence.
+    if (kind === "certificate" && words.some((_, index) => index > 0 && isKept(words.slice(index).join(" ")))) continue;
+    // "Kafka pipelines" asks for Kafka.
+    const isNameAndMore = kind !== "certificate" && /^\p{Lu}/u.test(label) && isOrdinaryWord(last);
+    if (isNameAndMore && isLeftName(head) && /^\p{Ll}/u.test(last)) {
+      if (confidence > 1 && !isNeverAskedFor(head)) found.push({ label: head, offset, confidence, category: "name", generic: false });
+    } else if (!isNameAndMore || !isRead(head) || isLeftName(head)) {
+      const category = kind === "plain" ? "skill" : kind;
+      // A certificate is as sure as one from the word lists.
+      found.push({ label, offset, confidence: kind === "certificate" ? 0 : confidence, category, generic: false });
+    }
+  }
+  return found;
 }
 
 function termsAskedIn(
@@ -585,7 +698,9 @@ function termsAskedIn(
     const { label, category } = term;
     // "Spanish-language communications" are not the soft skill.
     if (label === "communications") return false;
-    if (isNeverAskedFor(label) || isOwnName(label) || isOnlyATeam(text, label)) return false;
+    if (isNeverAskedFor(label) || isOwnName(label) || isOnlyATeam(text, label) || isPiece(text, term)) return false;
+    // "Interpersonal" lacks its noun.
+    if (/^\S+al$/i.test(label) && isSoftSkill(label)) return false;
     if (isHiringWord(label) && !isPeopleJob) return isAsked(term) && isDutyInHiring(label);
     if (isSoftSkill(label) || category === "language") return isAsked(term);
     if (category === "organisation") return false;
@@ -601,10 +716,11 @@ function termsAskedIn(
     if (isFieldOfStudy(label) && !label.includes(" ")) return DEGREE_NEARBY.test(lineAround(text, term.offset));
     return true;
   };
-  const read = candidateTerms(text, "posting");
+  const read = candidateTerms(text, "posting").map(withBareCertificate);
+  const kept = read.filter(canBeAsked);
   const candidates: Requirement[] = [
-    ...read.filter(canBeAsked).map((term): Requirement => ({ ...term, confidence: 0 })),
-    ...requirementsByGrammar(askedText, read).filter(({ label }) => !isOwnName(label)),
+    ...kept.map((term): Requirement => ({ ...term, confidence: 0 })),
+    ...requirementsByGrammar(askedText, read, kept).filter(({ label }) => !isOwnName(label)),
   ];
   const inEmployer = new Set(matchTerms(candidates.map((term) => term.label), employer ?? ""));
   const isEnough = candidates.filter((term) => isAsked(term) && !isSoftSkill(term.label)).length >= ENOUGH_TERMS;
@@ -629,8 +745,8 @@ function termsAskedIn(
   );
   const hard = labels.filter((label, index) => !isSoftSkill(label) && (always.has(label) || index < FILL_UP_TO));
   const confidence = new Map(candidates.map((term) => [term.label, term.confidence]));
-  const kept = mostCertain(hard, confidence, MAX_TERMS);
-  return [...kept, ...labels.filter(isSoftSkill).slice(0, Math.min(MAX_SOFT_SKILLS, MAX_TERMS - kept.length))];
+  const chosen = mostCertain(hard, confidence, MAX_TERMS);
+  return [...chosen, ...labels.filter(isSoftSkill).slice(0, Math.min(MAX_SOFT_SKILLS, MAX_TERMS - chosen.length))];
 }
 
 function fromJsonLd(html: string, url: string | null): ParsedPosting | null {
@@ -690,7 +806,8 @@ function couldBeTitle(text: string): boolean {
 }
 
 function namesAJob(text: string): boolean {
-  if (!couldBeTitle(text) || /[:@]/.test(text)) return false;
+  // "Barista certificate" is asked for.
+  if (!couldBeTitle(text) || /[:@]|\b(?:licen[cs]e|licensure|certificat(?:e|ion)|qualification)$/i.test(text)) return false;
   return candidateTerms(text, "posting").some((term) => term.category === "title" && /^\p{Lu}/u.test(term.label));
 }
 
@@ -707,6 +824,9 @@ function titleLine(lines: readonly PostingLine[], firstHeading: string | null): 
   // A copied page often says the title twice, and other jobs in its menu once.
   const repeated = jobs.find((text, index) => jobs.indexOf(text) !== index);
   if (repeated !== undefined) return repeated;
+  // "Night Porter - 4 shifts a week, free meals, live-in available - Ambleside"
+  const beforeDash = opening.length > 90 && opening.length <= 200 ? opening.split(/ [-\u2013|] /)[0]! : "";
+  if (namesAJob(beforeDash)) return beforeDash;
   if (!couldBeTitle(opening)) return jobs[0] ?? null;
   return top.slice(0, 12).find((line) => jobs.includes(line.text))?.text ?? opening;
 }
