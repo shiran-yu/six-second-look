@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { imageSize } from "./imageSize.ts";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, deleteLook, randomKey } from "./looks.ts";
 import { MOST_TERMS, MOST_TESTED_TERMS, termsOf, uncountFinishedLook } from "./results.ts";
@@ -20,7 +21,7 @@ const POSTING_LIFETIME_MS = 40 * DAY;
 
 const IMAGE_TYPES = ["image/webp", "image/png", "image/jpeg"];
 export const MOST_IMAGE_BYTES = 400 * 1024;
-export const IMAGE_TOO_LARGE = "The page image is too large. It can be 400 kB at most.";
+export const IMAGE_TOO_LARGE = "The page image is too large. It can be 400 kB and 10,000 pixels a side at most.";
 const MOST_IMAGE_PIXELS = 10_000;
 const BLUR_DATA_URL = /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 const MOST_BLUR_CHARACTERS = 6 * 1024;
@@ -56,18 +57,11 @@ export function checkImageType(type: string | undefined): void {
   if (!IMAGE_TYPES.includes(type ?? "")) throw new ConvexError(NOT_AN_IMAGE);
 }
 
-const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const JPEG_START = [0xff, 0xd8, 0xff];
-const RIFF = [0x52, 0x49, 0x46, 0x46];
-const WEBP = [0x57, 0x45, 0x42, 0x50]; // after RIFF and four bytes of length
-
-/** Throws unless the file starts like one of those formats, whatever its label says. */
+/** Throws unless the file has the header of one of those formats, whatever its label says. */
 export function checkImageBytes(bytes: Uint8Array): void {
-  const has = (expected: readonly number[], from = 0) =>
-    expected.every((byte, index) => bytes[from + index] === byte);
-  if (!has(PNG_START) && !has(JPEG_START) && !(has(RIFF) && has(WEBP, 8))) {
-    throw new ConvexError(NOT_AN_IMAGE);
-  }
+  const size = imageSize(bytes);
+  if (size === null) throw new ConvexError(NOT_AN_IMAGE);
+  if (!isPixelLength(size.width) || !isPixelLength(size.height)) throw new ConvexError(IMAGE_TOO_LARGE);
 }
 
 // A throw undoes the whole mutation, a deletion too, so sweepUploads removes refused files.
