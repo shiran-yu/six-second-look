@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T21:43:15Z
+- **Last updated:** 2026-12-22T22:41:06Z
 
 ## Partner evidence
 
@@ -129,3 +129,15 @@ whole word index as it loaded; it is now built on first use, about 20 ms in
 place of 100 (`shared/terms.ts`). A real AssemblyAI run is recorded, and its
 stray comma showed that "food, hygiene" was not credited as "food hygiene". It is
 now (`tests/e2e/partners.ts`, `tests/data/partner-runs.json`).
+
+### 2026-12-22 - the posting reader, measured on real postings
+Two AI readers marked what 64 public job postings ask for. The reader found 39% of
+what both had marked, and took headings such as "Minimum Qualifications" for
+certificates. It now also reads the grammar of the lines: lists after "experience
+with", the objects of duties, licences by the work they are for
+(`shared/phrases.ts`, `shared/grammar.ts`). Pay, perks and legal text are cut
+sentence by sentence, so a posting pasted as one paragraph keeps its requirements
+(`shared/posting.ts`). On the 32 postings no rule was written for it finds 51%,
+and 74% of its terms were marked by a reader. Three of the 12 published resumes now
+get other test terms, so we measured those again with new readers: 7 of 60 absent
+terms hinted at, guessers at 62 and 53 (`tests/data/absent-terms.json`).

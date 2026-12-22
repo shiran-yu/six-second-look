@@ -35,16 +35,16 @@ test("the measured terms are the ones the app chooses today", () => {
   }
 });
 
-test("10 of 60 absent terms were hinted at by the page, and none was on it", () => {
+test("7 of 60 absent terms were hinted at by the page, and none was on it", () => {
   const verdicts = measured.flatMap(({ absent, readers }) =>
     absent.map((term) => readers.map((reader) => reader.find((row) => row.term === term)?.verdict)),
   );
   assert.equal(verdicts.length, 60);
-  assert.equal(verdicts.filter((pair) => pair.includes("suggested")).length, 10);
+  assert.equal(verdicts.filter((pair) => pair.includes("suggested")).length, 7);
   assert.equal(verdicts.filter((pair) => pair.includes("said")).length, 0);
 });
 
-test("a careful guesser who never saw the page scores about 50", () => {
+test("a careful guesser who never saw the page scores more than 50", () => {
   const share = (picked: string[], terms: string[]) =>
     terms.filter((term) => picked.includes(term)).length / terms.length;
   const scores = [0, 1].map((guesser) => {
@@ -53,5 +53,5 @@ test("a careful guesser who never saw the page scores about 50", () => {
     );
     return Math.round((100 * perPage.reduce((sum, score) => sum + score, 0)) / perPage.length);
   });
-  assert.deepEqual(scores, [58, 49]);
+  assert.deepEqual(scores, [62, 53]);
 });

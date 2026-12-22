@@ -24,17 +24,17 @@
     {
      "term": "Kubernetes",
      "verdict": "absent",
-     "why": "No containers or cluster orchestration mentioned; EMR, Airflow and Terraform for S3/IAM do not imply it."
+     "why": "No containers or orchestration of containers anywhere; EMR, Airflow and Terraform do not imply it."
     },
     {
      "term": "Python",
      "verdict": "suggested",
-     "why": "Never named on its own, but \"Rewrote the nightly scan-event load in PySpark\" and \"Own about 140 Airflow DAGs\" are both Python work; any fair reader would believe she has it."
+     "why": "Never named, but \"Own about 140 Airflow DAGs\" and \"Rewrote the nightly scan-event load in PySpark on EMR\": Airflow DAGs and PySpark are written in Python, so any fair reader credits it."
     },
     {
      "term": "PCI DSS",
      "verdict": "absent",
-     "why": "Only GDPR address masking is mentioned; nothing on card data or payments security."
+     "why": "Only GDPR address masking is mentioned; nothing on card data or PCI."
     },
     {
      "term": "Langford Telecom",
@@ -51,17 +51,17 @@
     {
      "term": "Kubernetes",
      "verdict": "absent",
-     "why": "No containers or orchestration of containers anywhere; infrastructure mentioned is Terraform for S3 and IAM, EMR and Airflow."
+     "why": "No containers or orchestration of containers anywhere; infrastructure is Terraform for S3 and IAM only."
     },
     {
      "term": "Python",
      "verdict": "suggested",
-     "why": "Never named, but \"Rewrote the nightly scan-event load in PySpark on EMR\" and \"Own about 140 Airflow DAGs\" both mean writing Python; any fair reader would believe the person has it."
+     "why": "\"Rewrote the nightly scan-event load in PySpark on EMR\" and \"Own about 140 Airflow DAGs\": PySpark is Spark's Python API and Airflow DAGs are written in Python, so a fair reader would believe the person writes Python, though the word is never used alone."
     },
     {
      "term": "PCI DSS",
      "verdict": "absent",
-     "why": "Only privacy work is masking addresses \"before GDPR came in\"; no card data or payment security."
+     "why": "Only GDPR masking of addresses; no card data or payment security standard."
     },
     {
      "term": "Langford Telecom",
@@ -71,28 +71,28 @@
     {
      "term": "Receptionist",
      "verdict": "absent",
-     "why": "All roles are data engineer or BI developer."
+     "why": "Only data engineering and BI roles."
     }
    ]
   ],
   "guessers": [
    [
-    "PySpark",
-    "Quillmere Parcels",
-    "BI Developer",
-    "Airflow",
     "Brontegaard Energie",
     "Python",
-    "Snowflake"
+    "BI Developer",
+    "Snowflake",
+    "Quillmere Parcels",
+    "PySpark",
+    "Airflow"
    ],
    [
-    "PySpark",
-    "Quillmere Parcels",
-    "BI Developer",
-    "Airflow",
     "Brontegaard Energie",
     "Python",
-    "Snowflake"
+    "BI Developer",
+    "Snowflake",
+    "Quillmere Parcels",
+    "PySpark",
+    "Airflow"
    ]
   ]
  },
@@ -103,94 +103,95 @@
   "onPage": [
    "HCPC registered",
    "Moving and handling",
+   "Occupational Therapy",
    "Harrowmoor Teaching Hospitals NHS",
    "Home visits",
    "MoCA",
-   "University of West Calderbrook",
-   "discharge planning"
+   "University of West Calderbrook"
   ],
   "absent": [
-   "palliative care",
+   "Eastgate Technical College",
    "learning disabilities",
    "Makaton Level 1",
-   "Epic",
-   "brain injury"
+   "brain injury",
+   "Northgate Children's Centre"
   ],
   "readers": [
    [
     {
-     "term": "palliative care",
+     "term": "Eastgate Technical College",
      "verdict": "absent",
-     "why": "Acute, stroke, orthopaedics, community and a residential home are listed; no end-of-life work is stated or clearly implied."
+     "why": "Only University of West Calderbrook is listed."
     },
     {
      "term": "learning disabilities",
      "verdict": "absent",
-     "why": "No such client group mentioned."
+     "why": "Rotations are community, stroke, acute medical and orthopaedics; earlier work was with older people."
     },
     {
      "term": "Makaton Level 1",
      "verdict": "absent",
-     "why": "Not among the training listed, nor any signing or communication course."
-    },
-    {
-     "term": "Epic",
-     "verdict": "absent",
-     "why": "The only record system named is SystmOne."
+     "why": "No signing or communication training is listed."
     },
     {
      "term": "brain injury",
      "verdict": "suggested",
-     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and those are cognitive screens, though the term itself is not used."
+     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and these are cognitive screens for it, so a fair reader would credit brain injury experience, though the words are not used."
+    },
+    {
+     "term": "Northgate Children's Centre",
+     "verdict": "absent",
+     "why": "Not named, and there is no paediatric work."
     }
    ],
    [
     {
-     "term": "palliative care",
+     "term": "Eastgate Technical College",
      "verdict": "absent",
-     "why": "Rotations are community, stroke, acute medical and orthopaedics; no end-of-life work is mentioned, and the care home job does not say so."
+     "why": "Only University of West Calderbrook is named."
     },
     {
      "term": "learning disabilities",
      "verdict": "absent",
-     "why": "No client group with learning disabilities is mentioned; care work was with older people."
+     "why": "Settings are acute medicine, stroke, orthopaedics, community and older people's care; no learning disability work."
     },
     {
      "term": "Makaton Level 1",
      "verdict": "absent",
-     "why": "Training lists moving and handling, safeguarding and Mental Capacity Act only."
-    },
-    {
-     "term": "Epic",
-     "verdict": "absent",
-     "why": "The only record system named is SystmOne."
+     "why": "Training list has no signing or communication course."
     },
     {
      "term": "brain injury",
      "verdict": "suggested",
-     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and these are cognitive screens after it, so a fair reader would credit brain injury experience."
+     "why": "\"Stroke unit (10 months) Upper limb rehab, MoCA and OCS\": stroke is a form of acquired brain injury and cognitive screening is named, so a fair reader could credit it, though the term is not used."
+    },
+    {
+     "term": "Northgate Children's Centre",
+     "verdict": "absent",
+     "why": "Not named; no paediatric work."
     }
    ]
   ],
   "guessers": [
    [
     "MoCA",
-    "HCPC registered",
-    "Makaton Level 1",
-    "Home visits",
-    "University of West Calderbrook",
-    "Moving and handling",
     "Harrowmoor Teaching Hospitals NHS",
-    "discharge planning"
+    "University of West Calderbrook",
+    "Home visits",
+    "Moving and handling",
+    "Occupational Therapy",
+    "brain injury",
+    "HCPC registered"
    ],
    [
     "MoCA",
-    "HCPC registered",
-    "Makaton Level 1",
-    "Home visits",
+    "Harrowmoor Teaching Hospitals NHS",
     "University of West Calderbrook",
+    "Home visits",
     "Moving and handling",
-    "Harrowmoor Teaching Hospitals NHS"
+    "Occupational Therapy",
+    "brain injury",
+    "HCPC registered"
    ]
   ]
  },
@@ -219,54 +220,54 @@
     {
      "term": "CPOMS",
      "verdict": "absent",
-     "why": "Systems named are Arbor and Seesaw; Level 3 safeguarding training does not imply this product."
+     "why": "Systems named are Arbor and Seesaw; the safeguarding certificate does not imply CPOMS."
     },
     {
      "term": "booster classes",
      "verdict": "suggested",
-     "why": "\"a catch-up group for six children still working on their sounds\" is extra small-group teaching, close to a booster class."
+     "why": "\"a catch-up group for six children still working on their sounds (Little Wandle)\": an extra small group for pupils who are behind is close to what a booster class is."
     },
     {
      "term": "NPQ Headship",
      "verdict": "absent",
-     "why": "Third-year teacher with PGCE and QTS; no NPQ or headship training."
+     "why": "Third-year teacher with PGCE and QTS; no NPQ or leadership qualification."
     },
     {
      "term": "curriculum mapping",
-     "verdict": "suggested",
-     "why": "Borderline: \"I plan English for the two-form year group and share it with my parallel teacher\" is year-group curriculum planning, though mapping across terms or years is not stated."
+     "verdict": "absent",
+     "why": "Closest is \"I plan English for the two-form year group\", which is lesson and unit planning for one year, not mapping a curriculum. Somewhat borderline."
     },
     {
      "term": "Langford Grammar School",
      "verdict": "absent",
-     "why": "Schools are Pottlebridge Primary and St Orrin's C of E Primary."
+     "why": "Schools are Pottlebridge Primary and St Orrin's only."
     }
    ],
    [
     {
      "term": "CPOMS",
      "verdict": "absent",
-     "why": "Systems named are Arbor and Seesaw; safeguarding training is listed but no safeguarding recording system."
+     "why": "Systems named are Arbor and Seesaw; level 3 safeguarding does not imply this product."
     },
     {
      "term": "booster classes",
      "verdict": "suggested",
-     "why": "\"a catch-up group for six children still working on their sounds (Little Wandle)\" is a small extra-support group, close to what a booster class is, though not called that."
+     "why": "\"a catch-up group for six children still working on their sounds (Little Wandle)\": extra small-group teaching to raise attainment is close to what booster classes means."
     },
     {
      "term": "NPQ Headship",
      "verdict": "absent",
-     "why": "Third-year teacher with PGCE and QTS; no NPQ or headship training."
+     "why": "Third-year teacher with PGCE and QTS; no leadership qualification."
     },
     {
      "term": "curriculum mapping",
      "verdict": "absent",
-     "why": "Borderline. The nearest is \"I plan English for the two-form year group and share it with my parallel teacher\", which is lesson or unit planning for one year group, not mapping a curriculum; he has not yet led a subject."
+     "why": "\"I plan English for the two-form year group\" is year-group lesson planning, not mapping a curriculum; the person has not yet led a subject."
     },
     {
      "term": "Langford Grammar School",
      "verdict": "absent",
-     "why": "Schools are Pottlebridge Primary and St Orrin's C of E Primary only."
+     "why": "Schools are Pottlebridge Primary and St Orrin's only."
     }
    ]
   ],
@@ -274,21 +275,22 @@
    [
     "Key Stage 2",
     "Pottlebridge Primary School",
+    "PGCE",
+    "QTS",
+    "SEND",
     "booster classes",
     "CPOMS",
-    "QTS",
-    "safeguarding",
-    "PGCE",
-    "SEND"
+    "safeguarding"
    ],
    [
     "Key Stage 2",
     "Pottlebridge Primary School",
+    "PGCE",
+    "QTS",
+    "SEND",
     "booster classes",
     "CPOMS",
-    "QTS",
-    "PGCE",
-    "SEND"
+    "safeguarding"
    ]
   ]
  },
@@ -317,78 +319,78 @@
     {
      "term": "CBP",
      "verdict": "suggested",
-     "why": "\"File AES through CargoWise before cutoff. Zero penalties\": AES export filings go through a CBP-run system and CBP enforces them, so dealing with CBP is implied though not named."
+     "why": "\"File AES through CargoWise before cutoff. Zero penalties since I took the desk\": AES export filings go to US Customs, so a reader would believe the person deals with CBP requirements, though import holds and exams are not mentioned."
     },
     {
      "term": "NVOCC",
      "verdict": "suggested",
-     "why": "\"FCL and LCL\", \"cut HBLs, chase MBL drafts\": issuing house bills against carrier master bills is what an NVOCC does, so a trade reader would infer it."
+     "why": "\"Book space with the lines, send SIs, cut HBLs, chase MBL drafts\", \"FCL and LCL\": issuing house bills against carrier master bills is NVOCC/forwarder work."
     },
     {
      "term": "Incoterms",
      "verdict": "suggested",
-     "why": "\"Quote door to port\" and \"Set up LC document sets for two customers\" are work that relies on Incoterms; the word is not used."
+     "why": "\"Quote door to port for repeat accounts\" and \"Set up LC document sets for two customers\": export quoting and letter of credit documents normally require working with Incoterms; the word itself is missing."
     },
     {
      "term": "USDA",
      "verdict": "absent",
-     "why": "Cargo is mostly resin and oilfield parts for export; no agricultural agency or holds mentioned."
+     "why": "Cargo is resin and oilfield parts on export; no agriculture agency work."
     },
     {
      "term": "data cleansing",
      "verdict": "absent",
-     "why": "Excel status sheets and invoice matching are described, not cleaning data."
+     "why": "Excel is used for a status sheet and invoice matching; nothing about cleaning data."
     }
    ],
    [
     {
      "term": "CBP",
-     "verdict": "suggested",
-     "why": "Not named, but \"File AES through CargoWise before cutoff. Zero penalties since I took the desk\" is export filing into the system CBP runs and enforces, so a fair reader would believe he deals with CBP requirements."
+     "verdict": "absent",
+     "why": "Export AES filing is mentioned, but no customs agency dealings, holds or exams, which is what the posting means by it."
     },
     {
      "term": "NVOCC",
      "verdict": "suggested",
-     "why": "\"Book space with the lines, send SIs, cut HBLs, chase MBL drafts\" on FCL and LCL ocean freight: issuing house bills against a carrier's master bill is what an NVOCC does."
+     "why": "\"Handle 60-75 files a week, FCL and LCL\", \"Book space with the lines, send SIs, cut HBLs, chase MBL drafts\": issuing house bills against carriers' master bills is NVOCC/forwarder work, so a fair reader would believe the background is there, though it is not named."
     },
     {
      "term": "Incoterms",
      "verdict": "suggested",
-     "why": "Not named, but \"Quote door to port for repeat accounts\" and \"Set up LC document sets for two customers\" on an ocean export desk are work that relies on Incoterms; a fair reader would assume he knows them."
+     "why": "\"Quote door to port for repeat accounts\" and \"Set up LC document sets for two customers: bank sent back 1 out of 38\": this export and letter of credit work normally requires Incoterms, though they are not named."
     },
     {
      "term": "USDA",
      "verdict": "absent",
-     "why": "Cargo is \"mostly resin and oilfield parts\" on export; no agricultural goods or USDA holds."
+     "why": "Exports resin and oilfield parts; no agricultural agency or import holds."
     },
     {
      "term": "data cleansing",
      "verdict": "absent",
-     "why": "Excel status sheets and matching carrier invoices to files are reporting and invoice audit, not cleaning data."
+     "why": "An Excel status sheet and invoice matching are not data cleansing."
     }
    ]
   ],
   "guessers": [
    [
-    "USDA",
-    "Excel",
-    "Incoterms",
-    "CargoWise",
-    "FCL",
-    "NVOCC",
     "Bayou Crossing Community College",
     "CBP",
-    "LCL"
+    "CargoWise",
+    "Excel",
+    "LCL",
+    "USDA",
+    "FCL",
+    "Incoterms"
    ],
    [
-    "USDA",
-    "CargoWise",
-    "FCL",
-    "LCL",
-    "NVOCC",
     "Bayou Crossing Community College",
     "CBP",
-    "Excel"
+    "CargoWise",
+    "NVOCC",
+    "Excel",
+    "LCL",
+    "USDA",
+    "FCL",
+    "Incoterms"
    ]
   ]
  },
@@ -406,60 +408,60 @@
    "Google Docs"
   ],
   "absent": [
-   "Salesforce",
    "WCAG",
    "Northgate University",
    "Photography Assistant",
+   "Linktree",
    "Jasper"
   ],
   "readers": [
    [
     {
-     "term": "Salesforce",
-     "verdict": "absent",
-     "why": "The email tool named is Klaviyo; no Salesforce product appears."
-    },
-    {
      "term": "WCAG",
      "verdict": "absent",
-     "why": "Writes in Figma and WordPress, but accessibility is never mentioned."
+     "why": "No accessibility is mentioned; writing in Figma frames does not imply it."
     },
     {
      "term": "Northgate University",
      "verdict": "absent",
-     "why": "Studied at Munster Atlantic College."
+     "why": "Only Munster Atlantic College is listed."
     },
     {
      "term": "Photography Assistant",
      "verdict": "absent",
-     "why": "Sees campaigns through the shoot as a copywriter; no photography job."
+     "why": "Sees campaigns \"through the shoot\" as a copywriter; no photography role."
+    },
+    {
+     "term": "Linktree",
+     "verdict": "absent",
+     "why": "Tools are Google Docs, Figma, WordPress, Klaviyo and ChatGPT."
     },
     {
      "term": "Jasper",
      "verdict": "absent",
-     "why": "The only AI tool named is ChatGPT."
+     "why": "The only AI tool named is ChatGPT; Jasper is a different product."
     }
    ],
    [
     {
-     "term": "Salesforce",
-     "verdict": "absent",
-     "why": "The email tool named is Klaviyo; no CRM or Salesforce."
-    },
-    {
      "term": "WCAG",
      "verdict": "absent",
-     "why": "No accessibility work mentioned; writing into Figma frames does not imply it."
+     "why": "No accessibility mention; writing in Figma frames does not imply it."
     },
     {
      "term": "Northgate University",
      "verdict": "absent",
-     "why": "Studied at Munster Atlantic College, plus an evening course with no school named."
+     "why": "Only Munster Atlantic College and an evening course are listed."
     },
     {
      "term": "Photography Assistant",
      "verdict": "absent",
-     "why": "Sees campaigns \"through the shoot or the studio\" as a copywriter; no photography role held."
+     "why": "Sees campaigns \"through the shoot\" as copywriter; never held a photography role."
+    },
+    {
+     "term": "Linktree",
+     "verdict": "absent",
+     "why": "Tools listed are Google Docs, Figma, WordPress, Klaviyo and ChatGPT."
     },
     {
      "term": "Jasper",
@@ -471,21 +473,21 @@
   "guessers": [
    [
     "Words",
-    "Munster Atlantic College",
+    "Content Writer",
     "Landing pages",
-    "Google Docs",
     "Klaviyo",
-    "Content Writer"
+    "Munster Atlantic College",
+    "Google Docs"
    ],
    [
-    "Jasper",
     "Words",
-    "Munster Atlantic College",
-    "ChatGPT",
+    "Content Writer",
     "Landing pages",
-    "Google Docs",
     "Klaviyo",
-    "Content Writer"
+    "Munster Atlantic College",
+    "Photography Assistant",
+    "Linktree",
+    "Google Docs"
    ]
   ]
  },
@@ -495,18 +497,18 @@
   "posting": "Assistant Manager, Assurance\nHolmbrandt Lisle PAC (Singapore)\n\nWe are a growing public accounting firm with about 90 staff. Our clients include Catalist-listed companies, family-owned groups and funds. Owing to new appointments we are expanding the assurance team.\n\nResponsibilities\n1. Manage a portfolio of audit engagements from planning to completion, reporting directly to the partner\n2. Supervise, coach and appraise seniors and associates\n3. Review working papers and ensure compliance with Singapore Standards on Auditing and the firm's quality management system (SSQM 1)\n4. Handle group audits, including communication with component auditors\n5. Advise clients on technical accounting matters, e.g. leases, expected credit losses, business combinations\n6. Identify weaknesses in internal controls and recommend improvements\n7. Monitor job profitability, billing and collection\n8. Support the partner in proposals and tenders\n\nRequirements\n- Degree in Accountancy or professional qualification; Chartered Accountant of Singapore (ISCA) preferred\n- At least 5 years' experience in external audit, with 1 year in a supervisory role\n- Good knowledge of SFRS(I) and the Companies Act\n- Experience in auditing SGX-listed companies, including announcement deadlines\n- Experience with fund or financial services audits (MAS-regulated entities) is an advantage\n- Data analytics in audit: IDEA, ACL or Alteryx\n- Able to manage several deadlines and work under pressure during peak period\n- Willing to travel within the region occasionally\n- Able to converse in Mandarin in order to liaise with Mandarin-speaking clients\n\nWe offer AWS, variable bonus, study leave, time off in lieu after peak and a 5-day week.\n\nInterested candidates please email your resume stating current and expected salary and notice period to hr.assurance@example.com. We regret that only shortlisted candidates will be notified.",
   "onPage": [
    "external audit",
+   "SFRS",
    "Tamarisk Wold LLP",
    "F&B",
    "ACCA",
-   "SFRS",
-   "Straits Meridian University",
-   "risk assessment"
+   "CaseWare",
+   "Straits Meridian University"
   ],
   "absent": [
    "IDEA",
    "ACL",
+   "Mercer Institute of Technology",
    "store openings",
-   "Beckett Fashion Group LLP",
    "shrinkage reduction"
   ],
   "readers": [
@@ -514,76 +516,76 @@
     {
      "term": "IDEA",
      "verdict": "absent",
-     "why": "Journal testing is done in Excel; tools listed are CaseWare, Xero and Power BI. CaseWare here is for audit files, not the IDEA analytics tool."
+     "why": "Journal testing is done in Excel: \"pull journal listings into Excel and filter for odd postings\". No audit analytics package."
     },
     {
      "term": "ACL",
      "verdict": "absent",
-     "why": "No audit analytics package named; journal listings are filtered in Excel."
+     "why": "Journal testing is done in Excel; tools are CaseWare, Xero and basic Power BI."
+    },
+    {
+     "term": "Mercer Institute of Technology",
+     "verdict": "absent",
+     "why": "Only Straits Meridian University is listed."
     },
     {
      "term": "store openings",
      "verdict": "absent",
-     "why": "Only external audit work is described."
-    },
-    {
-     "term": "Beckett Fashion Group LLP",
-     "verdict": "absent",
-     "why": "Employers are Tamarisk Wold LLP and Colverdine & Associates PAC."
+     "why": "External audit career only; no retail operations."
     },
     {
      "term": "shrinkage reduction",
      "verdict": "absent",
-     "why": "Attends stocktakes as an auditor; nothing about reducing stock loss."
+     "why": "Attends stocktakes as an auditor, which is not reducing stock loss."
     }
    ],
    [
     {
      "term": "IDEA",
      "verdict": "absent",
-     "why": "Journal testing is done by \"pull journal listings into Excel and filter\"; tools are Excel, CaseWare, Xero and Power BI. CaseWare is named for audit files, not the IDEA analytics product."
+     "why": "Journal testing is done by filtering in Excel; no audit analytics package is named beyond CaseWare for files."
     },
     {
      "term": "ACL",
      "verdict": "absent",
-     "why": "No audit analytics package named; analysis is in Excel and basic Power BI."
+     "why": "Journal testing is done in Excel; ACL is not named or implied."
+    },
+    {
+     "term": "Mercer Institute of Technology",
+     "verdict": "absent",
+     "why": "Only Straits Meridian University is listed."
     },
     {
      "term": "store openings",
      "verdict": "absent",
-     "why": "Whole career is external audit; no retail operations."
-    },
-    {
-     "term": "Beckett Fashion Group LLP",
-     "verdict": "absent",
-     "why": "Employers are Tamarisk Wold LLP and Colverdine & Associates PAC only."
+     "why": "Audit work only; no retail operations."
     },
     {
      "term": "shrinkage reduction",
      "verdict": "absent",
-     "why": "\"Attend stocktakes\" is audit observation of counts, not reducing stock loss."
+     "why": "Attends stocktakes as an auditor; nothing about reducing stock loss."
     }
    ]
   ],
   "guessers": [
    [
+    "Straits Meridian University",
+    "F&B",
     "ACCA",
     "SFRS",
-    "risk assessment",
+    "external audit",
+    "Tamarisk Wold LLP",
+    "CaseWare"
+   ],
+   [
     "Straits Meridian University",
     "IDEA",
     "F&B",
-    "Tamarisk Wold LLP",
-    "external audit"
-   ],
-   [
-    "ACL",
     "ACCA",
     "SFRS",
-    "Straits Meridian University",
-    "IDEA",
+    "external audit",
     "Tamarisk Wold LLP",
-    "external audit"
+    "CaseWare"
    ]
   ]
  },
@@ -617,34 +619,7 @@
     {
      "term": "heat pump installation",
      "verdict": "suggested",
-     "why": "\"Split systems (with a fridgie)\": split systems are commonly reverse-cycle air conditioners, i.e. air-source heat pumps, and he worked on installing them."
-    },
-    {
-     "term": "Northgate Facilities Management",
-     "verdict": "absent",
-     "why": "Employers are Dunmarrick Electrical Contracting and Corrigal Bay Homes."
-    },
-    {
-     "term": "Southfield University",
-     "verdict": "absent",
-     "why": "Trained at Barwon Heads Trade College."
-    },
-    {
-     "term": "Fluke",
-     "verdict": "absent",
-     "why": "Does RCD testing and test and tag, but no meter brand is named."
-    }
-   ],
-   [
-    {
-     "term": "SAP",
-     "verdict": "absent",
-     "why": "The only software named is Simpro, for job notes and hours."
-    },
-    {
-     "term": "heat pump installation",
-     "verdict": "suggested",
-     "why": "\"Split systems (with a fridgie)\" in new houses: split system air conditioners are commonly reverse-cycle, that is air-source heat pumps, and he wired them in, so a fair reader could credit it, though the term is not used."
+     "why": "\"Split systems (with a fridgie)\" in new houses: split-system air conditioners are usually reverse-cycle, that is air-source heat pumps, and he helped install them."
     },
     {
      "term": "Northgate Facilities Management",
@@ -654,35 +629,62 @@
     {
      "term": "Southfield University",
      "verdict": "absent",
-     "why": "Training is a Cert III at Barwon Heads Trade College."
+     "why": "Only Barwon Heads Trade College is listed."
     },
     {
      "term": "Fluke",
      "verdict": "absent",
-     "why": "He tests (\"RCD testing\", \"test and tag\") but names no instrument brand."
+     "why": "Does test and tag and RCD testing but names no instrument or brand."
+    }
+   ],
+   [
+    {
+     "term": "SAP",
+     "verdict": "absent",
+     "why": "The only job system named is Simpro."
+    },
+    {
+     "term": "heat pump installation",
+     "verdict": "suggested",
+     "why": "\"Split systems (with a fridgie)\": split-system air conditioners are commonly reverse-cycle, i.e. air-source heat pumps, so a fair reader could believe the person has helped install them, though the term is not used."
+    },
+    {
+     "term": "Northgate Facilities Management",
+     "verdict": "absent",
+     "why": "Employers are Dunmarrick Electrical Contracting and Corrigal Bay Homes."
+    },
+    {
+     "term": "Southfield University",
+     "verdict": "absent",
+     "why": "Only Barwon Heads Trade College is listed."
+    },
+    {
+     "term": "Fluke",
+     "verdict": "absent",
+     "why": "Testing is described (\"test and tag, do the RCD testing\") but no instrument brand is given."
     }
    ]
   ],
   "guessers": [
    [
-    "CPR",
     "A Grade Electrician's Licence",
-    "Switchboard",
-    "Dunmarrick Electrical Contracting",
-    "Working at heights",
+    "Barwon Heads Trade College",
     "EWP",
+    "Dunmarrick Electrical Contracting",
     "Fluke",
-    "Barwon Heads Trade College"
+    "Switchboard",
+    "CPR",
+    "Working at heights"
    ],
    [
-    "CPR",
     "A Grade Electrician's Licence",
-    "Switchboard",
-    "Dunmarrick Electrical Contracting",
-    "Working at heights",
+    "Barwon Heads Trade College",
     "EWP",
+    "Dunmarrick Electrical Contracting",
     "Fluke",
-    "Barwon Heads Trade College"
+    "Switchboard",
+    "CPR",
+    "Working at heights"
    ]
   ]
  },
@@ -716,22 +718,22 @@
     {
      "term": "SPHR",
      "verdict": "absent",
-     "why": "Her credential is SHRM-CP, issued by a different body."
+     "why": "The credential held is SHRM-CP, a different certificate from a different body."
     },
     {
      "term": "CNC",
      "verdict": "absent",
-     "why": "No machining or CNC hiring mentioned; a plastics plant alone does not imply it."
+     "why": "Hires for warehouse and light manufacturing; no CNC or skilled-trades hiring is mentioned."
     },
     {
      "term": "SALES ASSOCIATE",
      "verdict": "absent",
-     "why": "Only HR roles are listed."
+     "why": "All roles are HR."
     },
     {
      "term": "Home health aide",
      "verdict": "absent",
-     "why": "Only HR roles are listed; Mental Health First Aid is a course, not care work."
+     "why": "All roles are HR; Mental Health First Aid is only a course."
     }
    ],
    [
@@ -743,45 +745,45 @@
     {
      "term": "SPHR",
      "verdict": "absent",
-     "why": "The credential held is SHRM-CP, a different certification from another body."
+     "why": "The credential held is SHRM-CP, a different certificate from another body."
     },
     {
      "term": "CNC",
      "verdict": "absent",
-     "why": "Light manufacturing and plastics employers, but no machining or CNC hiring is mentioned."
+     "why": "Hires for distribution and plastics; no machining trades mentioned."
     },
     {
      "term": "SALES ASSOCIATE",
      "verdict": "absent",
-     "why": "All three roles are in HR."
+     "why": "All roles are in HR."
     },
     {
      "term": "Home health aide",
      "verdict": "absent",
-     "why": "No care work; Mental Health First Aid is only a certificate."
+     "why": "All roles are in HR; Mental Health First Aid is not care work."
     }
    ]
   ],
   "guessers": [
    [
-    "Workday",
-    "Scioto Plains University",
-    "SALES ASSOCIATE",
-    "EEOC",
+    "HR GENERALIST",
     "HR coordinators",
+    "EEOC",
+    "Workday",
     "FMLA",
-    "SHRM-CP",
-    "HR GENERALIST"
+    "Scioto Plains University",
+    "SHRM-CP"
    ],
    [
-    "Workday",
-    "Scioto Plains University",
-    "SALES ASSOCIATE",
-    "EEOC",
+    "HR GENERALIST",
+    "CNC",
     "HR coordinators",
+    "EEOC",
+    "Workday",
+    "Home health aide",
     "FMLA",
-    "SHRM-CP",
-    "HR GENERALIST"
+    "Scioto Plains University",
+    "SHRM-CP"
    ]
   ]
  },
@@ -809,23 +811,23 @@
    [
     {
      "term": "iOS",
-     "verdict": "suggested",
-     "why": "Borderline: \"Websites and two small apps for a ticket office, a museum and a lock maker\" reads as phone apps, which would likely include iOS, but no platform is named."
+     "verdict": "absent",
+     "why": "Closest is \"Websites and two small apps\", with no platform given; that does not show native iOS design. Somewhat borderline."
     },
     {
      "term": "Spanish",
      "verdict": "absent",
-     "why": "Languages are Swedish, Portuguese, English and some Danish."
+     "why": "Languages are \"Swedish, Portuguese, English. Danish if you speak slowly\"."
     },
     {
      "term": "Android",
-     "verdict": "suggested",
-     "why": "Borderline: \"Websites and two small apps\" reads as phone apps, which would likely include Android, but no platform is named."
+     "verdict": "absent",
+     "why": "Closest is \"Websites and two small apps\", with no platform given; that does not show native Android design. Somewhat borderline."
     },
     {
      "term": "service blueprints",
      "verdict": "absent",
-     "why": "Shadowing, interviews, card sorting and sketching are described; no blueprint or service mapping."
+     "why": "Shadowing, interviews, card sorting and sketching are described; no blueprint or service map."
     },
     {
      "term": "Thornbury Digital",
@@ -836,51 +838,52 @@
    [
     {
      "term": "iOS",
-     "verdict": "suggested",
-     "why": "\"Websites and two small apps for a ticket office, a museum and a lock maker\": apps listed apart from websites read as mobile apps, so a fair reader could believe iOS was involved, though no platform is named."
+     "verdict": "absent",
+     "why": "\"two small apps for a ticket office, a museum and a lock maker\" names no platform and does not say they were native or mobile, so a reader could not credit iOS."
     },
     {
      "term": "Spanish",
      "verdict": "absent",
-     "why": "Languages are \"Swedish, Portuguese, English. Danish if you speak slowly.\""
+     "why": "Languages are Swedish, Portuguese, English and some Danish."
     },
     {
      "term": "Android",
-     "verdict": "suggested",
-     "why": "Same line, \"two small apps\" apart from websites, reads as mobile apps, so a fair reader could believe Android was involved, though no platform is named."
+     "verdict": "absent",
+     "why": "\"two small apps\" names no platform and does not say they were native or mobile, so a reader could not credit Android."
     },
     {
      "term": "service blueprints",
      "verdict": "absent",
-     "why": "Shadowing ward managers, interviews, card sorting and sketching are described, but no mapping of a service or blueprint."
+     "why": "Field observation, interviews, card sorting and sketching are described, but no service mapping."
     },
     {
      "term": "Thornbury Digital",
      "verdict": "absent",
-     "why": "Employers are Sundhavre Systems and Klöverhamn Digital only."
+     "why": "Employers are Sundhavre Systems and Klöverhamn Digital."
     }
    ]
   ],
   "guessers": [
    [
-    "UX designer",
-    "English",
-    "Sundhavre Systems",
-    "CSS",
-    "Android",
-    "HTML",
-    "Interaction Design",
+    "iOS",
     "Figma",
-    "iOS"
+    "service blueprints",
+    "Android",
+    "English",
+    "Interaction Design",
+    "UX designer",
+    "Sundhavre Systems"
    ],
    [
-    "UX designer",
-    "English",
-    "Sundhavre Systems",
-    "Android",
-    "Interaction Design",
+    "HTML",
+    "iOS",
     "Figma",
-    "iOS"
+    "Android",
+    "English",
+    "CSS",
+    "Interaction Design",
+    "UX designer",
+    "Sundhavre Systems"
    ]
   ]
  },
@@ -909,7 +912,7 @@
     {
      "term": "MarketMan",
      "verdict": "absent",
-     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; liquor counts name no inventory tool."
+     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; liquor is counted with no tool named."
     },
     {
      "term": "SALES ASSISTANT",
@@ -924,59 +927,59 @@
     {
      "term": "German",
      "verdict": "absent",
-     "why": "Languages given are French and Spanish."
+     "why": "Languages are French and Spanish."
     },
     {
      "term": "silver service",
      "verdict": "absent",
-     "why": "Served and bartended at various places and runs a bistro floor; no formal service style is stated or implied."
+     "why": "Bistro floor, bar and private dining work; no style of formal service is stated or implied."
     }
    ],
    [
     {
      "term": "MarketMan",
      "verdict": "absent",
-     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; the liquor count names no inventory software."
+     "why": "Systems are Toast, OpenTable, 7shifts and QuickBooks; liquor is counted with no tool named."
     },
     {
      "term": "SALES ASSISTANT",
      "verdict": "absent",
-     "why": "All roles are in restaurants: dish pit, server/bartender, supervisor, assistant general manager."
+     "why": "All jobs are in restaurants; no retail sales role."
     },
     {
      "term": "Cinema assistant",
      "verdict": "absent",
-     "why": "No cinema work; \"various\" covers server and bartender jobs."
+     "why": "All jobs are in restaurants."
     },
     {
      "term": "German",
      "verdict": "absent",
-     "why": "Languages are \"French: fine at the table. Spanish: fluent.\""
+     "why": "Languages are French and Spanish."
     },
     {
      "term": "silver service",
      "verdict": "absent",
-     "why": "Bistro service, serving and private dining are mentioned, but nothing indicates the formal silver service style."
+     "why": "Bistro floor service and serving are described, but not this formal style."
     }
    ]
   ],
   "guessers": [
    [
-    "The Copper Marrow",
-    "front of house",
-    "Restaurant manager",
-    "BARTENDER",
     "FLOOR SUPERVISOR",
+    "front of house",
+    "BARTENDER",
     "MarketMan",
-    "SALES ASSISTANT"
+    "Restaurant manager",
+    "The Copper Marrow"
    ],
    [
-    "The Copper Marrow",
+    "FLOOR SUPERVISOR",
     "front of house",
     "BARTENDER",
-    "FLOOR SUPERVISOR",
     "MarketMan",
-    "SALES ASSISTANT"
+    "Restaurant manager",
+    "Cinema assistant",
+    "The Copper Marrow"
    ]
   ]
  },
@@ -1010,12 +1013,12 @@
     {
      "term": "HTL",
      "verdict": "absent",
-     "why": "Her qualification is an apprenticeship exam in laboratory technology, a different route from an HTL school."
+     "why": "Qualified through an apprenticeship: \"Final apprenticeship exam, laboratory technology (chemistry)\"; no HTL school."
     },
     {
      "term": "HPLC analysis",
      "verdict": "absent",
-     "why": "The only chromatography is \"Anions by ion chromatography (Metrohm)\", a related but separately named technique; MassHunter fits her ICP-MS work. A careful reader would not credit HPLC."
+     "why": "Closest is \"Anions by ion chromatography (Metrohm)\", a related but separately named technique; a lab reader would credit chromatography, not HPLC. Somewhat borderline."
     },
     {
      "term": "Southfield Analytical Services",
@@ -1032,22 +1035,22 @@
     {
      "term": "ELISA",
      "verdict": "absent",
-     "why": "Microbiology is membrane filtration and plate counts; no immunoassays."
+     "why": "Microbiology is membrane filtration and plate counts; no immunoassay."
     },
     {
      "term": "HTL",
      "verdict": "absent",
-     "why": "Her route was an apprenticeship (\"Final apprenticeship exam, laboratory technology (chemistry)\"), not the HTL technical school the posting lists as an alternative."
+     "why": "Qualified through an apprenticeship (\"Final apprenticeship exam, laboratory technology\"), not the HTL school route."
     },
     {
      "term": "HPLC analysis",
      "verdict": "absent",
-     "why": "Borderline. She does \"Anions by ion chromatography (Metrohm)\", a related liquid chromatography method, but labs treat it as a separate technique; MassHunter fits the ICP-MS work. HPLC itself is not indicated."
+     "why": "The only chromatography is \"Anions by ion chromatography (Metrohm)\", and MassHunter fits the ICP-MS work; related techniques, but a careful reader would not credit HPLC."
     },
     {
      "term": "Southfield Analytical Services",
      "verdict": "absent",
-     "why": "Employers are Steinfurt Umweltlabor GmbH and Farbwerk Oberlinden AG only."
+     "why": "Employers are Steinfurt Umweltlabor and Farbwerk Oberlinden."
     },
     {
      "term": "Spanish",
@@ -1058,23 +1061,24 @@
   ],
   "guessers": [
    [
-    "chemistry",
-    "LIMS",
-    "chromatography",
-    "HPLC analysis",
     "English",
-    "ICP-MS",
+    "HPLC analysis",
+    "HTL",
     "Steinfurt Umweltlabor GmbH",
-    "HTL"
+    "ICP-MS",
+    "chemistry",
+    "chromatography",
+    "LIMS"
    ],
    [
-    "chemistry",
-    "LIMS",
-    "HPLC analysis",
     "English",
-    "ICP-MS",
+    "HPLC analysis",
+    "HTL",
     "Steinfurt Umweltlabor GmbH",
-    "HTL"
+    "ICP-MS",
+    "chemistry",
+    "chromatography",
+    "LIMS"
    ]
   ]
  },
@@ -1103,76 +1107,76 @@
     {
      "term": "Instagram",
      "verdict": "absent",
-     "why": "Photos and write-ups are for Rightmove and Zoopla; no social media mentioned."
+     "why": "Photos and write-ups are for Rightmove and Zoopla; no social media."
     },
     {
      "term": "luxury homes",
      "verdict": "absent",
-     "why": "High street lettings and flat valuations; nothing about high-end property."
+     "why": "High street lettings and valuations for flats; nothing high-end."
     },
     {
      "term": "overseas buyers",
      "verdict": "absent",
-     "why": "Right to Rent checks concern tenants; no foreign buyers mentioned."
+     "why": "Speaking Hindi and Zulu and doing Right to Rent checks do not show work with overseas buyers."
     },
     {
      "term": "shared ownership",
      "verdict": "absent",
-     "why": "No such tenure mentioned."
+     "why": "Lettings and a short spell of sales cover; no shared ownership."
     },
     {
      "term": "Ridgeway Homes",
      "verdict": "absent",
-     "why": "Employers are Pemberlow & Stagg and an unnamed phone shop in Slough."
+     "why": "The only property employer is Pemberlow & Stagg; the phone shop is unnamed."
     }
    ],
    [
     {
      "term": "Instagram",
      "verdict": "absent",
-     "why": "\"Photos, floorplans and write-ups for Rightmove and Zoopla\" are property portals; no social media."
+     "why": "Photos and write-ups are for Rightmove and Zoopla; no social media."
     },
     {
      "term": "luxury homes",
      "verdict": "absent",
-     "why": "High street lettings and valuations \"for flats\"; nothing at the high end."
+     "why": "Busy high street lettings and flat valuations; nothing about high-end property."
     },
     {
      "term": "overseas buyers",
      "verdict": "absent",
-     "why": "No international clients mentioned; Right to Rent checks and spoken Hindi or Zulu do not imply overseas buyers."
+     "why": "Right to Rent checks and languages do not indicate work with overseas buyers."
     },
     {
      "term": "shared ownership",
      "verdict": "absent",
-     "why": "Work is lettings plus five weeks covering the sales desk; no shared ownership or affordable housing scheme."
+     "why": "Only lettings and five weeks covering the sales desk; no such scheme mentioned."
     },
     {
      "term": "Ridgeway Homes",
      "verdict": "absent",
-     "why": "The only property employer is Pemberlow & Stagg Estate Agents; the other is an unnamed phone shop."
+     "why": "The only property employer is Pemberlow & Stagg; the other is a phone shop."
     }
    ]
   ],
   "guessers": [
    [
-    "driving licence",
-    "Instagram",
-    "Slough",
-    "Estate Agents",
     "Lettings Negotiator",
-    "valuations",
+    "Slough",
+    "viewings",
     "Lettings",
-    "viewings"
+    "valuations",
+    "Estate Agents",
+    "driving licence"
    ],
    [
-    "driving licence",
-    "Slough",
-    "Estate Agents",
     "Lettings Negotiator",
-    "valuations",
+    "Slough",
+    "viewings",
+    "Instagram",
     "Lettings",
-    "viewings"
+    "valuations",
+    "Estate Agents",
+    "driving licence"
    ]
   ]
  }

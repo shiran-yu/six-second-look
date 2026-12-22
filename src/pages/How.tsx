@@ -31,7 +31,7 @@ export default function How() {
             They fit the same job and are of the same kinds: a tool for a tool, an ability for an
             ability, an invented employer for an employer. Tools and certificates the posting asks
             for come first. Some people tap whatever they expect to see, and these catch the
-            careless ones. On 12 test pages, 10 of 60 of these terms were hinted at by the page, so
+            careless ones. On 12 test pages, 7 of 60 of these terms were hinted at by the page, so
             the owner can remove them.
           </p>
         </section>
@@ -49,7 +49,7 @@ export default function How() {
           </p>
           <p>
             This catches careless tapping, not clever guessing. On 12 test pages, two AI readers who
-            never saw the page and guessed from the list alone averaged 58 and 49. Give more weight
+            never saw the page and guessed from the list alone averaged 62 and 53. Give more weight
             to what people named from memory. They wrote that before they saw the list.
           </p>
           <p>
