@@ -142,6 +142,26 @@
   }
 }
 
+/* Two versions side by side. Terms are written as on the page, and every cell may wrap on a phone. */
+.results-comparison td {
+  white-space: normal;
+}
+
+.results-comparison th[scope="row"] {
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: break-word;
+  color: inherit;
+}
+
+.results-comparison th[scope="rowgroup"] {
+  padding-top: var(--space-4);
+  white-space: normal;
+}
+
 /* Owner controls */
 
 .results-link {

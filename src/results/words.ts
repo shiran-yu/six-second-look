@@ -1,6 +1,10 @@
 // Turns the counts of a results query into rankings and sentences. No React, no Convex.
 
+import type { TermPair } from "../../shared/compare.ts";
 import type { Summary, TermKind } from "../../shared/score.ts";
+
+/** Days on which something is deleted. */
+export const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
 
 export type TermCounts = {
   label: string;
@@ -203,6 +207,94 @@ export function scoreSentence(totals: Totals): string | null {
 
 export function lookingNowSentence(count: number): string {
   return count === 1 ? "1 person is looking right now." : `${count} people are looking right now.`;
+}
+
+/** One version's side of the comparison. */
+export type VersionCounts = Pick<Summary, "realCount" | "roleCorrectCount" | "callYesCount"> & {
+  answered: number; // everyone, while the other counts are of the newest answers
+};
+
+export type TalliedTerm = { label: string; kind: TermKind; remembered: number };
+
+export type ComparisonGroup = {
+  heading: string;
+  rows: { label: string; before: string; now: string }[];
+};
+
+/** Why there is no comparison yet. Null once both versions have an answer. */
+export function nothingToCompare(before: VersionCounts, now: VersionCounts): string | null {
+  if (before.realCount === 0) {
+    return "Nobody answered the version before, so there is nothing to compare with.";
+  }
+  if (now.realCount > 0) return null;
+  return `${answerers(before.answered, "user")} answered the version before. The counts appear here side by side once someone answers this one. Send it to people who have not seen the page.`;
+}
+
+function answeredWords({ answered, realCount }: VersionCounts): string {
+  return answered > realCount ? `${answered}, newest ${realCount} counted` : `${answered}`;
+}
+
+/** The rows of the comparison: the whole page, then the terms with the biggest gain first. */
+export function comparisonGroups(
+  before: VersionCounts,
+  now: VersionCounts,
+  terms: readonly TermPair<TalliedTerm>[],
+): ComparisonGroup[] {
+  const withPercent = Math.min(before.realCount, now.realCount) >= FEWEST_ANSWERS_FOR_PERCENTAGES;
+  const words = (count: number, { realCount }: VersionCounts): string => {
+    const percent = withPercent ? ` (${Math.round(share(count, realCount) * 100)}%)` : "";
+    return `${count} of ${realCount}${percent}`;
+  };
+  // Someone who gives a term that is not on the page guessed it. The group on neither page says so
+  // in its heading.
+  const termWords = (term: TalliedTerm | null, version: VersionCounts, isOnNeither: boolean): string => {
+    if (term === null) return "not tested";
+    return `${words(term.remembered, version)}${term.kind === "decoy" && !isOnNeither ? " guessed it" : ""}`;
+  };
+  const gain = (pair: TermPair<TalliedTerm>): number =>
+    share(pair.now?.remembered ?? 0, now.realCount) -
+    share(pair.before?.remembered ?? 0, before.realCount);
+  const byGain = [...terms].sort((first, second) => gain(second) - gain(first));
+  const termRow = (pair: TermPair<TalliedTerm>) => {
+    const isOnNeither = pair.before?.kind === "decoy" && pair.now?.kind === "decoy";
+    return {
+      label: (pair.now ?? pair.before)?.label ?? "",
+      before: termWords(pair.before, before, isOnNeither),
+      now: termWords(pair.now, now, isOnNeither),
+    };
+  };
+  const rowsOf = (kindBefore: TermKind, kindNow: TermKind) =>
+    byGain
+      .filter((pair) => pair.before?.kind === kindBefore && pair.now?.kind === kindNow)
+      .map(termRow);
+
+  return [
+    {
+      heading: "The whole page",
+      rows: [
+        { label: "People who answered", before: answeredWords(before), now: answeredWords(now) },
+        {
+          label: "Named the right job",
+          before: words(before.roleCorrectCount, before),
+          now: words(now.roleCorrectCount, now),
+        },
+        {
+          label: "Would call",
+          before: words(before.callYesCount, before),
+          now: words(now.callYesCount, now),
+        },
+      ],
+    },
+    { heading: "Added since the version before", rows: rowsOf("decoy", "target") },
+    { heading: "Remembered, on both pages", rows: rowsOf("target", "target") },
+    { heading: "Taken off since the version before", rows: rowsOf("target", "decoy") },
+    // Here the biggest drop comes first.
+    { heading: "Guessed, though on neither page. Fewer is better", rows: rowsOf("decoy", "decoy").reverse() },
+    {
+      heading: "Tested in one version only",
+      rows: terms.filter((pair) => pair.before === null || pair.now === null).map(termRow),
+    },
+  ].filter((group) => group.rows.length > 0);
 }
 
 /** One term's numbers, for the line under the page and for the mark's accessible name. */

@@ -64,6 +64,15 @@ async function createUserPage(t: Backend): Promise<{ slug: string; ownerKey: str
   return await t.mutation(api.resumes.create, newPage(pageStorageId));
 }
 
+async function createVersion(
+  t: Backend,
+  previousKey: string,
+  changes: Partial<ReturnType<typeof newPage>> = {},
+): Promise<{ slug: string; ownerKey: string }> {
+  const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
+  return await t.mutation(api.resumes.create, { ...newPage(pageStorageId), ...changes, previousKey });
+}
+
 async function createDemoPage(t: Backend): Promise<{ slug: string; ownerKey: string }> {
   const pageStorageId = await storeFile(t, PAGE_BYTES, "image/svg+xml");
   const { terms, ...page } = newPage(pageStorageId);
@@ -867,6 +876,130 @@ test("the upload sweep deletes only files that belong to nothing", async () => {
   const results = await t.query(api.results.forOwner, { ownerKey });
   expect(results?.imageUrl).toMatch(/^https:/);
   expect((await t.fetch(`/page?demo=${demo.slug}`)).status).toBe(200);
+});
+
+const SAW_EARLIER = "You saw an earlier version of this page";
+
+test("a new version takes over the test, and links only with the key of the version before", async () => {
+  const t = startBackend();
+  const { slug, ownerKey } = await createUserPage(t);
+  const demo = await createDemoPage(t);
+
+  expect(await t.query(api.resumes.forNextVersion, { ownerKey })).toEqual({
+    postingId: null,
+    roleTitle: "Platform Engineer",
+    roleOptions: ["Platform Engineer", "Data Analyst", "Nurse", "Accountant"],
+    terms: [
+      ...TARGETS.map((label) => ({ label, kind: "target" })),
+      ...DECOYS.map((label) => ({ label, kind: "decoy" })),
+    ],
+    missingTerms: ["Rust"],
+    expiresAt: Date.now() + 30 * DAY,
+  });
+  for (const wrongKey of ["not-a-key", slug, demo.ownerKey]) {
+    expect(await t.query(api.resumes.forNextVersion, { ownerKey: wrongKey })).toBeNull();
+    await expect(createVersion(t, wrongKey)).rejects.toThrow("no longer stored");
+  }
+
+  const next = await createVersion(t, ownerKey);
+  const results = await t.query(api.results.forOwner, { ownerKey: next.ownerKey });
+  expect(results?.comparison).toMatchObject({ before: { answered: 0, realCount: 0 }, isSameJob: true });
+  // Neither page gives away the key of the other.
+  expect(JSON.stringify(results)).not.toContain(ownerKey);
+  const before = await t.query(api.results.forOwner, { ownerKey });
+  expect(before?.comparison).toBeNull();
+  expect(JSON.stringify(before)).not.toContain(next.ownerKey);
+});
+
+test("the comparison counts both versions and follows new answers", async () => {
+  const t = startBackend();
+  const first = await createUserPage(t);
+  const [python, , ...others] = newPage(await storeFile(t, PAGE_BYTES, "image/webp")).terms;
+  // Kubernetes makes room for Salesforce, which was absent before.
+  const box = { x: 0.1, y: 0.3, width: 0.2, height: 0.02 };
+  const salesforce = { label: "Salesforce", kind: "target" as const, asked: false, box };
+  const terms = [python!, salesforce, ...others.filter((term) => term.label !== "Salesforce")];
+  const second = await createVersion(t, first.ownerKey, { terms });
+  const answerAs = async (slug: string, reviewer: string, labels: string[]) => {
+    const ticket = await seePage(t, slug, reviewer);
+    await t.mutation(api.looks.answer, answerWith(ticket, await chipIds(t, ticket, labels)));
+  };
+  const comparison = async (ownerKey = second.ownerKey) => {
+    const results = await t.query(api.results.forOwner, { ownerKey });
+    if (results === null || results.comparison === null || results.comparison === "deleted") {
+      throw new Error("expected a comparison");
+    }
+    return results.comparison;
+  };
+  const tally = (label: string, kind: "target" | "decoy", remembered: number) => ({
+    label,
+    kind,
+    remembered,
+  });
+
+  await answerAs(first.slug, "reviewer-one", ["Kubernetes", "Salesforce"]);
+  await answerAs(second.slug, "reviewer-two", ["Python", "Salesforce"]);
+  // Counts only: no score of the version before, and nobody's words.
+  expect(await comparison()).toEqual({
+    before: { answered: 1, realCount: 1, roleCorrectCount: 1, callYesCount: 1 },
+    isSameJob: true,
+    expiresAt: expect.any(Number),
+    terms: [
+      { before: tally("Python", "target", 0), now: tally("Python", "target", 1) },
+      { before: tally("Salesforce", "decoy", 1), now: tally("Salesforce", "target", 1) },
+      { before: tally("Terraform", "target", 0), now: tally("Terraform", "target", 0) },
+      { before: tally("PostgreSQL", "target", 0), now: tally("PostgreSQL", "target", 0) },
+      { before: tally("Kotlin", "decoy", 0), now: tally("Kotlin", "decoy", 0) },
+      { before: tally("Kubernetes", "target", 1), now: null },
+    ],
+  });
+
+  await answerAs(first.slug, "reviewer-three", ["Python"]);
+  const later = await comparison();
+  expect(later.before).toMatchObject({ answered: 2, realCount: 2 });
+  expect(later.terms[0]).toMatchObject({ before: { remembered: 1 }, now: { remembered: 1 } });
+
+  // A third version is compared with the second, not with the first. This one is for another job.
+  const third = await createVersion(t, second.ownerKey, { roleAnswer: 1 });
+  expect(await comparison(third.ownerKey)).toMatchObject({
+    before: { answered: 1 },
+    isSameJob: false,
+  });
+});
+
+test("someone who saw an earlier version is refused, however far back it was", async () => {
+  const t = startBackend();
+  const first = await createUserPage(t);
+  const second = await createVersion(t, first.ownerKey);
+  const third = await createVersion(t, second.ownerKey);
+  await seePage(t, first.slug, "reviewer-of-the-first");
+  await beginLook(t, first.slug, "reviewer-who-turned-back");
+
+  for (const { slug } of [second, third]) {
+    await expect(beginLook(t, slug, "reviewer-of-the-first")).rejects.toThrow(SAW_EARLIER);
+    // This one pressed the button, but the page never opened.
+    await beginLook(t, slug, "reviewer-who-turned-back");
+  }
+
+  // The version between them can go without letting anyone back in.
+  await t.mutation(api.resumes.remove, { ownerKey: second.ownerKey });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  await expect(beginLook(t, third.slug, "reviewer-of-the-first")).rejects.toThrow(SAW_EARLIER);
+});
+
+test("deleting one version leaves the other working, without the comparison", async () => {
+  const t = startBackend();
+  const first = await createUserPage(t);
+  const second = await createVersion(t, first.ownerKey);
+  const third = await createVersion(t, second.ownerKey);
+
+  await t.mutation(api.resumes.remove, { ownerKey: third.ownerKey });
+  await t.mutation(api.resumes.remove, { ownerKey: first.ownerKey });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  const left = await t.query(api.results.forOwner, { ownerKey: second.ownerKey });
+  expect(left).toMatchObject({ slug: second.slug, comparison: "deleted" });
+  await seePage(t, second.slug);
+  await expect(createVersion(t, first.ownerKey)).rejects.toThrow("no longer stored");
 });
 
 test("a page goes after 30 days, a demo stays", async () => {

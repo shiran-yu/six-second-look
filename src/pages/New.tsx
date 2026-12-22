@@ -20,8 +20,9 @@ import { TestStep } from "../new/TestStep.tsx";
 import { useLeaveWarning } from "../new/useLeaveWarning.ts";
 import "../new/new.css";
 import { problemSentence } from "../results/problem.ts";
+import { longDate } from "../results/words.ts";
 import { guestKey, siteUrl } from "../session.ts";
-import { Button, Link, Notice, Page, Skeleton, TextArea } from "../ui/index.ts";
+import { Button, Link, Notice, Page, Skeleton, TextArea, useLocation } from "../ui/index.ts";
 
 interface CreatedPage {
   slug: string;
@@ -79,13 +80,13 @@ function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
             page
           </li>
           <li>What the posting asks for and we did not find on your page</li>
-          <li>The posting was already sent in step 3, to read what the job asks for</li>
+          <li>The posting was already sent, to read what the job asks for</li>
         </ul>
         <p>
           The picture, the terms and the answers are deleted after 30 days, or when you delete the
           page from your results.{" "}
           {postingWasPasted
-            ? "The posting you pasted goes with them."
+            ? "The posting you pasted goes with the last version that uses it."
             : "The posting was read from a link and is kept for up to 40 days, because others may use the same link."}
         </p>
       </div>
@@ -114,7 +115,10 @@ export default function New() {
   const [covers, setCovers] = useState<Cover[]>([]);
   const [checked, setChecked] = useState(false);
   const [pastedResume, setPastedResume] = useState("");
-  const [postingId, setPostingId] = useState<Id<"postings"> | null>(null);
+  // Undefined until the visitor chooses. Until then a new version keeps the posting of the last one.
+  const [chosenPostingId, setChosenPostingId] = useState<Id<"postings"> | null>();
+  // The new version is for another job, so the job title of the last one is not kept.
+  const [isOtherJob, setIsOtherJob] = useState(false);
   const [roleTitle, setRoleTitle] = useState<string | null>(null);
   const [removed, setRemoved] = useState<readonly string[]>([]);
   const [seed] = useState(Math.random);
@@ -127,6 +131,15 @@ export default function New() {
   const latestChoice = useRef<File | "example" | null>(null);
   const coverHeading = useRef<HTMLHeadingElement>(null);
 
+  // The results key of the version before. It comes after the #, as on the results page.
+  const previousKey = useLocation().hash.slice(1);
+  const earlier = useQuery(
+    api.resumes.forNextVersion,
+    previousKey === "" ? "skip" : { ownerKey: previousKey },
+  );
+  const isNewVersion = earlier != null;
+  const postingId =
+    chosenPostingId === undefined ? (earlier?.postingId ?? null) : chosenPostingId;
   const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
   const createResume = useMutation(api.resumes.create);
 
@@ -157,7 +170,7 @@ export default function New() {
       setRemoved([]);
       setIsExample(choice === "example");
       // The made-up posting does not belong to a visitor's own resume.
-      if (isExample) choosePosting(null);
+      if (isExample) choosePosting(undefined);
     } catch (error) {
       if (latestChoice.current !== choice) return;
       setFileProblem(
@@ -175,8 +188,10 @@ export default function New() {
     setChecked(false);
   };
 
-  const choosePosting = (id: Id<"postings"> | null) => {
-    setPostingId(id);
+  const choosePosting = (id: Id<"postings"> | null | undefined) => {
+    // Giving up a posting that is still stored means another job. Adding a lost one again does not.
+    if (postingWasKept) setIsOtherJob(true);
+    setChosenPostingId(id);
     setRoleTitle(null);
     setRemoved([]);
   };
@@ -190,7 +205,9 @@ export default function New() {
   }, [read, covers]);
 
   const readyPosting = posting?.status === "ready" ? posting : null;
-  const shownRoleTitle = roleTitle ?? readyPosting?.title ?? "";
+  const postingWasKept = readyPosting !== null && postingId === earlier?.postingId;
+  const keptRoleTitle = isOtherJob ? null : (earlier?.roleTitle ?? null);
+  const shownRoleTitle = roleTitle ?? keptRoleTitle ?? readyPosting?.title ?? "";
   const testedRoleTitle = useDeferredValue(shownRoleTitle);
   const testedPaste = useDeferredValue(pastedResume);
   const hasResumeText = coveredLines !== null || testedPaste.trim() !== "";
@@ -207,8 +224,9 @@ export default function New() {
       posting: { title: readyPosting.title ?? null, terms: readyPosting.terms },
       roleTitle: testedRoleTitle,
       seed,
+      earlier: earlier ?? undefined,
     });
-  }, [checked, hasResumeText, readyPosting, resumeText, testedRoleTitle, seed]);
+  }, [checked, hasResumeText, readyPosting, resumeText, testedRoleTitle, seed, earlier]);
 
   const terms = useMemo(() => {
     if (built === null || !built.ok || read === null) return [];
@@ -242,6 +260,7 @@ export default function New() {
             (term) => !removed.includes(term),
           ),
           terms,
+          previousKey: isNewVersion ? previousKey : undefined,
         }),
       );
     } catch (error) {
@@ -260,6 +279,7 @@ export default function New() {
         <LinksStep
           slug={created.slug}
           ownerKey={created.ownerKey}
+          isNewVersion={isNewVersion}
           onResultsLinkCopied={() => setResultsLinkCopied(true)}
         />
       </Page>
@@ -274,8 +294,25 @@ export default function New() {
       <div className="stack stack--loose">
         <div className="stack">
           <h1>Test your page</h1>
+          {isNewVersion && (
+            <Notice title="This is a new version of a page you tested">
+              Your results will show both versions side by side, until the earlier one is deleted on{" "}
+              {longDate.format(earlier.expiresAt)}.
+              {postingWasKept && " We kept the job posting and the job title."}
+              {posting === null &&
+                " We kept the job title. The job posting is no longer stored, so add that again."}
+            </Notice>
+          )}
+          {earlier === null && (
+            <Notice title="The earlier version is not here">
+              It was deleted, or the address is not complete. You can still test this page, without
+              a comparison.
+            </Notice>
+          )}
           <p className="lede">
-            You need a PDF of your resume, and the text or the link of a job posting.
+            {postingWasKept
+              ? "You only need the PDF of your new page."
+              : "You need a PDF of your resume, and the text or the link of a job posting."}
           </p>
           <p>
             Your file and its text stay in this browser. Nothing from your resume is sent until you
@@ -289,7 +326,8 @@ export default function New() {
         <section className="stack" inert={creating}>
           <h2>1. Your resume</h2>
           <FileStep hasPage={read !== null} onFile={(file) => void openFile(file)} />
-          {read === null && (
+          {/* Not on a new version: made-up results would stand beside real ones. */}
+          {read === null && (previousKey === "" || earlier === null) && (
             <Button variant="quiet" busy={reading} onClick={() => void openFile("example")}>
               Try it with a made-up resume
             </Button>
@@ -410,6 +448,8 @@ export default function New() {
                       onRoleTitle={setRoleTitle}
                       built={built}
                       terms={terms}
+                      earlier={earlier ?? null}
+                      titleWasKept={keptRoleTitle !== null}
                       textWasPasted={read.lines === null}
                       removedCount={removed.length}
                       onRemove={(label) => setRemoved([...removed, label])}

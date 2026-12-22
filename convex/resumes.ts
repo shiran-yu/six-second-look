@@ -3,10 +3,10 @@ import type { Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, deleteLook, randomKey } from "./looks.ts";
-import { MOST_TERMS, MOST_TESTED_TERMS, uncountFinishedLook } from "./results.ts";
+import { MOST_TERMS, MOST_TESTED_TERMS, termsOf, uncountFinishedLook } from "./results.ts";
 import { boxValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import { MOST_EXTRAS } from "../shared/terms.ts";
@@ -15,7 +15,8 @@ const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 
 const PAGE_LIFETIME_MS = 30 * DAY;
-const POSTING_LIFETIME_MS = 40 * DAY; // reused for 7 days, then shown for the 30 days a page lives
+// Reused for 7 days, then shown for the 30 days a page lives. A later version can outlive it.
+const POSTING_LIFETIME_MS = 40 * DAY;
 
 const IMAGE_TYPES = ["image/webp", "image/png", "image/jpeg"];
 export const MOST_IMAGE_BYTES = 400 * 1024;
@@ -26,6 +27,7 @@ const MOST_BLUR_CHARACTERS = 6 * 1024;
 const MOST_LABEL_CHARACTERS = 80;
 const MOST_ROLE_OPTIONS = 6;
 const MOST_MISSING_TERMS = 60;
+const MOST_EARLIER_VERSIONS = 10; // how far back a reviewer is recognised
 
 // A page must be saved within an hour of its upload, so an older file without a page is abandoned.
 const UPLOAD_LIFETIME_MS = HOUR;
@@ -113,9 +115,10 @@ export const create = mutation({
     postingId: v.optional(v.id("postings")),
     missingTerms: v.array(v.string()),
     terms: v.array(termValidator),
+    previousKey: v.optional(v.string()), // the results key of the version before
   },
   returns: v.object({ slug: v.string(), ownerKey: v.string() }),
-  handler: async (ctx, { terms, ...page }) => {
+  handler: async (ctx, { terms, previousKey, ...page }) => {
     await enforceLimit(ctx, "createPage", page.guestKey);
     await checkImage(ctx, page.pageStorageId);
     if (!isPixelLength(page.pageWidth) || !isPixelLength(page.pageHeight)) {
@@ -153,6 +156,10 @@ export const create = mutation({
     if (page.postingId !== undefined && (await ctx.db.get("postings", page.postingId)) === null) {
       throw new ConvexError("The job posting is no longer stored. Add it again.");
     }
+    const previous = previousKey === undefined ? null : await userPageOf(ctx, previousKey);
+    if (previousKey !== undefined && previous === null) {
+      throw new ConvexError("The earlier version is no longer stored. Press Create again to go on without it.");
+    }
 
     const slug = randomKey(16);
     const ownerKey = randomKey(32);
@@ -161,10 +168,58 @@ export const create = mutation({
       kind: "user",
       slug,
       ownerKey,
+      ...(previous === null
+        ? {}
+        : {
+            earlierVersions: [previous._id, ...(previous.earlierVersions ?? [])].slice(
+              0,
+              MOST_EARLIER_VERSIONS,
+            ),
+          }),
       expiresAt: Date.now() + PAGE_LIFETIME_MS,
     });
     for (const term of terms) await ctx.db.insert("terms", { resumeId, ...term });
     return { slug, ownerKey };
+  },
+});
+
+async function userPageOf(ctx: QueryCtx, ownerKey: string): Promise<Doc<"resumes"> | null> {
+  const resume = await ctx.db
+    .query("resumes")
+    .withIndex("by_ownerKey", (q) => q.eq("ownerKey", ownerKey))
+    .unique();
+  return resume?.kind === "user" ? resume : null;
+}
+
+/** What the next version of a page takes over from this one. */
+export const forNextVersion = query({
+  args: { ownerKey: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      postingId: v.union(v.id("postings"), v.null()), // the posting itself may be gone
+      roleTitle: v.string(),
+      roleOptions: v.array(v.string()),
+      terms: v.array(
+        v.object({ label: v.string(), kind: v.union(v.literal("target"), v.literal("decoy")) }),
+      ),
+      missingTerms: v.array(v.string()),
+      expiresAt: v.number(), // until then the two versions can be compared
+    }),
+  ),
+  handler: async (ctx, { ownerKey }) => {
+    const resume = await userPageOf(ctx, ownerKey);
+    if (resume === null) return null;
+    return {
+      postingId: resume.postingId ?? null,
+      roleTitle: resume.roleOptions[resume.roleAnswer] ?? "",
+      roleOptions: resume.roleOptions,
+      terms: (await termsOf(ctx, resume._id)).flatMap(({ label, kind }) =>
+        kind === "extra" ? [] : [{ label, kind }],
+      ),
+      missingTerms: resume.missingTerms,
+      expiresAt: resume.expiresAt,
+    };
   },
 });
 

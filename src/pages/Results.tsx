@@ -81,6 +81,17 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
       <ResultsView results={results} imageUrl={results.imageUrl} />
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
+      <section className="stack">
+        <h2>Changed your page?</h2>
+        <p>
+          Test it again with new people. We ask about the same terms wherever the new page allows it,
+          and show both counts side by side.
+        </p>
+        {/* After the #, as in the results link, so the key is never part of a request. */}
+        <Button variant="quiet" to={`/new#${ownerKey}`}>
+          Test a new version
+        </Button>
+      </section>
       {deletion}
     </div>
   );

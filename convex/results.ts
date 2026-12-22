@@ -7,6 +7,7 @@ import { query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { ROBOT_REVIEWER_KEY } from "./robot.ts";
 import { boxValidator, callValidator, termKindValidator } from "./schema.ts";
+import { isSameJob, pairTerms } from "../shared/compare.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import { scoreAnswer, summarise } from "../shared/score.ts";
 import { MOST_EXTRAS } from "../shared/terms.ts";
@@ -50,6 +51,30 @@ export function wasReached(term: Doc<"terms">, answer: Doc<"answers">): boolean 
   if (box === undefined || onScreen === undefined) return true;
   return box.y < onScreen.bottom && box.y + box.height > onScreen.top;
 }
+
+const talliedTermValidator = v.object({
+  label: v.string(),
+  kind: termKindValidator,
+  remembered: v.number(), // people who tapped it, named it, or both
+});
+
+// Only what the page shows: whoever has this page's key need not have the key of the version before.
+const comparisonValidator = v.object({
+  before: v.object({
+    answered: v.number(), // everyone, while the counts below are of the newest answers
+    realCount: v.number(),
+    roleCorrectCount: v.number(),
+    callYesCount: v.number(),
+  }),
+  isSameJob: v.boolean(),
+  expiresAt: v.number(), // when the version before is deleted, and the comparison with it
+  terms: v.array(
+    v.object({
+      before: v.union(talliedTermValidator, v.null()), // null when that version did not test it
+      now: v.union(talliedTermValidator, v.null()),
+    }),
+  ),
+});
 
 const resultsValidator = v.object({
   kind: v.union(v.literal("demo"), v.literal("user")),
@@ -109,6 +134,8 @@ const resultsValidator = v.object({
     callYesRate: v.union(v.number(), v.null()),
     score: v.union(v.number(), v.null()),
   }),
+  // Null when this is the first version, "deleted" when the version before is gone.
+  comparison: v.union(comparisonValidator, v.literal("deleted"), v.null()),
 });
 
 export const forOwner = query({
@@ -159,20 +186,57 @@ async function postingOf(ctx: QueryCtx, resume: Doc<"resumes">) {
   };
 }
 
+async function newestAnswers(ctx: QueryCtx, resumeId: Id<"resumes">): Promise<Doc<"answers">[]> {
+  const answers = await ctx.db
+    .query("answers")
+    .withIndex("by_resumeId", (q) => q.eq("resumeId", resumeId))
+    .order("desc")
+    .take(NEWEST_ANSWERS);
+  // The robot has one answer per page at most, because each new one replaces the last.
+  return answers.filter((answer) => answer.byRobot !== true);
+}
+
+function tallied(terms: readonly Doc<"terms">[], answers: readonly Doc<"answers">[]) {
+  return terms.map((term) => ({
+    label: term.label,
+    kind: term.kind,
+    remembered: answers.filter((answer) => cameUp(term, answer)).length,
+  }));
+}
+
+/** This version beside the one before. `terms` and `answers` are this version's, without samples. */
+async function comparisonOf(
+  ctx: QueryCtx,
+  resume: Doc<"resumes">,
+  terms: readonly Doc<"terms">[],
+  answers: readonly Doc<"answers">[],
+): Promise<Infer<typeof comparisonValidator> | "deleted" | null> {
+  const beforeId = resume.earlierVersions?.[0];
+  if (beforeId === undefined) return null;
+  const before = await ctx.db.get("resumes", beforeId);
+  if (before === null) return "deleted";
+  const answersBefore = (await newestAnswers(ctx, before._id)).filter((answer) => !answer.isSample);
+  const termsBefore = await termsOf(ctx, before._id);
+  return {
+    before: {
+      answered: await finishedByPage.count(ctx, { namespace: before._id }),
+      realCount: answersBefore.length,
+      roleCorrectCount: answersBefore.filter((answer) => answer.roleChoice === before.roleAnswer).length,
+      callYesCount: answersBefore.filter((answer) => answer.call === "yes").length,
+    },
+    isSameJob: isSameJob(titleOf(before), titleOf(resume)),
+    expiresAt: before.expiresAt,
+    terms: pairTerms(tallied(termsBefore, answersBefore), tallied(terms, answers)),
+  };
+}
+
 async function resultsOf(
   ctx: QueryCtx,
   resume: Doc<"resumes">,
   reader: "owner" | "anyone",
 ): Promise<Infer<typeof resultsValidator>> {
   const terms = await termsOf(ctx, resume._id);
-  // The robot has one answer per page at most, because each new one replaces the last.
-  const answers = (
-    await ctx.db
-      .query("answers")
-      .withIndex("by_resumeId", (q) => q.eq("resumeId", resume._id))
-      .order("desc")
-      .take(NEWEST_ANSWERS)
-  ).filter((answer) => answer.byRobot !== true);
+  const answers = await newestAnswers(ctx, resume._id);
   const open = (
     await ctx.db
       .query("looks")
@@ -232,6 +296,7 @@ async function resultsOf(
     })),
     answers: rows,
     summary: summarise(rows),
+    comparison: await comparisonOf(ctx, resume, terms, real),
   };
 }
 

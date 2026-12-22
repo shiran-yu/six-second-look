@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestTerm } from "../../shared/terms.ts";
 import { linesFromRuns } from "../../src/new/pageText.ts";
-import { canRemoveOne, neverSaid, placeTerms } from "../../src/new/testTerms.ts";
+import { canRemoveOne, changesSince, neverSaid, placeTerms } from "../../src/new/testTerms.ts";
 
 const page = { width: 1000, height: 1400 };
 const lines = linesFromRuns([
@@ -41,6 +41,37 @@ test("an untested term from the page gets a box too", () => {
 
 test("neverSaid finds a term that wraps over two lines", () => {
   assert.deepEqual(neverSaid(["Rota planning", "Triage"], "I do the rota\nplanning"), ["Triage"]);
+});
+
+test("changesSince names what differs from the version before, and nothing when nothing does", () => {
+  const before = {
+    roleTitle: "Accountant",
+    terms: [
+      { label: "Excel", kind: "target" as const },
+      { label: "Xero", kind: "target" as const },
+      { label: "Sage", kind: "target" as const },
+      { label: "NetSuite", kind: "decoy" as const },
+    ],
+  };
+  assert.deepEqual(changesSince(before, before), []);
+  const now = {
+    roleTitle: "Payroll Manager",
+    terms: [
+      { label: "NetSuite", kind: "target" as const },
+      { label: "Excel", kind: "target" as const },
+      { label: "Sage", kind: "decoy" as const },
+      { label: "SAP", kind: "decoy" as const },
+      { label: "Xero", kind: "extra" as const },
+    ],
+  };
+  assert.deepEqual(changesSince(before, now), [
+    "The right job was Accountant, so the answers about the job cannot be compared.",
+    "Absent before, on your page now: NetSuite.",
+    "On your page before, absent now: Sage.",
+    "New in this test: SAP.",
+    "A term you removed last time can be among these, so check them.",
+    "No longer tested: Xero.",
+  ]);
 });
 
 test("canRemoveOne keeps at least four targets and three decoys", () => {

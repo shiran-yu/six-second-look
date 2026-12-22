@@ -10,6 +10,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Your own page:** choose "Test your page". A made-up resume is there to try it with. Open the review link in a second window and watch the answer arrive.
+- **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
@@ -67,13 +68,18 @@ With fewer than five answers the page gives counts and no percentages. The perce
 
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 
+## Testing a new version
+
+"Test a new version" on the results page starts a second test with the same posting and job title. Up to two terms that were absent before and are on the page now are tested first. The other places go to the same terms as before, wherever the new page still says them. The results show the counts of both versions side by side. A browser that opened one of the ten versions before it is refused, because its reader would remember the page.
+
 ## Privacy
 
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
+- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the counts of that version, never its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
 - The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
-- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
+- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
 - A recording is deleted from storage once its words are back, and about two minutes later we ask AssemblyAI to delete its transcript. Our copy of the transcript is deleted when the answer is given, or within two days if no answer is given.
 - Nothing is recorded before the reviewer agrees. On the free plan this app uses, AssemblyAI's [terms](https://www.assemblyai.com/legal/terms-of-service) (4.3 and 4.6) let it use recordings to improve its products and train its models, and free accounts cannot opt out. Typing sends it nothing.
@@ -118,7 +124,7 @@ npm run demo:build   # lays out the example resumes again and checks them
 npm run test:e2e -- http://localhost:5173   # walks the whole running app in Chromium
 ```
 
-The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, and deletes the page. GitHub Actions runs all of this on every push, against a Convex backend on the same machine.
+The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. GitHub Actions runs all of this on every push, against a Convex backend on the same machine.
 
 `demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page. The unit tests run the same check, and fail when the written pages no longer match the script.
 

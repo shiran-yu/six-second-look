@@ -165,6 +165,8 @@ async function ownPage(): Promise<void> {
   const owner = await open(browser, "owner");
   await owner.setContent(RESUME);
   const pdf = await owner.pdf({ format: "A4" });
+  await owner.setContent(RESUME.replace("moved bookkeeping to Xero", "Power BI"));
+  const changedPdf = await owner.pdf({ format: "A4" });
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes with its posting filled in.
@@ -253,6 +255,10 @@ async function ownPage(): Promise<void> {
   await friend.waitForTimeout(1_500);
   await picture(friend, "friend-again");
 
+  await newVersion(owner, friend, changedPdf);
+  // The first version still works without the second.
+  await owner.goto(resultsLink);
+  await owner.getByText(words).waitFor();
   await owner.getByRole("button", { name: /Delete/ }).first().click();
   await owner.getByRole("button", { name: /Delete/ }).first().click();
   await owner.waitForTimeout(2_000);
@@ -263,6 +269,57 @@ async function ownPage(): Promise<void> {
   assert.equal(await stranger.getByRole("button", { name: "Show me the resume" }).count(), 0);
   await picture(stranger, "stranger-after-delete");
   console.log("own page: created, looked at on a phone, answer arrived live, deleted");
+}
+
+/** From the results of the first version. The friend has seen that one, so someone new has to look. */
+async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promise<void> {
+  await owner.getByRole("link", { name: "Test a new version" }).click();
+  await owner.getByText("We kept the job posting and the job title.").waitFor();
+  const example = owner.getByRole("button", { name: "Try it with a made-up resume" });
+  assert.equal(await example.count(), 0, "a made-up resume is no new version of a real one");
+  await owner.setInputFiles("input[type=file]", {
+    name: "resume.pdf",
+    mimeType: "application/pdf",
+    buffer: changedPdf,
+  });
+  await owner.getByLabel(/I checked the page/).check();
+  await owner.getByText("Absent before, on your page now: Power BI.").waitFor();
+  assert.equal(await owner.getByLabel("Job title").inputValue(), "Management Accountant");
+  await picture(owner, "version-test", true);
+  await owner.getByRole("button", { name: "Create the test" }).click();
+  await owner.getByRole("heading", { name: "Send this link to three new people" }).waitFor();
+  const [reviewLink, resultsLink] = await owner.locator(".new-link").allTextContents();
+  assert.ok(reviewLink !== undefined && resultsLink !== undefined, "the new version has its links");
+
+  // The browser logs a refusal as an error, so this page is not watched.
+  const friendAgain = await friend.context().newPage();
+  await friendAgain.goto(reviewLink);
+  await friendAgain.getByRole("button", { name: "Show me the resume" }).click();
+  await friendAgain.getByText("You saw an earlier version of this page").waitFor();
+  await picture(friendAgain, "version-refused");
+  await friendAgain.close();
+
+  await owner.goto(resultsLink);
+  await owner.getByText("1 person answered the version before.").waitFor();
+  const newcomer = await open(browser, "newcomer");
+  await newcomer.goto(reviewLink);
+  await look(newcomer, "newcomer", "Excel and Power BI", 3);
+
+  // No reload here either.
+  await owner.getByRole("row", { name: "People who answered 1 1" }).waitFor();
+  await owner.getByRole("row", { name: /^Power BI \d of 1 guessed it 1 of 1$/ }).waitFor();
+  await picture(owner, "version-results", true);
+  await owner.emulateMedia({ colorScheme: "dark" });
+  await owner.setViewportSize({ width: 360, height: 740 });
+  await picture(owner, "version-results-dark-phone", true);
+  await noSidewaysScroll(owner, "the comparison at 360 px");
+  await owner.emulateMedia({ colorScheme: null });
+  await owner.setViewportSize({ width: 1440, height: 900 });
+
+  await owner.getByRole("button", { name: /Delete/ }).first().click();
+  await owner.getByRole("button", { name: /Delete/ }).first().click();
+  await owner.getByRole("heading", { name: "Your page is deleted" }).waitFor();
+  console.log("new version: refused to the first friend, compared with the version before, deleted");
 }
 
 async function otherScreens(): Promise<void> {

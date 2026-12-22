@@ -6,6 +6,7 @@ const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what
 export interface LinksStepProps {
   slug: string;
   ownerKey: string;
+  isNewVersion: boolean;
   onResultsLinkCopied: () => void;
 }
 
@@ -20,7 +21,7 @@ async function copied(link: string): Promise<boolean> {
 
 const COPY_FAILED = "Copying did not work. Select the link and copy it by hand.";
 
-export function LinksStep({ slug, ownerKey, onResultsLinkCopied }: LinksStepProps) {
+export function LinksStep({ slug, ownerKey, isNewVersion, onResultsLinkCopied }: LinksStepProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [reviewOutcome, setReviewOutcome] = useState<string | null>(null);
   const [resultsOutcome, setResultsOutcome] = useState<string | null>(null);
@@ -61,8 +62,18 @@ export function LinksStep({ slug, ownerKey, onResultsLinkCopied }: LinksStepProp
         Your page is ready
       </h1>
       <section className="stack">
-        <h2>Send this link to three people</h2>
-        <p>Each of them sees your page for six seconds, then answers a few questions.</p>
+        <h2>Send this link to three {isNewVersion && "new "}people</h2>
+        <p>
+          Each of them sees your page for six seconds, then answers a few questions.
+          {isNewVersion &&
+            " A browser that opened an earlier version is turned away, because its reader would remember too much. That includes this one, if you tried an earlier link here."}
+        </p>
+        {isNewVersion && (
+          <p>
+            Stop sending the earlier link. It still works, and an answer there counts for the version
+            before.
+          </p>
+        )}
         <p className="new-link figure">{reviewLink}</p>
         <div className="cluster">
           <Button onClick={() => void copyReviewLink()}>Copy link</Button>
