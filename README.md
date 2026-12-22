@@ -1,6 +1,6 @@
 # Six Second Look
 
-You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and how much of it was guessing.
+You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and what they only thought they saw.
 
 **Live app: <https://lovely-lion-470.convex.site>**
 
@@ -9,7 +9,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 ## For judges
 
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
-- **Your own page:** choose "Test your page". A made-up resume is there to try it with. Open the review link in a second window and watch the answer arrive.
+- **Your own page:** press "Then test your own" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
 - **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
@@ -21,11 +21,11 @@ The app runs on a cloud development deployment. AssemblyAI is on there. Firecraw
 | Partner | What it does | File |
 |---|---|---|
 | Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
-| Firecrawl | Reads a job posting from its link. The posting decides which terms are tested | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
+| Firecrawl | Reads a job posting from its link. What the posting asks for is tested first; other terms from the page fill the rest | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 | AssemblyAI | Optional. Turns a spoken "what do you remember" into text | [`convex/speech.ts`](convex/speech.ts) |
 | Hedra | Optional, and off: the wallet is not funded, so it has made no film. Films a spoken summary of the results | [`convex/verdicts.ts`](convex/verdicts.ts) |
 
-The app works on Convex alone. Without a Firecrawl key, visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and the browser's own voice reads the summary.
+The app works on Convex alone. Without a Firecrawl key, visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and from three answers on a button reads the summary in the device's own voice, where it has an English one.
 
 Four Convex components, each with one job:
 
@@ -54,7 +54,7 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 
 ## The score
 
-Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term does not give it away. Names the posting asks for come first. The others come from lists for the job's own family ([`shared/jobs.ts`](shared/jobs.ts)).
+Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). On 12 invented resumes 10 of 60 decoys were hinted at by the page, though none was on it. Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term gives little away. Names the posting asks for come first. The others come from lists for the job's own family ([`shared/jobs.ts`](shared/jobs.ts)). A new version keeps the decoys of the one before where they are still absent.
 
 ```
 score = targets remembered / targets shown - decoys tapped or named / decoys shown
@@ -68,7 +68,7 @@ A target the reviewer never scrolled to counts as not remembered, and the result
 
 No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](shared/terms.ts), and the measuring is done by people.
 
-With fewer than five answers the page gives counts and no percentages. The percentage is a share of the tested terms, not of the whole page.
+With fewer than five answers the page gives counts only. From five on it adds the score out of 100, which is about the tested terms and not the whole page. The comparison of two versions adds percentages of people once both have five.
 
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 
@@ -87,7 +87,7 @@ The three example resumes, their job postings and their sample answers are inven
 - Firecrawl receives the posting's link and nothing about you.
 - A recording is deleted from storage once its words are back, and about two minutes later we ask AssemblyAI to delete its transcript. Our copy of the transcript is deleted when the answer is given, or within two days if no answer is given.
 - Nothing is recorded before the reviewer agrees. On the free plan this app uses, AssemblyAI's [terms](https://www.assemblyai.com/legal/terms-of-service) (4.3 and 4.6) let it use recordings to improve its products and train its models, and free accounts cannot opt out. Typing sends it nothing.
-- Films are off. If they were switched on, Hedra would receive the text of the summary and a drawn portrait, never your page.
+- Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 
 ## Run it
@@ -128,7 +128,7 @@ npm run demo:build   # lays out the example resumes again and checks them
 npm run test:e2e -- http://localhost:5173   # walks the whole running app in Chromium
 ```
 
-The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. GitHub Actions runs all of this on every push, against a Convex backend on the same machine.
+The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. GitHub Actions runs the type check, both sets of tests and this walk on every push to `main`, against a Convex backend on the same machine.
 
 `demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page. The unit tests run the same check, and fail when the written pages no longer match the script.
 
@@ -140,7 +140,7 @@ The browser test needs `npx playwright-core install chromium-headless-shell` onc
 | `shared/` | Reading resumes and postings, matching terms and scoring. Plain TypeScript, used by the browser and the server |
 | `src/` | The React app |
 | `scripts/` | The example resumes and the program that lays them out |
-| `tests/` | Unit tests and Convex function tests |
+| `tests/` | Unit tests, Convex function tests, the browser walk and the measured resumes |
 
 ## Team and AI assistance
 

@@ -10,7 +10,7 @@
 - **Two versions are meant for different people.** A small difference between them can be chance, and the app does not say which one is better. Someone who saw a version that has since been deleted, or who uses another browser, is not recognised. Someone who saw the new version can still answer the old link, and that answer counts for the old version.
 - **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
 - **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
-- **The posting reader misses a lot.** Terms come from word lists and rules. On postings it had never seen it found fewer than half of the terms we would have marked ourselves. Most of what it does find is right.
+- **The posting reader misses a lot.** Terms come from word lists and rules. In our own check, which is not in this repository, it found fewer than half of the terms we would have marked on postings it had never seen.
 - **A clever guesser scores well.** Two AI readers who never saw the page guessed from the list alone and averaged 58 and 49 out of 100 on 12 invented resumes. The terms of a real page fit together, and the absent ones do not quite. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
 - **Some absent terms are not quite absent.** On the same 12 resumes, 10 of 60 absent terms were hinted at by the page, such as Python beside PySpark. Two AI readers judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
@@ -18,7 +18,7 @@
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
 - **A photo or a scan gets no automatic covers.** It has no text to search, so the owner places every cover.
-- **Some sites block readers.** LinkedIn is refused before anything is sent. The posting's text can be pasted instead.
+- **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.
 
 ## Partner services
 
@@ -30,4 +30,4 @@
 
 - **No language model rates the resume.** People are the measurement.
 - **No accounts.** The results link is a secret: whoever has it can read the answers and delete the page.
-- **No exchange of resumes between strangers.** Review links are private and unlisted.
+- **No exchange of resumes between strangers.** Review links are unlisted, and whoever has one can open it.

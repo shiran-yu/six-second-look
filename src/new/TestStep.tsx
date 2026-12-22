@@ -149,7 +149,7 @@ export function TestStep({
             />
             <TermList
               heading="Not on your page"
-              note={`Mixed in to show who is guessing.${canRemoveDecoy ? SAID_IN_OTHER_WORDS : ""}`}
+              note={`Mixed in to catch careless tapping.${canRemoveDecoy ? SAID_IN_OTHER_WORDS : ""}`}
               terms={terms.filter((term) => term.kind === "decoy")}
               canRemove={canRemoveDecoy}
               limit={`The test needs at least three of these.${swap}`}

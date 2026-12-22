@@ -51,7 +51,7 @@ export default defineSchema({
     .index("by_postingId", ["postingId"])
     .index("by_expiresAt", ["expiresAt"]),
 
-  // What a reviewer can tap or name afterwards. Decoys measure guessing.
+  // What a reviewer can tap or name afterwards. Decoys catch careless tapping.
   terms: defineTable({
     resumeId: v.id("resumes"),
     label: v.string(),

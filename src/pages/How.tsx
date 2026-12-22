@@ -26,10 +26,12 @@ export default function How() {
             eye went first, and whether they would call.
           </p>
           <p>
-            The terms come from the resume. Mixed in are others that the page never gives. They fit
-            the same job and are of the same kinds: a tool for a tool, an ability for an ability, an
-            invented employer for an employer. Tools and certificates the posting asks for come
-            first. People tap things they expect to see, and these show who does.
+            The terms come from the resume. Mixed in are others that we did not find on the page.
+            They fit the same job and are of the same kinds: a tool for a tool, an ability for an
+            ability, an invented employer for an employer. Tools and certificates the posting asks
+            for come first. Some people tap whatever they expect to see, and these catch the
+            careless ones. On 12 test pages, 10 of 60 of these terms were hinted at by the page, so
+            the owner can remove them.
           </p>
         </section>
 

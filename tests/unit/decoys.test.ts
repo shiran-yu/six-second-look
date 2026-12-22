@@ -64,7 +64,7 @@ function blindScores(pages: readonly Page[], seeds: number): Record<string, numb
   );
 }
 
-test("somebody who never saw the page scores about nothing", () => {
+test("tapping by kind, without the page, scores within 20 points of 0", () => {
   const fixturePages = fixtures.map(({ resume, role, postingTerms }) => ({
     resumeText: resume,
     posting: { title: role, terms: postingTerms },

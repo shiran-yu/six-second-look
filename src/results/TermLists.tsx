@@ -157,7 +157,8 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
           <h3>Never on the page</h3>
           <p className="muted">
             These terms were mixed into the list, and {page} does not say them. Tapping or naming one
-            is a guess. Few guesses mean the counts above can be trusted.
+            is a wrong pick. Few wrong picks rule out careless tapping, not clever guessing. Trust
+            most what was named from memory.
           </p>
           <ul className="results-terms" role="list">
             {decoys.map((term) => (

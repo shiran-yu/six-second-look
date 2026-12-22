@@ -66,9 +66,10 @@ interface WhatLeavesProps {
   /** The words were pasted because the file is a picture or a scan. */
   textWasPasted: boolean;
   postingWasPasted: boolean;
+  isNewVersion: boolean;
 }
 
-function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
+function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeavesProps) {
   return (
     <div className="split">
       <div className="stack stack--tight">
@@ -80,6 +81,8 @@ function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
             page
           </li>
           <li>What the posting asks for and we did not find on your page</li>
+          <li>A random key for this browser, to limit misuse</li>
+          {isNewVersion && <li>The results key of the version before, to link the two</li>}
           <li>The posting was already sent, to read what the job asks for</li>
         </ul>
         <p>
@@ -87,7 +90,7 @@ function WhatLeaves({ textWasPasted, postingWasPasted }: WhatLeavesProps) {
           page from your results.{" "}
           {postingWasPasted
             ? "The posting you pasted goes with the last version that uses it."
-            : "The posting was read from a link and is kept for up to 40 days, because others may use the same link."}
+            : "The posting was read from a link and is kept for about 40 days, because others may use the same link."}
         </p>
       </div>
       <div className="stack stack--tight">
@@ -316,7 +319,8 @@ export default function New() {
           </p>
           <p>
             Your file and its text stay in this browser. Nothing from your resume is sent until you
-            press Create, and then only a picture you have checked and a short list of terms.
+            press Create, and then only a picture you have checked, a short list of terms and a few
+            details listed below.
           </p>
           <p>
             <Link to="/results/demo/demo-1">See example results</Link>
@@ -344,8 +348,8 @@ export default function New() {
               </h2>
               {read.pageCount > 1 && (
                 <p>
-                  Your file has {read.pageCount} pages. Only page one is used, because that is what
-                  a first look sees.
+                  Your file has {read.pageCount} pages. Only page one is used. That is all the test
+                  covers.
                 </p>
               )}
               {read.lines === null ? (
@@ -393,7 +397,8 @@ export default function New() {
               {!isPostingRead && (
                 <>
                   <p>
-                    What the posting asks for decides what people are tested on.
+                    People are tested first on what the posting asks for and your page says. Other
+                    terms from your page fill the rest.
                     {isExample &&
                       " This posting is made up, like the resume. You can use it as it is."}
                   </p>
@@ -461,6 +466,7 @@ export default function New() {
                       <WhatLeaves
                         textWasPasted={read.lines === null}
                         postingWasPasted={readyPosting?.source === "pasted"}
+                        isNewVersion={isNewVersion}
                       />
                       {createProblem !== null && <Notice tone="problem">{createProblem}</Notice>}
                       <Button size="large" busy={creating} onClick={() => void create()}>
