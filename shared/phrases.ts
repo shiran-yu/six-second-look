@@ -12,6 +12,7 @@ import {
   personNouns,
   plainVerbs,
   skillNouns,
+  vacancyNouns,
   stateCodes,
   vagueAdjectives,
   vagueNouns,
@@ -64,9 +65,9 @@ function gapOf(between: string): Gap {
   return /[,/]/.test(between) ? "list" : "none";
 }
 
-// Hashtags, "# 4512", web and mail addresses become commas of the same length.
+// Hashtags, "# 4512", web and mail addresses, and "end to end", become commas of the same length.
 function withoutAddresses(line: string): string {
-  return line.replace(/(?<!\S)# \S+|\S+/g,(part) => (/^#|@|:\/\/|^www\./.test(part) ? ",".padEnd(part.length) : part));
+  return line.replace(/(?<!\S)# \S+|\bend[- ]to[- ]end\b|\S+/gi,(part) => (/^#|@|:\/\/|^www\.|^end.to.end$/i.test(part) ? ",".padEnd(part.length) : part));
 }
 
 // "6 months+" says "months", and "U.S" says "us".
@@ -492,7 +493,7 @@ function phraseFrom(chunk: Chunk, line: Line, text: string, items: number): Phra
   if (label.length > MAX_LENGTH || UNFIT_FOR_LABEL.test(label) || INITIALS.test(label)) return null;
   const offset = first.start;
   if (isCertificate(words, chunk.lead)) return { label, offset, kind: "certificate", confidence: 3 };
-  if (isPerson(last.lower)) return null;
+  if (isPerson(last.lower) || vacancyNouns.has(singular(last.lower)) || last.lower === "bonus") return null;
   // Three words in capitals may be a list of names.
   const isMixedCase = line.hasLowerCase || line.words.length <= 3;
   const named = isMixedCase && isName(words, first === line.words[0]);

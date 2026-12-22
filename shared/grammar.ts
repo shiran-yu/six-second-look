@@ -65,7 +65,7 @@ export const plainVerbs = words(
   "lubricate memorise memorize mend modernise modernize notify obey outfit peel polish pour prohibit propel pull push",
   "react reassure rebuild redesign regulate rehearse reimburse remind render reopen repay reuse revisit rewrite ride",
   "rinse roast scrape scrub sharpen shorten slice spread sterilise sterilize stir strip summon swap sweep tidy tighten",
-  "transcribe uncover unload unpack wash wear weigh widen wipe wrap yield",
+  "transcribe uncover unload unpack wash wear weigh widen wipe wrap yield continue",
 );
 
 // Verbs that are nouns just as often: "test plans" and "a test plan". A verb only where a verb can stand.
@@ -140,7 +140,7 @@ export const vagueAdjectives = words(
   "stated thriving understanding unified minded emotional overarching unparalleled unmatched substantial sustained",
   "hourly overnight adjacent underlying corresponding respective subsequent principal chief junior mid like-minded",
   "data-driven results-driven purpose-driven goal-oriented results-oriented customer-centric customer-obsessed",
-  "user-centric people-first ambiguous nuanced completed tidy accredited paced associated",
+  "user-centric people-first ambiguous nuanced completed tidy accredited paced associated needed",
 );
 
 // Adjectives that are vague alone but part of the term in front of a noun: "open source", "functional testing".
@@ -295,3 +295,6 @@ export const harms = words(
   "abuse assault attack bullying cruelty death discrimination exploitation extremism harassment harm hate homicide murder",
   "neglect racism self-harm slavery suicide terrorism threat trafficking violence rape overdose addiction grooming",
 );
+
+// What the vacancy speaks about when it names one of these last: "Additional requirements", "Referral bonus".
+export const vacancyNouns = words("requirement responsibility qualification bonus salary wage benefit perk allowance incentive");

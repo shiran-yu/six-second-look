@@ -747,3 +747,22 @@ test("what a job protects people from is no requirement", () => {
   assert.ok(terms.includes("Zendesk"));
   for (const term of terms) assert.doesNotMatch(term, /violence|suicide$|harm|sex|trafficking|discrimination/i);
 });
+
+test("words about the vacancy itself are no terms", () => {
+  const terms = termsAsked(
+    "Fitter",
+    "Requirements",
+    "A High School Diploma",
+    "A Grade Electrician's Licence",
+    "Handle end to end invoicing in Xero",
+    "Clean record with no disciplinary action, 9 a.m. to 5 p.m. ET",
+    "Agile in a busy workshop, eager to learn and continue professional development",
+    "ADDITIONAL REQUIREMENTS:",
+    "Additional Eligibility Qualifications",
+    "Rewards: New Fitter Bonus, Member Referral Bonus",
+  );
+  for (const term of ["High School Diploma", "A Grade Electrician's Licence", "Xero"]) {
+    assert.ok(terms.includes(term), `${term} in ${terms.join()}`);
+  }
+  for (const term of terms) assert.doesNotMatch(term, /^A High|^end|^ET$|disciplin|agile|continue|requirements|qualifications|bonus/i);
+});

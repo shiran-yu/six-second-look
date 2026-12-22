@@ -544,6 +544,8 @@ function namesBefore(tokens: readonly Token[], index: number, limit: number): nu
   while (count < limit) {
     const token = tokens[index - count - 1];
     if (token === undefined || token.segment !== segment || !isCapitalised(token)) break;
+    // The article of "A High School Diploma" goes, the grade of "A Grade Licence" stays.
+    if (/^(?:an?|the)$/i.test(token.word) && !/^(?:grade|class|level)$/i.test(tokens[index - count]!.word)) break;
     count++;
   }
   return count;

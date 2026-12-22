@@ -2072,7 +2072,7 @@ export const studyWords: ReadonlySet<string> = new Set([
 // Capital letters that are not the name of a tool or an employer: money, time zones and states too.
 export const ignoredAcronyms: ReadonlySet<string> = new Set([
   "USA", "GPA", "CGPA", "PIN", "PDA", "LLC", "INC", "LTD", "PLC", "CEO", "CFO", "CTO", "COO", "CMO", "CIO", "EEO", "DOB", "PDF", "URL", "WWW",
-  "HTTP", "HTTPS", "FAQ", "ASAP", "TBD", "TBC", "PTO", "NYC", "EST", "PST", "CST", "GMT", "UTC", "BST", "USD",
+  "HTTP", "HTTPS", "FAQ", "ASAP", "TBD", "TBC", "PTO", "NYC", "EST", "PST", "CST", "GMT", "UTC", "BST", "ET", "USD",
   "CET", "CEST", "EET", "EDT", "CDT", "MST", "MDT", "PDT", "IST", "JST", "SGT", "HKT", "AEST", "AEDT",
   "NSW", "VIC", "QLD", "TAS", "AUD", "CAD", "NZD", "SGD", "HKD", "INR", "JPY", "CHF", "CNY", "ZAR", "AED", "PLN",
   "GBP", "EUR", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "SEPT", "OCT", "NOV", "DEC",

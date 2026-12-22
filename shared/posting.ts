@@ -500,9 +500,9 @@ const AI_IN_HIRING = new RegExp(`\\bAI\\b.{0,200}${HIRING_STEP}|${HIRING_STEP}.{
 const INVITATION =
   /\b(?:(?:follow|find|like|join|visit) us on\b[^.!?;\n]{0,80}|your social media (?:activity|accounts?|profiles?|presence))/gi;
 
-// "Excel in this role", "Go above and beyond": an ordinary word that a sentence starts with.
+// "No disciplinary action", "Excel in this role", "Go above and beyond": an ordinary word that a sentence starts with.
 const WORD_AT_START =
-  /\b(?:Excel (?=in |at |as )|Go (?=to |above |the |beyond |further |home )|React (?=to |quickly )|Word (?=of )|Outreach (?=to )|Square (?=feet|foot|met)|[Pp]icking (?=the |a |up )|[Ss]orting (?=out )|[Rr]eporting (?=on |to |into |directly ))/g;
+  /\b(?:Excel (?=in |at |as )|Agile (?=in an? )|[Dd]isciplinary (?=action)|Go (?=to |above |the |beyond |further |home )|React (?=to |quickly )|Word (?=of )|Outreach (?=to )|Square (?=feet|foot|met)|[Pp]icking (?=the |a |up )|[Ss]orting (?=out )|[Rr]eporting (?=on |to |into |directly ))/g;
 
 // "on a rota basis", "a 7-day roster": the hours, not the planning of them.
 const WORKING_HOURS = /\b(?:on an? (?:[\w-]{1,15} ){0,2}(?:rota|roster)|(?:rota'?d?|rostered|rota-based) (?:basis|shifts?|weekends?)|(?:day|week) (?:rota|roster))\b|^rota:?$/gim;
@@ -581,7 +581,7 @@ function isOnlyATeam(text: string, label: string): boolean {
 
 // "Minimum Qualifications" is a heading, and "Teaching Qualification" is not.
 const HEADING_NOT_CERTIFICATE =
-  /\b(?:minimum|basic|required|desired|desirable|preferred|bonus|essential|additional|key|core|general|other|specific|ideal|these|your|our|the|and|&) (?:qualification|certification|license|licence|accreditation)s?$/i;
+  /\b(?:minimum|basic|required|desired|desirable|preferred|bonus|essential|additional|key|core|general|other|specific|ideal|these|your|our|the|and|&) (?:eligibility |education(?:al)? )?(?:qualification|certification|license|licence|accreditation)s?$/i;
 
 // "Current Cosmetology License", "State Nursing License": the word in front is not part of the name.
 function withBareCertificate(term: CandidateTerm): CandidateTerm {
