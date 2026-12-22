@@ -138,6 +138,7 @@ async function demo(): Promise<void> {
     "every term that came up is marked on the page, the untested one too",
   );
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await picture(page, "demo-reveal-phone");
   await noSidewaysScroll(page, "the blank page at 360 px");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -193,6 +194,7 @@ async function ownPage(): Promise<void> {
   });
   await postingText.waitFor();
   assert.equal(await postingText.inputValue(), "", "the made-up posting is gone");
+  await owner.getByText("Using resume.pdf").waitFor();
   await owner.waitForTimeout(500);
   await picture(owner, "owner-covered", true);
   await checkedBox.check();
@@ -203,6 +205,7 @@ async function ownPage(): Promise<void> {
   // On the page and not tested. The owner takes all of them out, puts them back, and takes one out.
   const untestedHeading = "Also on your page, not tested";
   const untested = owner.getByRole("list", { name: untestedHeading });
+  await owner.getByText(/more terms from your page are sent but not tested/).click();
   const removeButtons = untested.getByRole("button", { name: /^Remove/ });
   const untestedCount = await removeButtons.count();
   assert.ok(untestedCount >= 2, "terms that are not tested are listed before they are sent");

@@ -23,6 +23,11 @@ export interface TestStepProps {
 const SAID_IN_OTHER_WORDS =
   " Remove any that your page says in other words, because a reader who recognises it would be counted as guessing.";
 
+function untestedWords(count: number): string {
+  if (count === 0) return "No other terms from your page are sent";
+  return `${count} more ${count === 1 ? "term" : "terms"} from your page ${count === 1 ? "is" : "are"} sent but not tested`;
+}
+
 interface TermListProps {
   heading: string;
   note: string;
@@ -157,14 +162,17 @@ export function TestStep({
             />
           </div>
           {built.extras.length > 0 && (
-            <TermList
-              heading="Also on your page, not tested"
-              note="Sent too, so that your results can show it when someone names one from memory. Nobody is asked about these, and they do not count in the score."
-              terms={terms.filter((term) => term.kind === "extra")}
-              whenEmpty="You removed all of these, so none will be sent."
-              canRemove
-              onRemove={onRemove}
-            />
+            <details className="test-untested">
+              <summary>{untestedWords(terms.filter((term) => term.kind === "extra").length)}</summary>
+              <TermList
+                heading="Also on your page, not tested"
+                note="Sent too, so that your results can show it when someone names one from memory. Nobody is asked about these, and they do not count in the score."
+                terms={terms.filter((term) => term.kind === "extra")}
+                whenEmpty="You removed all of these, so none will be sent."
+                canRemove
+                onRemove={onRemove}
+              />
+            </details>
           )}
           {removedCount > 0 && (
             <p>

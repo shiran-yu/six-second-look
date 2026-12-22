@@ -20,10 +20,22 @@ function amountOf(hits: number, targets: number): string {
 
 /** What one person remembered of the tested terms, then the absent terms they tapped or named. */
 export function rememberedWords({ hits, targets, falseAlarms }: OwnNumbers): string {
-  const remembered = `You caught ${amountOf(hits, targets)} terms we tested.`;
-  if (falseAlarms === 0) return `${remembered} You named or tapped none that were never there.`;
+  return `You caught ${amountOf(hits, targets)} terms we tested. ${wrongPickWords(hits, falseAlarms)}`;
+}
+
+function wrongPickWords(hits: number, falseAlarms: number): string {
+  if (falseAlarms === 0) return "You named or tapped none that were never there.";
   const claimed = hits === 0 ? "You named or tapped" : "You also named or tapped";
-  return `${remembered} ${claimed} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
+  return `${claimed} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
+}
+
+/** The same in two parts: a headline short enough for one line, and the rest. */
+export function verdictWords({ hits, targets, falseAlarms }: OwnNumbers): { headline: string; rest: string } {
+  const caught = hits === 0 ? `none of ${targets}` : hits === targets ? `all ${targets}` : `${hits} of ${targets}`;
+  return {
+    headline: `You caught ${caught}.`,
+    rest: `We tested ${targets} terms from the page. ${wrongPickWords(hits, falseAlarms)}`,
+  };
 }
 
 export interface PageCounts {
@@ -40,14 +52,16 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   const { hits, targets, extras, notReached } = counts;
   if (!isWhole) {
     if (hits > 0) {
-      const named = extras === 0 ? "" : `, and ${extras} more you named without help`;
+      const named = extras === 0 ? "" : `, and ${extras} more you named without help, underlined`;
       return `What stuck: ${amountOf(hits, targets)} terms we tested${named}. The rest is left blank.`;
     }
     const none = `None of the ${targets} terms we tested stuck`;
     if (extras === 0) return `${none}, so the page is blank.`;
     return `${none}. The page shows only what you named without help.`;
   }
-  const yellow = hits + extras > 0 ? "Yellow is what you remembered. " : "";
+  const yellow =
+    (hits > 0 ? "Yellow is what you remembered. " : "") +
+    (extras > 0 ? "Underlined is what you named and we did not test. " : "");
   const missed = targets - hits - notReached;
   if (missed + notReached === 0) return `${yellow}You missed none of the terms.`;
   if (notReached === 0) return `${yellow}A thin outline is what you missed.`;

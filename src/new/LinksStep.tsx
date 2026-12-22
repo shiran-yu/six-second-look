@@ -64,7 +64,8 @@ export function LinksStep({ slug, ownerKey, isNewVersion, onResultsLinkCopied }:
       <section className="stack">
         <h2>Send this link to three {isNewVersion && "new "}people</h2>
         <p>
-          Each of them sees your page for six seconds, then answers a few questions.
+          Each of them sees your page for six seconds, then answers a few questions. Ask them to open it
+          on a computer, because on a phone the print is tiny.
           {isNewVersion &&
             " A browser that opened an earlier version is turned away, because its reader would remember too much. That includes this one, if you tried an earlier link here."}
         </p>

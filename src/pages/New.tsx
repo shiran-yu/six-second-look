@@ -113,6 +113,7 @@ function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeave
 
 export default function New() {
   const [read, setRead] = useState<ReadPage | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [covers, setCovers] = useState<Cover[]>([]);
@@ -168,6 +169,7 @@ export default function New() {
       const page = await readPage(choice === "example" ? await fetchExampleResume() : choice);
       if (latestChoice.current !== choice) return;
       setRead(page);
+      setFileName(choice === "example" ? null : choice.name);
       setCovers(page.privateBoxes.map(newCover));
       setChecked(false);
       setPastedResume("");
@@ -330,7 +332,7 @@ export default function New() {
 
         <section className="stack" inert={creating}>
           <h2>1. Your resume</h2>
-          <FileStep hasPage={read !== null} onFile={(file) => void openFile(file)} />
+          <FileStep hasPage={read !== null} fileName={fileName} onFile={(file) => void openFile(file)} />
           {/* Not on a new version: made-up results would stand beside real ones. */}
           {read === null && (previousKey === "" || earlier === null) && (
             <Button variant="quiet" busy={reading} onClick={() => void openFile("example")}>

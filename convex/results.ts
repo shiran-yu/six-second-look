@@ -130,6 +130,7 @@ const resultsValidator = v.object({
     realCount: v.number(),
     roleCorrectCount: v.number(),
     callYesCount: v.number(),
+    callMaybeCount: v.number(),
     roleCorrectRate: v.union(v.number(), v.null()),
     callYesRate: v.union(v.number(), v.null()),
     score: v.union(v.number(), v.null()),

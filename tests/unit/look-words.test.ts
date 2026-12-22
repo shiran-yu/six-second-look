@@ -10,6 +10,7 @@ import {
   pageWords,
   placeOnPage,
   rememberedWords,
+  verdictWords,
 } from "../../src/look/words.ts";
 import { boxesOverlap } from "../../src/new/boxes.ts";
 
@@ -30,6 +31,15 @@ test("the words count the tested terms only, and the absent terms tapped or name
     rememberedWords({ hits: 7, targets: 7, falseAlarms: 0 }),
     "You caught all 7 terms we tested. You named or tapped none that were never there.",
   );
+});
+
+test("the headline of the reveal is short, and the rest follows it", () => {
+  assert.deepEqual(verdictWords({ hits: 3, targets: 7, falseAlarms: 2 }), {
+    headline: "You caught 3 of 7.",
+    rest: "We tested 7 terms from the page. You also named or tapped 2 that were never there.",
+  });
+  assert.equal(verdictWords({ hits: 0, targets: 7, falseAlarms: 0 }).headline, "You caught none of 7.");
+  assert.equal(verdictWords({ hits: 7, targets: 7, falseAlarms: 0 }).headline, "You caught all 7.");
 });
 
 test("the line under the page is true for none, some and all of the terms", () => {
@@ -59,9 +69,9 @@ test("the line under the page is true when an untested term was named", () => {
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help. The rest is left blank.",
+    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help, underlined. The rest is left blank.",
   );
-  assert.match(pageWords(counts, true), /^Yellow/);
+  assert.match(pageWords(counts, true), /^Underlined/);
 });
 
 test("a term that was never on screen is not called missed", () => {

@@ -6,7 +6,7 @@ import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { blankPath, notReachedWords, pageWords, placeOnPage, rememberedWords } from "./words.ts";
+import { blankPath, notReachedWords, pageWords, placeOnPage, verdictWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -31,6 +31,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
     heading.current?.focus({ preventScroll: true });
   }, []);
 
+  const verdict = verdictWords(reveal);
   const targets = reveal.terms.filter((term) => term.kind === "target");
   const remembered = targets.filter(cameUp);
   const fromMemory = remembered.filter((term) => term.recalled);
@@ -45,7 +46,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const marks = [...targets, ...extras].flatMap((term) =>
     term.box === null
       ? []
-      : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0 }],
+      : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0, isUntested: term.kind === "extra" }],
   );
   const stuck = marks.filter((mark) => mark.strength > 0);
   // A remembered term without a place would be missing from the blank page, so none is shown.
@@ -59,71 +60,23 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
     <div className="stack look-reveal">
       <section className="split look-result">
         <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
-          {rememberedWords(reveal)}
+          {verdict.headline}
         </h1>
-        <figure className="look-result__page stack stack--tight">
-          <Sheet
-            pageWidth={reveal.pageWidth}
-            pageHeight={reveal.pageHeight}
-            imageUrl={imageUrl}
-            imageAlt="The resume you looked at"
-            fit="viewport"
-            onImageLoad={() => setImage("ready")}
-            onImageError={() => setImage("failed")}
-          >
-            {image === "ready" && canBlank && (
-              <svg
-                className={isWhole ? "look-blank look-blank--off" : "look-blank"}
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d={blankPath(stuck.map((mark) => mark.box))} fillRule="evenodd" />
-              </svg>
-            )}
-            {image !== "loading" && shownMarks.length > 0 && (
-              <HighlightLayer
-                boxes={shownMarks}
-                description={
-                  isWhole
-                    ? "Yellow marks on what you remembered, thin outlines on the other terms we tested. The lists on this page name each one."
-                    : "Yellow marks on what you remembered, on a page that is otherwise blank. The lists on this page name each one."
-                }
-              />
-            )}
-            {image !== "loading" && isWhole && ownGlance !== undefined && (
-              <GlanceDots
-                points={[{ id: "own", ...ownGlance, tone: "own" }]}
-                description={`Your eye went first to the ${placeOnPage(ownGlance)} of the page`}
-              />
-            )}
-          </Sheet>
-          {canBlank && (
-            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-          )}
-          <figcaption className="muted look-result__caption">
-            {image === "failed"
-              ? "The page image did not load. The marks still show where each thing was."
-              : pageWords(
-                  {
-                    hits: reveal.hits,
-                    targets: reveal.targets,
-                    extras: extras.length,
-                    notReached: notReached.length,
-                  },
-                  isWhole,
-                )}
-            {isWhole &&
-              ownGlance !== undefined &&
-              " The ringed dot is where you said your eye went first."}
-          </figcaption>
-        </figure>
         <div className="look-result__details stack">
           <p className="lede">
+            {verdict.rest}{" "}
             {reveal.roleCorrect
               ? `You picked the right job, ${reveal.roleAnswer}.`
               : `The job was ${reveal.roleAnswer}. You picked another one.`}
           </p>
+          <div className="cluster">
+            <Button to="/new">Test your own resume</Button>
+            {onAnother !== undefined && (
+              <Button variant="quiet" onClick={onAnother}>
+                Look at another one
+              </Button>
+            )}
+          </div>
           <dl className="look-lists">
             {missedAsked.length > 0 && (
               <div>
@@ -173,7 +126,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 <dd className="cluster">
                   {extras.map((term) => (
                     <span key={term.termId}>
-                      <Mark tone="remembered">{term.label}</Mark>
+                      <Mark tone="untested">{term.label}</Mark>
                       {term.asked && <span className="muted"> (asked by the posting)</span>}
                     </span>
                   ))}
@@ -200,20 +153,71 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             )}
           </dl>
           <p className="muted">Other things you wrote are not scored.</p>
-          <div className="cluster">
-            <Button to="/new">Test your own resume</Button>
-            {onAnother !== undefined && (
-              <Button variant="quiet" onClick={onAnother}>
-                Look at another one
-              </Button>
-            )}
-          </div>
           <p className="muted">This resume is made up. The person does not exist.</p>
         </div>
+        <figure className="look-result__page stack stack--tight">
+          <Sheet
+            pageWidth={reveal.pageWidth}
+            pageHeight={reveal.pageHeight}
+            imageUrl={imageUrl}
+            imageAlt="The resume you looked at"
+            fit="viewport"
+            onImageLoad={() => setImage("ready")}
+            onImageError={() => setImage("failed")}
+          >
+            {image === "ready" && canBlank && (
+              <svg
+                className={isWhole ? "look-blank look-blank--off" : "look-blank"}
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d={blankPath(stuck.map((mark) => mark.box))} fillRule="evenodd" />
+              </svg>
+            )}
+            {image !== "loading" && shownMarks.length > 0 && (
+              <HighlightLayer
+                boxes={shownMarks}
+                description={
+                  isWhole
+                    ? "Yellow marks on what you remembered, a line under what you named and we did not test, thin outlines on the other terms we tested. The lists on this page name each one."
+                    : "Yellow marks on what you remembered, and a line under what you named and we did not test, on a page that is otherwise blank. The lists on this page name each one."
+                }
+              />
+            )}
+            {image !== "loading" && isWhole && ownGlance !== undefined && (
+              <GlanceDots
+                points={[{ id: "own", ...ownGlance, tone: "own" }]}
+                description={`Your eye went first to the ${placeOnPage(ownGlance)} of the page`}
+              />
+            )}
+          </Sheet>
+          {canBlank && (
+            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+          )}
+          <figcaption className="muted look-result__caption">
+            {image === "failed"
+              ? "The page image did not load. The marks still show where each thing was."
+              : pageWords(
+                  {
+                    hits: reveal.hits,
+                    targets: reveal.targets,
+                    extras: extras.length,
+                    notReached: notReached.length,
+                  },
+                  isWhole,
+                )}
+            {isWhole &&
+              ownGlance !== undefined &&
+              " The ringed dot is where you said your eye went first."}
+          </figcaption>
+        </figure>
       </section>
 
       <section className="stack look-everyone">
-        <h2 className="title">Everyone who looked at this page</h2>
+        <h2 className="title">
+          {results?.realCount === 0 ? "What results look like" : "Everyone who looked at this page"}
+        </h2>
         {results === undefined && <Skeleton lines={5} />}
         {results === null && <p>The results of this page are not available.</p>}
         {isFirstAnswer && (

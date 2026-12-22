@@ -99,7 +99,7 @@ function roleSentence(correct: number, all: number, kind: PageKind): string {
 
 function nobodyRemembered(all: number, kind: PageKind): string {
   if (kind === "demo") return all === 1 ? "It does not include" : "No answer includes";
-  return all === 1 ? "They did not remember" : "Nobody remembered";
+  return all === 1 ? "They did not name or pick" : "Nobody named or picked";
 }
 
 function everythingRemembered(all: number, kind: PageKind): string {
@@ -177,21 +177,23 @@ export function headline(totals: Totals): string {
 }
 
 export function callSentence(totals: Totals): string | null {
-  const { realCount: all, callYesCount: yes } = totals.summary;
+  const { realCount: all, callYesCount: yes, callMaybeCount: maybe } = totals.summary;
   if (all === 0) return null;
 
   if (totals.kind === "demo") {
-    if (all === 1) return yes === 1 ? "It says yes to a call." : "It does not say yes to a call.";
-    if (yes === 0) return "No answer says yes to a call.";
+    if (all === 1) return `It says ${yes === 1 ? "yes" : maybe === 1 ? "maybe" : "no"} to a call.`;
     if (yes === all) return `${everyone(all, totals.kind)} say yes to a call.`;
-    return `${yes} of ${all} ${yes === 1 ? "says" : "say"} yes to a call.`;
+    const also = maybe === 0 ? "" : `, and ${maybe} ${maybe === 1 ? "says" : "say"} maybe`;
+    if (yes === 0) return `No answer says yes to a call${also}.`;
+    return `${yes} of ${all} ${yes === 1 ? "says" : "say"} yes to a call${also}.`;
   }
   if (all === 1) {
-    return yes === 1 ? "They would call." : "They did not say yes to a call.";
+    return yes === 1 ? "They would call." : `They said ${maybe === 1 ? "maybe" : "no"} to a call.`;
   }
-  if (yes === 0) return "Nobody said yes to a call.";
   if (yes === all) return `${everyone(all, totals.kind)} would call.`;
-  return `${yes} of ${all} would call.`;
+  const also = maybe === 0 ? "" : `, and ${maybe} said maybe`;
+  if (yes === 0) return `Nobody said yes to a call${also}.`;
+  return `${yes} of ${all} would call${also}.`;
 }
 
 /** The mean score as a sentence. Null while the numbers are too small for a percentage. */

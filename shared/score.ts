@@ -26,6 +26,7 @@ export type Summary = {
   realCount: number;
   roleCorrectCount: number;
   callYesCount: number;
+  callMaybeCount: number;
   roleCorrectRate: number | null; // null when there are no real answers
   callYesRate: number | null;
   score: number | null; // mean score
@@ -84,11 +85,13 @@ export function summarise(answers: readonly AnswerForSummary[]): Summary {
   const realCount = real.length;
   const roleCorrectCount = real.filter((answer) => answer.roleCorrect).length;
   const callYesCount = real.filter((answer) => answer.call === "yes").length;
+  const callMaybeCount = real.filter((answer) => answer.call === "maybe").length;
   const total = real.reduce((sum, answer) => sum + answer.score, 0);
   return {
     realCount,
     roleCorrectCount,
     callYesCount,
+    callMaybeCount,
     roleCorrectRate: realCount === 0 ? null : roleCorrectCount / realCount,
     callYesRate: realCount === 0 ? null : callYesCount / realCount,
     score: realCount === 0 ? null : total / realCount,

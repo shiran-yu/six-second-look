@@ -24,10 +24,16 @@ function labelPlace({ x, y, width, height }: FractionalBox): CSSProperties {
 export function HighlightLayer({ boxes, description }: HighlightLayerProps) {
   return (
     <div className="highlights" role="img" aria-label={description}>
-      {boxes.map(({ id, box, strength, label }) => (
+      {boxes.map(({ id, box, strength, isUntested, label }) => (
         <Fragment key={id}>
           <div
-            className={strength > 0 ? "highlight" : "highlight highlight--unmarked"}
+            className={
+              strength === 0
+                ? "highlight highlight--unmarked"
+                : isUntested
+                  ? "highlight highlight--untested"
+                  : "highlight"
+            }
             style={
               {
                 left: percent(box.x),

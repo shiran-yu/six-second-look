@@ -51,6 +51,7 @@ function totals(
   callYes: number,
   score: number,
   terms: TermCounts[],
+  callMaybe = 0,
 ): Totals {
   const isEmpty = realCount === 0;
   return {
@@ -59,6 +60,7 @@ function totals(
       realCount,
       roleCorrectCount: roleCorrect,
       callYesCount: callYes,
+      callMaybeCount: callMaybe,
       roleCorrectRate: isEmpty ? null : roleCorrect / realCount,
       callYesRate: isEmpty ? null : callYes / realCount,
       score: isEmpty ? null : score,
@@ -183,7 +185,7 @@ test("the headline does not say a term was forgotten when nobody had it on scree
 
   assert.equal(
     headlineOf(python, sql, unseen("AAT")),
-    "Nobody remembered SQL. AAT was never on screen.",
+    "Nobody named or picked SQL. AAT was never on screen.",
   );
   assert.equal(
     headlineOf(python, unseen("AAT"), unseen("Sage")),
@@ -194,10 +196,10 @@ test("the headline does not say a term was forgotten when nobody had it on scree
     "Python was remembered most, by 2 of 3. AAT, Sage and 1 other term were never on screen.",
   );
   // Not "any of the terms" and not "every term", because one was out of reach.
-  assert.equal(headlineOf(sql, unseen("AAT")), "Nobody remembered SQL. AAT was never on screen.");
+  assert.equal(headlineOf(sql, unseen("AAT")), "Nobody named or picked SQL. AAT was never on screen.");
   assert.equal(headlineOf(target("Python", 3, 3), unseen("AAT")), "AAT was never on screen.");
   // One person had it on screen and missed it.
-  assert.equal(headlineOf(python, { ...sql, notReached: 2 }), "Nobody remembered SQL.");
+  assert.equal(headlineOf(python, { ...sql, notReached: 2 }), "Nobody named or picked SQL.");
 });
 
 test("decoys are ranked by taps", () => {
@@ -216,7 +218,7 @@ test("the headline names the count and one forgotten term", () => {
   const terms = [target("Python", 6, 5), target("BSc Physics", 6, 0)];
   assert.equal(
     headline(totals(6, 4, 2, 0.4, terms)),
-    "4 of 6 people could name the job. Nobody remembered BSc Physics.",
+    "4 of 6 people could name the job. Nobody named or picked BSc Physics.",
   );
 });
 
@@ -225,7 +227,7 @@ test("the headline names forgotten terms the posting asks for first", () => {
   const terms = [target("Excel", 5, 0), target("SQL", 5, 0), asked, target("Python", 5, 5)];
   assert.equal(
     headline(totals(5, 5, 0, 0.2, terms)),
-    "All 5 people could name the job. Nobody remembered Tableau, Excel or 1 other term.",
+    "All 5 people could name the job. Nobody named or picked Tableau, Excel or 1 other term.",
   );
 });
 
@@ -233,7 +235,7 @@ test("the headline for one answer does not say nobody", () => {
   const terms = [target("Python", 1, 1), target("SQL", 1, 0)];
   assert.equal(
     headline(totals(1, 0, 0, 0.5, terms)),
-    "1 person has looked, and could not name the job. They did not remember SQL.",
+    "1 person has looked, and could not name the job. They did not name or pick SQL.",
   );
 });
 
@@ -252,7 +254,7 @@ test("the headline when every term was remembered by everyone, and by no one", (
   );
   assert.equal(
     headline(totals(3, 1, 0, 0, [target("SQL", 3, 0), target("Python", 3, 0)])),
-    "1 of 3 people could name the job. Nobody remembered any of the terms.",
+    "1 of 3 people could name the job. Nobody named or picked any of the terms.",
   );
 });
 
@@ -282,6 +284,12 @@ test("the call sentence", () => {
   assert.equal(callSentence(totals(1, 1, 1, 0, [])), "They would call.");
   assert.equal(callSentence(totals(6, 1, 0, 0, [])), "Nobody said yes to a call.");
   assert.equal(callSentence(totals(6, 1, 2, 0, [])), "2 of 6 would call.");
+  assert.equal(callSentence(totals(1, 1, 0, 0, [])), "They said no to a call.");
+  assert.equal(callSentence(totals(1, 1, 0, 0, [], 1)), "They said maybe to a call.");
+  assert.equal(callSentence(totals(6, 1, 0, 0, [], 2)), "Nobody said yes to a call, and 2 said maybe.");
+  assert.equal(callSentence(totals(6, 1, 2, 0, [], 1)), "2 of 6 would call, and 1 said maybe.");
+  const demo = { ...totals(3, 1, 1, 0, [], 1), kind: "demo" as const };
+  assert.equal(callSentence(demo), "1 of 3 says yes to a call, and 1 says maybe.");
   assert.equal(callSentence(totals(6, 1, 6, 0, [])), "All 6 people would call.");
   assert.equal(callSentence(totals(2, 1, 2, 0, [])), "Both people would call.");
 });

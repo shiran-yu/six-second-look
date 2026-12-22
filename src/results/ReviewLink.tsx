@@ -40,7 +40,8 @@ export function ReviewLink({ slug, isFirstStep }: ReviewLinkProps) {
       <p>
         {isFirstStep
           ? "Each of them sees your page for six seconds, then answers a few questions. Their answers appear below as they finish."
-          : "Each new person sees your page for six seconds. More answers make the numbers steadier."}
+          : "Each new person sees your page for six seconds. More answers make the numbers steadier."}{" "}
+        Ask them to open it on a computer, because on a phone the print is tiny.
       </p>
       <p className="results-link figure">{link}</p>
       <div className="cluster">

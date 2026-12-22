@@ -3,6 +3,8 @@ import { Button, Notice, StopwatchRing } from "../ui/index.ts";
 
 export interface CoverProps {
   eyebrow?: string;
+  /** What the visitor gets out of it, above the headline. */
+  purpose?: string;
   /** One line under the button. */
   note: string;
   problem: string | null;
@@ -12,7 +14,7 @@ export interface CoverProps {
 }
 
 /** The blank paper before the look. The resume appears on the same spot. */
-export function Cover({ eyebrow, note, problem, onStart, children }: CoverProps) {
+export function Cover({ eyebrow, purpose, note, problem, onStart, children }: CoverProps) {
   return (
     <div className="stack">
       {problem !== null && <Notice tone="problem">{problem}</Notice>}
@@ -21,6 +23,7 @@ export function Cover({ eyebrow, note, problem, onStart, children }: CoverProps)
           <StopwatchRing deadline={null} size="small" />
           <div className="stack stack--tight">
             {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
+            {purpose !== undefined && <p>{purpose}</p>}
             <h1 className="look-cover__line">
               You are the recruiter. <span>You have six seconds.</span>
             </h1>

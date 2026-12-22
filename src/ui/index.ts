@@ -109,6 +109,8 @@ export interface HighlightBox {
   box: FractionalBox;
   /** Share of people who remembered, 0 to 1. Zero draws a thin outline, no highlighter. */
   strength: number;
+  /** Named, but not among the tested terms: a line under it, no highlighter. */
+  isUntested?: boolean;
   /** Short text pinned to the box, such as "7 of 12". */
   label?: string;
 }
@@ -188,7 +190,7 @@ export interface SkeletonProps {
 
 /** One term outside the sheet, in a sentence, a list or a legend. */
 export interface MarkProps {
-  tone: "remembered" | "decoy";
+  tone: "remembered" | "untested" | "decoy";
   /** Highlighter strength for "remembered", 0 to 1. Default 1. */
   strength?: number;
   children: ReactNode;

@@ -202,7 +202,7 @@
   letter-spacing: -0.015em;
 }
 
-/* One column has the page right under the headline. Two columns put it beside headline and lists. */
+/* One column has the lists before the page, whose print is tiny on a phone. Two columns put them side by side. */
 .look-result {
   gap: var(--space-4) var(--space-6);
 }

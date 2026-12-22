@@ -36,8 +36,10 @@ function DemoResults({ slug }: { slug: string }) {
       <div className="stack">
         <h1 className="lede">Example results: {results.title}</h1>
         <p>
-          This resume is fictional. The answers come from visitors to this site, except the ones
-          labelled sample.
+          This resume is fictional.{" "}
+          {results.realCount === 0
+            ? "Every answer below is a made-up sample. Yours would be the first real one."
+            : "The answers come from visitors to this site, except the ones labelled sample."}
         </p>
         <div className="cluster">
           <Button to="/new">Test your page</Button>

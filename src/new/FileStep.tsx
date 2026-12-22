@@ -3,10 +3,12 @@ import type { ChangeEvent, DragEvent } from "react";
 
 export interface FileStepProps {
   hasPage: boolean;
+  /** Null before a file is chosen, and for the made-up resume. */
+  fileName: string | null;
   onFile: (file: File) => void;
 }
 
-export function FileStep({ hasPage, onFile }: FileStepProps) {
+export function FileStep({ hasPage, fileName, onFile }: FileStepProps) {
   const [dragging, setDragging] = useState(false);
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
@@ -41,6 +43,7 @@ export function FileStep({ hasPage, onFile }: FileStepProps) {
         accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"
         onChange={choose}
       />
+      {hasPage && fileName !== null && <span className="file-drop__name">Using {fileName}</span>}
       <span className="file-drop__action">
         {hasPage ? "Choose another file" : "Choose your resume, or drop it here"}
       </span>

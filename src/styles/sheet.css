@@ -71,6 +71,10 @@
   animation: highlight-stroke 280ms ease-out both;
 }
 
+.highlight--untested {
+  background: none;
+}
+
 .highlight--unmarked {
   outline: 1px solid var(--paper-edge); /* outside the box, so it does not cross the letters */
   background: none;

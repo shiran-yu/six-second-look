@@ -321,6 +321,13 @@ textarea.field__control {
   color: var(--paper-ink);
 }
 
+.mark--untested {
+  border-bottom: 2px solid;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
 .mark--decoy {
   border: 1px dashed var(--edge);
   color: inherit;

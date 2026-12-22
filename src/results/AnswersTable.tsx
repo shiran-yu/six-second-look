@@ -39,7 +39,7 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples }: Answer
               <th scope="col">When</th>
               <th scope="col">Job</th>
               <th scope="col">Hits</th>
-              <th scope="col">Guesses</th>
+              <th scope="col">Wrong picks</th>
               <th scope="col">Call</th>
             </tr>
           </thead>
@@ -84,8 +84,8 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples }: Answer
         </table>
       </div>
       <p className="muted results-note">
-        Hits are tested terms that were remembered. Guesses are terms that were tapped or named but
-        were never on the page.
+        Hits are tested terms that were remembered. Wrong picks are terms that were tapped or named
+        but were never on the page.
         {rows.some((answer) => answer.words !== null) &&
           " A quote is what the person typed or said before seeing any terms."}
       </p>

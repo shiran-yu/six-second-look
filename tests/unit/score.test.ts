@@ -163,6 +163,7 @@ test("summarise counts real answers only", () => {
     realCount: 4,
     roleCorrectCount: 3,
     callYesCount: 2,
+    callMaybeCount: 1,
     roleCorrectRate: 0.75,
     callYesRate: 0.5,
     score: 0.4375,
@@ -170,7 +171,7 @@ test("summarise counts real answers only", () => {
 });
 
 test("summarise has no rates without real answers", () => {
-  const empty = { realCount: 0, roleCorrectCount: 0, callYesCount: 0, roleCorrectRate: null, callYesRate: null, score: null };
+  const empty = { realCount: 0, roleCorrectCount: 0, callYesCount: 0, callMaybeCount: 0, roleCorrectRate: null, callYesRate: null, score: null };
   assert.deepEqual(summarise([]), empty);
   assert.deepEqual(summarise([answer(true, "yes", 1, true)]), empty);
 });
@@ -180,6 +181,7 @@ function summaryOf(realCount: number, roleCorrectCount: number, callYesCount: nu
     realCount,
     roleCorrectCount,
     callYesCount,
+    callMaybeCount: 0,
     roleCorrectRate: realCount === 0 ? null : roleCorrectCount / realCount,
     callYesRate: realCount === 0 ? null : callYesCount / realCount,
     score: realCount === 0 ? null : score,
