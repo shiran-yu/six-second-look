@@ -336,6 +336,10 @@ function isPerson(lower: string): boolean {
   return personNouns.has(lower) || personNouns.has(singular(lower));
 }
 
+function isHarm(lower: string): boolean {
+  return harms.has(lower) || harms.has(singular(lower));
+}
+
 function endsLikeAdjective(lower: string): boolean {
   // "multi-site", "customer-facing"
   if (/^(?:multi|cross|non)-/.test(lower)) return true;
@@ -488,7 +492,7 @@ function phraseFrom(chunk: Chunk, line: Line, text: string, items: number): Phra
   if (label.length > MAX_LENGTH || UNFIT_FOR_LABEL.test(label) || INITIALS.test(label)) return null;
   const offset = first.start;
   if (isCertificate(words, chunk.lead)) return { label, offset, kind: "certificate", confidence: 3 };
-  if (isPerson(last.lower) || harms.has(last.lower) || harms.has(singular(last.lower))) return null;
+  if (isPerson(last.lower)) return null;
   // Three words in capitals may be a list of names.
   const isMixedCase = line.hasLowerCase || line.words.length <= 3;
   const named = isMixedCase && isName(words, first === line.words[0]);
@@ -511,9 +515,11 @@ function phrasesOf(line: Line, text: string, isKnown: (term: string) => boolean)
   const chunks = new LineReader(line.hasLowerCase).read(line.words);
   const items = new Map<number, number>();
   for (const { list } of chunks) items.set(list, (items.get(list) ?? 0) + 1);
+  // "Assault, sex work and self harm": one harm in a list says what the whole list is.
+  const ofHarms = new Set(chunks.filter(({ words }) => isHarm(words.at(-1)!.lower)).map(({ list }) => list));
   const read = chunks.map((chunk, index) => ({
     list: chunk.list,
-    phrase: isState(chunk, chunks[index - 1], chunks[index + 1]) ? null : phraseFrom(chunk, line, text, items.get(chunk.list)!),
+    phrase: ofHarms.has(chunk.list) || isState(chunk, chunks[index - 1], chunks[index + 1]) ? null : phraseFrom(chunk, line, text, items.get(chunk.list)!),
   }));
   const isPlainWord = ({ kind, label }: Phrase): boolean => kind === "plain" && !label.includes(" ");
   const sureLists = new Set<number>();

@@ -741,9 +741,9 @@ test("pay named early in a paragraph does not end the job", () => {
 
 test("what a job protects people from is no requirement", () => {
   const terms = askedOf(
-    "Experience with sensitive reports including Domestic Violence, Suicide, Self Harm, Human Trafficking and Discrimination",
+    "Experience with sensitive reports including Domestic Violence, Suicide, Self Harm, Sex Work, Human Trafficking and Discrimination",
     "Experience of suicide prevention and Zendesk",
   );
   assert.ok(terms.includes("Zendesk"));
-  for (const term of terms) assert.doesNotMatch(term, /violence|suicide$|harm|trafficking|discrimination/i);
+  for (const term of terms) assert.doesNotMatch(term, /violence|suicide$|harm|sex|trafficking|discrimination/i);
 });
