@@ -1,5 +1,7 @@
 // Sentences and positions for the reviewer. No React, no Convex.
 
+import type { FractionalBox } from "../ui/index.ts";
+
 export interface Point {
   x: number;
   y: number;
@@ -11,14 +13,44 @@ export interface OwnNumbers {
   falseAlarms: number;
 }
 
-/** What one person remembered, then what they made up. */
+function amountOf(hits: number, targets: number): string {
+  if (hits === 0) return `none of the ${targets}`;
+  return hits === targets ? `all ${targets}` : `${hits} of the ${targets}`;
+}
+
+/** What one person remembered of the tested terms, then the terms they tapped by mistake. */
 export function rememberedWords({ hits, targets, falseAlarms }: OwnNumbers): string {
-  const amount =
-    hits === 0 ? `none of ${targets}` : hits === targets ? `all ${targets}` : `${hits} of ${targets}`;
-  const remembered = `You remembered ${amount} things on the page.`;
-  if (falseAlarms === 0) return `${remembered} You made none up.`;
+  const remembered = `You caught ${amountOf(hits, targets)} terms we tested.`;
+  if (falseAlarms === 0) return `${remembered} You tapped none that were never there.`;
   const tapped = hits === 0 ? "You tapped" : "You also tapped";
   return `${remembered} ${tapped} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
+}
+
+/** The line under the page when it comes back, blank except for what stuck, or whole. */
+export function pageWords(
+  { hits, targets }: Pick<OwnNumbers, "hits" | "targets">,
+  isWhole: boolean,
+): string {
+  if (!isWhole) {
+    if (hits === 0) return `None of the ${targets} terms we tested stuck, so the page is blank.`;
+    return `What stuck: ${amountOf(hits, targets)} terms we tested. The rest is left blank.`;
+  }
+  if (hits === 0) return "Each thin outline is a term you missed.";
+  if (hits === targets) return "Yellow is what you remembered. You missed none of the terms.";
+  return "Yellow is what you remembered. A thin outline is what you missed.";
+}
+
+// Shares of the page. The next word and line stay covered, and holes on two lines do not touch.
+const HOLE_MARGIN = { x: 0.0017, y: 0.0015 };
+
+/** An SVG path, one unit wide and high, over the whole page but for a hole around each box. */
+export function blankPath(boxes: readonly FractionalBox[]): string {
+  const holes = boxes.map(({ x, y, width, height }) => {
+    const across = width + 2 * HOLE_MARGIN.x;
+    const down = height + 2 * HOLE_MARGIN.y;
+    return `M${x - HOLE_MARGIN.x} ${y - HOLE_MARGIN.y}h${across}v${down}h${-across}z`;
+  });
+  return `M0 0h1v1h-1z${holes.join("")}`;
 }
 
 const MARKER_STEP = 0.05;

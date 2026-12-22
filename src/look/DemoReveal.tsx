@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
-import { Button, GlanceDots, HighlightLayer, Mark, Sheet, Skeleton } from "../ui/index.ts";
+import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import type { Reveal } from "./types.ts";
-import { placeOnPage, rememberedWords } from "./words.ts";
+import { blankPath, pageWords, placeOnPage, rememberedWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -18,6 +19,8 @@ export interface DemoRevealProps {
 export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   // The marks wait for the image, so the highlighter is seen drawing on the page.
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
+  // At first the page is blank except for what stuck.
+  const [showsWhole, setShowsWhole] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });
   const imageUrl = siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`);
@@ -39,6 +42,13 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       ? []
       : [{ id: term.termId, box: term.box, strength: term.tapped || term.recalled ? 1 : 0 }],
   );
+  const stuck = marks.filter((mark) => mark.strength > 0);
+  // A remembered term without a place would be missing from the blank page, so none is shown.
+  const canBlank = image !== "failed" && stuck.length === remembered.length;
+  const isWhole = showsWhole || !canBlank;
+  const shownMarks = isWhole ? marks : stuck;
+  const isFirstAnswer =
+    results?.realCount === 1 && results.answers.some((row) => row.answerId === reveal.answerId);
 
   return (
     <div className="stack look-reveal">
@@ -56,24 +66,43 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             onImageLoad={() => setImage("ready")}
             onImageError={() => setImage("failed")}
           >
-            {image !== "loading" && (
+            {image === "ready" && canBlank && (
+              <svg
+                className={isWhole ? "look-blank look-blank--off" : "look-blank"}
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d={blankPath(stuck.map((mark) => mark.box))} fillRule="evenodd" />
+              </svg>
+            )}
+            {image !== "loading" && shownMarks.length > 0 && (
               <HighlightLayer
-                boxes={marks}
-                description="Yellow marks on what you remembered, thin outlines on what you missed. The lists on this page name each one."
+                boxes={shownMarks}
+                description={
+                  isWhole
+                    ? "Yellow marks on what you remembered, thin outlines on what you missed. The lists on this page name each one."
+                    : "Yellow marks on what you remembered, on a page that is otherwise blank. The lists on this page name each one."
+                }
               />
             )}
-            {image !== "loading" && ownGlance !== undefined && (
+            {image !== "loading" && isWhole && ownGlance !== undefined && (
               <GlanceDots
                 points={[{ id: "own", ...ownGlance, tone: "own" }]}
                 description={`Your eye went first to the ${placeOnPage(ownGlance)} of the page`}
               />
             )}
           </Sheet>
-          <figcaption className="muted">
+          {canBlank && (
+            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+          )}
+          <figcaption className="muted look-result__caption">
             {image === "failed"
               ? "The page image did not load. The marks still show where each thing was."
-              : "Yellow is what you remembered. A thin outline is what you missed."}
-            {ownGlance !== undefined && " The ringed dot is where you said your eye went first."}
+              : pageWords(reveal, isWhole)}
+            {isWhole &&
+              ownGlance !== undefined &&
+              " The ringed dot is where you said your eye went first."}
           </figcaption>
         </figure>
         <div className="look-result__details stack">
@@ -126,6 +155,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               </div>
             )}
           </dl>
+          <p className="muted">Other things you wrote are not scored.</p>
           <div className="cluster">
             <Button to="/new">Test your own resume</Button>
             {onAnother !== undefined && (
@@ -142,7 +172,17 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
         <h2 className="title">Everyone who looked at this page</h2>
         {results === undefined && <Skeleton lines={5} />}
         {results === null && <p>The results of this page are not available.</p>}
-        {results != null && (
+        {isFirstAnswer && (
+          <>
+            <p>You are the first to answer this page. New answers appear here live.</p>
+            <p>
+              <Link to={`/results/demo/${encodeURIComponent(reveal.slug)}`}>
+                See the results of this page
+              </Link>
+            </p>
+          </>
+        )}
+        {results != null && !isFirstAnswer && (
           <Suspense fallback={<Skeleton lines={5} />}>
             <ResultsView
               results={results}

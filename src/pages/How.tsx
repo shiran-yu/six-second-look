@@ -58,7 +58,7 @@ export default function How() {
           </p>
           <p>
             On a real person's page each browser gets one look, and the questions close 15 minutes
-            after it. If the picture never arrived, that browser can try again for about a minute. A
+            after it. If the picture never arrived, that browser can try once more, within a minute. A
             made-up resume can be looked at again, and only the latest answer from a browser counts.
           </p>
           <p>
@@ -89,7 +89,8 @@ export default function How() {
             <li>
               Your resume file and its full text stay in your browser. The server gets a picture of
               one page with your covers painted in, a tiny blurred copy, the terms being tested and
-              the job titles offered.
+              where each one is on the page, what the posting asks for and the page does not say,
+              the job titles offered, and a random key for this browser.
             </li>
             <li>
               Answers are stored with the page. The words a reviewer types or says from memory are
@@ -107,7 +108,7 @@ export default function How() {
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to
               about 40 days. Text you paste is not kept. What we found in it is deleted with your
-              page, or after about 40 days if you never finish one.
+              page, or after a day if you never finish one.
             </li>
             <li>
               To limit misuse we count requests by network address. Those counts are deleted every
@@ -140,7 +141,7 @@ export default function How() {
                 {speechEnabled === false &&
                   "Not switched on. It would turn a spoken answer into text. For now, answers are typed."}
                 {speechEnabled === true &&
-                  "Turns a spoken answer into text. The recording is deleted once the words are back, and we ask AssemblyAI to delete its transcript."}
+                  "Turns a spoken answer into text, only after the speaker agrees. We delete the recording once the words are back and ask AssemblyAI to delete its transcript. Our copy goes when the answer is given, or within two days. On our free plan, AssemblyAI may use recordings to improve its products and train its models, and we cannot switch that off. Typing sends it nothing."}
               </dd>
             </div>
             <div>
@@ -159,7 +160,7 @@ export default function How() {
 
         <div className="cluster look-how__next">
           <Button to="/">Try a look</Button>
-          <Link to="/results/demo/demo-2">See example results</Link>
+          <Link to="/results/demo/demo-1">See example results</Link>
         </div>
       </article>
     </Page>

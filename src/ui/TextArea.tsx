@@ -13,6 +13,7 @@ export function TextArea({
   required = false,
   disabled = false,
   maxLength,
+  autoFocus = false,
 }: TextAreaProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -37,6 +38,7 @@ export function TextArea({
         required={required}
         disabled={disabled}
         maxLength={maxLength}
+        autoFocus={autoFocus}
         aria-invalid={hasProblem ? true : undefined}
         aria-describedby={describedBy === "" ? undefined : describedBy}
         onChange={(event) => onChange(event.target.value)}

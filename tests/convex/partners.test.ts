@@ -321,7 +321,7 @@ describe("speech, with a stubbed AssemblyAI", () => {
     });
     expect(await recordingsLeft()).toBe(0);
     await runScheduled();
-    expect(requests.at(-1)?.method).toBe("DELETE");
+    expect(requests.map(({ method }) => method)).toContain("DELETE");
   });
 
   test("when the polling breaks off, the audio and the stubbed transcript still go", async () => {

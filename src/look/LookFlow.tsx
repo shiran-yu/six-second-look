@@ -6,7 +6,7 @@ import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
 import { Button, Page, Skeleton } from "../ui/index.ts";
 import { DemoReveal } from "./DemoReveal.tsx";
-import { fetchPage } from "./fetchPage.ts";
+import { LONGEST_WAIT_MS, fetchPage } from "./fetchPage.ts";
 import type { FetchedPage } from "./fetchPage.ts";
 import { Glimpse } from "./Glimpse.tsx";
 import type { LookMemory } from "./memory.ts";
@@ -21,6 +21,19 @@ const ANSWER_WINDOW_MS = 15 * 60_000;
 // "Now", because the server gives a real person's page again for about a minute only.
 const NO_PAGE = "The page did not arrive, so nothing was counted. Try again now.";
 const TOO_OLD = "You saw this page more than 15 minutes ago, so the look starts over.";
+
+/** Gives up after a while. Offline, a Convex call waits for the connection without an end. */
+async function inTime<Value>(answer: Promise<Value>): Promise<Value> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("The server did not answer")), LONGEST_WAIT_MS);
+  });
+  try {
+    return await Promise.race([answer, tooLate]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 type Phase =
   | { name: "opening"; problem: string | null }
@@ -83,8 +96,9 @@ export function LookFlow({
     setPhase({ name: "looking", page: null });
     window.scrollTo(0, 0);
     try {
-      const slug = await chooseSlug();
-      const begun = await begin({ slug, reviewerKey: reviewerKey() });
+      const begun = await inTime(
+        chooseSlug().then((slug) => begin({ slug, reviewerKey: reviewerKey() })),
+      );
       if (thisRequest.signal.aborted) return;
       const page = await fetchPage(begun.ticket, thisRequest.signal);
       if (thisRequest.signal.aborted) {

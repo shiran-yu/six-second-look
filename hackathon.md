@@ -2,7 +2,7 @@
 
 - **Project:** Six Second Look
 - **Event:** Build Break
-- **What it does:** Shows your resume to a real person for six seconds, timed by the server, then shows you what they remembered and how much of it the job posting asks for.
+- **What it does:** Shows your resume to a real person for six seconds, then shows you what they remembered and how much of it the job posting asks for. The server hands the page out once per look and opens the questions only after its own clock has closed the look.
 - **Live app:** not deployed
 - **Repo:** private
 - **Frontend:** Convex static hosting
@@ -11,7 +11,7 @@
 - **Partner stack:** convex, firecrawl, assemblyai, hedra
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
-- **AI models:** none
+- **AI models:** no language model; universal-2 (AssemblyAI speech to text) when its key is set; elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
 - **Last updated:** 2026-12-22T15:25:02Z
 
@@ -21,6 +21,17 @@
 - **Firecrawl:** reads a job posting from its link, and the posting decides which terms are tested; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
 - **AssemblyAI:** optional, turns a spoken answer into text, hidden when no key is set; not yet called (`convex/speech.ts`, `src/look/VoiceNote.tsx`)
 - **Hedra:** wired but off, because the wallet is not funded; it would film a spoken summary, reads the balance before anything that costs money, and has made no film (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
+
+## How it works
+
+- **Try it first:** the first screen is the test itself, on an invented resume. No account, no setup.
+- **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`). The browser counts the six seconds from the moment the page is on screen (`src/look/Glimpse.tsx`).
+- **What is measured:** reviewers write what they remember before they see any terms. Then they pick from twelve: about seven are on the page, the rest are not and catch guessing. Score = targets remembered / targets shown - decoys tapped / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
+- **What the job asks for:** the posting decides which terms are tested, and the owner sees which requirements the page never says (`shared/posting.ts`).
+- **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
+- **Privacy:** the file and its text stay in the browser. Contact details are found and covered there, and the server gets a picture with the covers painted in and a short list of terms. Pages are deleted after 30 days or on request.
+- **Limits, said plainly:** it cannot stop a screenshot, a second phone or a second browser. With fewer than five answers it shows counts, not percentages.
+- **Tests:** parsing, scoring and redaction (`tests/unit/`), one-time looks and deletion (`tests/convex/core.test.ts`), and a browser walk through the whole app (`tests/e2e/walkthrough.ts`), on every push (`.github/workflows/check.yml`).
 
 ## Log
 
@@ -46,9 +57,13 @@ features: queries, mutations, actions, HTTP actions, scheduled functions, crons,
 file storage (`convex/looks.ts`, `convex/http.ts`, `convex/resumes.ts`,
 `convex/postings.ts`, `convex/seed.ts`, `scripts/build-demo-pages.ts`).
 
-### 2026-12-22 - working tree
+### 2026-12-22 - fbc10eb
 Uploads go through HTTP actions that check type and size (`convex/http.ts`).
 One browser counts once on an example page, and a reviewer's own words reach
 only the page's owner (`convex/looks.ts`, `convex/results.ts`). The posting
 reader skips menus, benefits and application forms (`shared/posting.ts`). The
-example resumes have larger print (`scripts/demo/resumes.ts`).
+example resumes have larger print (`scripts/demo/resumes.ts`). The posting
+reader covers more trades (`shared/lexicon.ts`). Added a browser walk through
+the whole app and checks on every push; both pass, on a local Convex backend
+and on a cloud development deployment (`tests/e2e/walkthrough.ts`,
+`.github/workflows/check.yml`).

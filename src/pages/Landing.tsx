@@ -18,12 +18,13 @@ export default function Landing() {
       offersAnother
       opening={(start, problem) => (
         <Cover
+          eyebrow="See what people remember of a resume"
           note="A made-up resume appears here, and you can scroll it. Then it is gone and we ask what you saw."
           problem={problem}
           onStart={start}
         >
           <p className="look-aside">
-            <Link to="/new">Test your own resume instead</Link>
+            <Link to="/new">Then test your own: send a link and see what people remember.</Link>
           </p>
         </Cover>
       )}

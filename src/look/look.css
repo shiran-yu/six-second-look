@@ -36,6 +36,11 @@
   font-size: var(--size-small);
 }
 
+/* Keeps the words of the button on one line at 360 px. */
+.look-cover .button {
+  padding-inline: var(--space-4);
+}
+
 .look-cover__turn {
   display: none;
   font-weight: 680;
@@ -155,6 +160,10 @@
   --sheet-reserve: 19rem;
 }
 
+.look-questions__after {
+  font-size: var(--size-small);
+}
+
 .look-legend,
 .look-questions .choice__legend,
 .look-questions .field__label {
@@ -209,6 +218,44 @@
 
   .look-result__details {
     grid-area: 2 / 1;
+  }
+}
+
+/* Room on the screen for the switch and the caption under the page. */
+.look-result__page {
+  --sheet-reserve: 14rem;
+}
+
+/* Two lines, so the lists below do not move when the page is shown whole. */
+.look-result__caption {
+  min-height: 3em;
+}
+
+/* White paper over all that was forgotten. The page is there for a moment, then most of it fades. */
+.look-blank {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--paper);
+  shape-rendering: crispEdges;
+  pointer-events: none;
+  transition: opacity 700ms ease-in-out;
+  animation: look-appear 1100ms ease-in-out 500ms backwards;
+}
+
+.look-blank--off {
+  opacity: 0;
+}
+
+/* The outlines of missed terms come up with the rest of the page. */
+.look-result .highlight--unmarked {
+  animation: look-appear 700ms ease-in-out;
+}
+
+@keyframes look-appear {
+  from {
+    opacity: 0;
   }
 }
 

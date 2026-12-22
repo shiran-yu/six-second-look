@@ -67,6 +67,8 @@ export interface TextAreaProps {
   required?: boolean;
   disabled?: boolean;
   maxLength?: number;
+  /** Takes the focus when it appears. */
+  autoFocus?: boolean;
 }
 
 export interface NoticeProps {

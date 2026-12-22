@@ -1,6 +1,6 @@
 import { siteUrl } from "../session.ts";
 
-const LONGEST_WAIT_MS = 30_000;
+export const LONGEST_WAIT_MS = 30_000;
 
 export interface FetchedPage {
   /** Object URL. Whoever holds it must revoke it. */

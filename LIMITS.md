@@ -1,0 +1,26 @@
+# What Six Second Look does not do
+
+## Known limits
+
+- **It cannot stop a screenshot, a second phone or a second browser.** The server hands the page out once per ticket. A new browser is a new person to it.
+- **It has not been tried with job seekers or recruiters.** There are no user numbers because there are none to give.
+- **Six seconds is a fixed first look, not a fact about recruiters.** The figure comes from an eye-tracking study whose methods are disputed.
+- **Friends are not recruiters.** The result says what one reader kept, not whether the resume is good.
+- **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
+- **The posting reader misses a lot.** Terms come from word lists and rules. On postings it had never seen it found fewer than half of the terms we would have marked ourselves. Most of what it does find is right.
+- **It works in English and tests page one of a file.**
+- **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
+- **A photo or a scan gets no automatic covers.** It has no text to search, so the owner places every cover.
+- **Some sites block readers.** LinkedIn is refused before anything is sent. The posting's text can be pasted instead.
+
+## Partner services
+
+- **Firecrawl** has not been called from a running deployment yet. Pasted postings work without it.
+- **AssemblyAI** has not been called yet. Without its key the microphone is hidden.
+- **Hedra** is off. The wallet is not funded, and the app has made no film.
+
+## Not built, on purpose
+
+- **No language model rates the resume.** People are the measurement.
+- **No accounts.** The results link is a secret: whoever has it can read the answers and delete the page.
+- **No exchange of resumes between strangers.** Review links are private and unlisted.

@@ -48,9 +48,13 @@ export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsP
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
 
+  // Memory fades fast, so typing can start at once. On a phone the keyboard would hide the buttons.
+  const typesAtOnce =
+    step === "remember" && !memoryLocked && window.matchMedia("(pointer: fine)").matches;
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
+    if (!typesAtOnce) heading.current?.focus({ preventScroll: true });
   }, [stepIndex]);
 
   const addWords = useCallback((words: string) => {
@@ -119,9 +123,14 @@ export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsP
           The clock kept running, so the page counts as seen. Answer with what you caught.
         </Notice>
       )}
-      <h1 ref={heading} className="eyebrow look-focus" tabIndex={-1}>
-        Question {stepIndex + 1} of {steps.length}
-      </h1>
+      <div className="cluster">
+        <h1 ref={heading} className="eyebrow look-focus" tabIndex={-1}>
+          Question {stepIndex + 1} of {steps.length}
+        </h1>
+        {!ownerReads && (
+          <p className="muted look-questions__after">After the last one you see the page again.</p>
+        )}
+      </div>
 
       {step === "remember" && (
         <>
@@ -132,6 +141,7 @@ export function Questions({ ticket, questions, leftTab, ownerReads }: QuestionsP
             rows={3}
             maxLength={500}
             disabled={memoryLocked || voiceBusy}
+            autoFocus={typesAtOnce}
             hint={memoryHint}
           />
           {speechEnabled && !memoryLocked && (

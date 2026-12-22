@@ -1,0 +1,19 @@
+# Claims and how to check them
+
+Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. All of them run on every push in [`check.yml`](.github/workflows/check.yml).
+
+| Claim | Label | Where it is checked |
+|---|---|---|
+| A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
+| Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
+| The page is on screen for six seconds | MEASURED, 5.9 s in the browser walkthrough of 2026-12-22 | `tests/e2e/walkthrough.ts` |
+| An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
+| An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
+| Tapping every term scores 0 | MEASURED | `tests/unit/score.test.ts` |
+| Emails, phone numbers, links and street addresses it recognises are covered before upload. Names are not | MEASURED on invented resumes | `tests/unit/new-redaction.test.ts`, `tests/e2e/walkthrough.ts` |
+| A page, its picture and its answers go after 30 days, or on request | MEASURED | "a page goes after 30 days, a demo stays" and "removing a page leaves nothing behind" in `tests/convex/core.test.ts` |
+| Pasted posting text is not stored | MEASURED | "pasted text becomes terms, and the text itself is not stored" in `tests/convex/partners.test.ts` |
+| Firecrawl, AssemblyAI and Hedra are called as the code says | Tested against stand-ins, not against the services | `tests/convex/partners.test.ts` |
+| Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
+
+No claim is made about how recruiters read, or that a better score gets anyone an interview. See [`LIMITS.md`](LIMITS.md).

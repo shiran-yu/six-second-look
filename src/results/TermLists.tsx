@@ -71,8 +71,33 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
     posting === null ? "" : [posting.title, posting.employer].filter(Boolean).join(", ");
   const postingAddress = posting === null ? null : webAddress(posting.url);
 
+  // Before the first answer this is all the owner can learn here.
+  const missingComesFirst = results.kind === "user" && results.realCount === 0;
+  const missing = results.missingTerms.length > 0 && (
+    <section className="stack">
+      <h3>The posting asks for these and {page} does not say them</h3>
+      <ul className="results-missing cluster" role="list">
+        {results.missingTerms.map((term) => (
+          <li key={term}>{term}</li>
+        ))}
+      </ul>
+      {(postingName !== "" || postingAddress !== null) && (
+        <p className="muted">
+          {postingName !== "" && `The posting: ${postingName}. `}
+          {postingAddress !== null && (
+            <a href={postingAddress} target="_blank" rel="noreferrer">
+              Open the posting
+            </a>
+          )}
+        </p>
+      )}
+    </section>
+  );
+
   return (
     <>
+      {missingComesFirst && missing}
+
       <section className="stack">
         <h3>What was remembered</h3>
         <p className="muted">
@@ -128,26 +153,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         </section>
       )}
 
-      {results.missingTerms.length > 0 && (
-        <section className="stack">
-          <h3>The posting asks for these and {page} does not say them</h3>
-          <ul className="results-missing cluster" role="list">
-            {results.missingTerms.map((term) => (
-              <li key={term}>{term}</li>
-            ))}
-          </ul>
-          {(postingName !== "" || postingAddress !== null) && (
-            <p className="muted">
-              {postingName !== "" && `The posting: ${postingName}. `}
-              {postingAddress !== null && (
-                <a href={postingAddress} target="_blank" rel="noreferrer">
-                  Open the posting
-                </a>
-              )}
-            </p>
-          )}
-        </section>
-      )}
+      {!missingComesFirst && missing}
     </>
   );
 }

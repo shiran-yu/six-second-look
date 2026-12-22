@@ -1,3 +1,5 @@
+import "./switch.css";
+
 export interface SwitchProps {
   label: string;
   checked: boolean;

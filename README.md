@@ -1,8 +1,15 @@
 # Six Second Look
 
-You put your resume in front of a real person for six seconds, timed by the server. Then you see what they remembered, which of it the job posting asks for, and how much of it was guessing.
+You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and how much of it was guessing.
 
-The app is not deployed yet, and Firecrawl, AssemblyAI and Hedra have not been called from a running deployment.
+## For judges
+
+- **One minute, no account:** open the app and press "Show me the resume". You are the recruiter.
+- **Your own page:** choose "Test your page". A made-up resume is there to try it with. Open the review link in a second window and watch the answer arrive.
+- **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
+- **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
+
+The app runs on a development deployment. Firecrawl, AssemblyAI and Hedra have not been called from a running deployment.
 
 ## Partners
 
@@ -32,7 +39,7 @@ Four Convex components, each with one job:
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions are sent only after that.
 6. The answer is accepted once, within 15 minutes.
-7. The same browser can start again only within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
+7. The same browser can try once more, within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
 
 The example resumes can be looked at again. There one browser is one answer: a new answer replaces the earlier one.
 
@@ -58,13 +65,15 @@ The three example resumes, their job postings and their sample answers are inven
 
 ## Privacy
 
-- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms and the job titles offered.
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms and where each one is on the page, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
 - What a reviewer types or says is stored with the answer and shown only to the page's owner. On the example resumes the words are compared with the terms and not stored.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept.
-- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after about 40 days if no page was made. A posting read from a link is public and is kept for about 40 days.
+- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the page, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
-- A recording is deleted from storage once its words are back, and AssemblyAI is asked to delete its transcript. Our copy of the transcript is deleted when the answer is given.
+- A recording is deleted from storage once its words are back, and about two minutes later we ask AssemblyAI to delete its transcript. Our copy of the transcript is deleted when the answer is given, or within two days if no answer is given.
+- Nothing is recorded before the reviewer agrees. On the free plan this app uses, AssemblyAI's [terms](https://www.assemblyai.com/legal/terms-of-service) (4.3 and 4.6) let it use recordings to improve its products and train its models, and free accounts cannot opt out. Typing sends it nothing.
+- Films are off. If they were switched on, Hedra would receive the text of the summary and a drawn portrait, never your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 
 ## Run it
@@ -118,6 +127,10 @@ The browser test needs `npx playwright-core install chromium-headless-shell` onc
 | `src/` | The React app |
 | `scripts/` | The example resumes and the program that lays them out |
 | `tests/` | Unit tests and Convex function tests |
+
+## Team and AI assistance
+
+One person's entry, started on 22 December 2026. Most of the code and text was written with Claude Code, Anthropic's coding agent. The app itself calls no language model.
 
 ## Licence
 

@@ -69,6 +69,15 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
 
   await page.getByLabel("What do you remember?").fill(words);
   await picture(page, `${name}-question-1`);
+  // Only where spoken answers are switched on. The notice comes first, and typing goes on after it.
+  const sayIt = page.getByRole("button", { name: "Say it instead" });
+  if (await sayIt.isVisible()) {
+    await sayIt.click();
+    await page.getByRole("button", { name: "Agree and record" }).waitFor();
+    await picture(page, `${name}-voice-notice`);
+    await page.getByRole("button", { name: "Type instead" }).click();
+    assert.equal(await page.getByLabel("What do you remember?").inputValue(), words);
+  }
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("radio").first().check();
   await picture(page, `${name}-question-2`);
@@ -94,15 +103,30 @@ const browser = await chromium.launch({
 async function demo(): Promise<void> {
   const page = await open(browser, "demo");
   await page.goto(site as string);
+  await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(page, "demo-start");
+  // Five taps on seven terms leave at least two that were missed.
   const seconds = await look(page, "demo", "Excel", 5);
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
-  await page.getByRole("heading", { name: /You remembered/ }).waitFor();
-  await page.waitForTimeout(1_500);
+  await page.getByRole("heading", { name: /You caught/ }).waitFor();
+
+  const missed = page.locator(".look-result .highlight--unmarked");
+  await page.locator(".look-blank").waitFor();
+  await page.waitForTimeout(2_000);
   await picture(page, "demo-reveal");
+  assert.equal(await missed.count(), 0, "the blank page shows no missed term");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await picture(page, "demo-reveal-phone");
+  await noSidewaysScroll(page, "the blank page at 360 px");
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole("switch", { name: "Show the whole page" }).check();
+  await missed.first().waitFor();
+  await page.waitForTimeout(1_000);
+  await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
   await noSidewaysScroll(page, "the reveal");
-  console.log(`demo: on screen for ${seconds.toFixed(1)} s`);
+  console.log(`demo: on screen for ${seconds.toFixed(1)} s, came back blank, then whole`);
 }
 
 async function ownPage(): Promise<void> {
@@ -110,24 +134,44 @@ async function ownPage(): Promise<void> {
   await owner.setContent(RESUME);
   const pdf = await owner.pdf({ format: "A4" });
   await owner.goto(`${site}/new`);
+
+  // Without a file of one's own: the made-up resume comes with its posting filled in.
+  const checkedBox = owner.getByLabel(/I checked the page/);
+  const postingText = owner.getByLabel("Paste the text of the posting");
+  const builtTest = owner.getByRole("heading", { name: "On your page", exact: true });
+  await owner.getByRole("button", { name: "Try it with a made-up resume" }).click();
+  await checkedBox.check();
+  await owner.getByText("3 boxes on the page").waitFor();
+  assert.match(await postingText.inputValue(), /^Management Accountant/);
+  await owner.getByRole("button", { name: "Use this text" }).click();
+  await builtTest.waitFor();
+  assert.equal(await owner.locator(".test-terms__row").count(), 12, "7 terms on the page, 5 not");
+  await picture(owner, "example-test", true);
+
+  // A file of one's own takes the place of the example, and its posting goes too.
   await owner.setInputFiles("input[type=file]", {
     name: "resume.pdf",
     mimeType: "application/pdf",
     buffer: pdf,
   });
-  await owner.getByRole("heading", { name: "2. Cover what is private" }).waitFor();
+  await postingText.waitFor();
+  assert.equal(await postingText.inputValue(), "", "the made-up posting is gone");
   await owner.waitForTimeout(500);
   await picture(owner, "owner-covered", true);
-  await owner.getByLabel(/I checked the page/).check();
-  await owner.getByLabel("Paste the text of the posting").fill(POSTING);
+  await checkedBox.check();
+  await postingText.fill(POSTING);
   await owner.getByRole("button", { name: "Use this text" }).click();
-  await owner.getByRole("heading", { name: "On your page", exact: true }).waitFor();
+  await builtTest.waitFor();
   await picture(owner, "owner-test", true);
   await owner.getByRole("button", { name: "Create the test" }).click();
   await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
   await picture(owner, "owner-links");
-  const [reviewLink, resultsLink] = await owner.locator(".new-link").allTextContents();
+  const links = await owner.locator(".new-link").allTextContents();
+  const [reviewLink, resultsLink] = links;
   assert.ok(reviewLink !== undefined && resultsLink !== undefined, "both links are shown");
+  await owner.reload();
+  await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
+  assert.deepEqual(await owner.locator(".new-link").allTextContents(), links, "a reload keeps the links");
 
   await owner.goto(resultsLink);
   await owner.waitForTimeout(1_500);
@@ -178,7 +222,7 @@ async function otherScreens(): Promise<void> {
     ["start", "/"],
     ["new", "/new"],
     ["how", "/how"],
-    ["example", "/results/demo/demo-2"],
+    ["example", "/results/demo/demo-1"],
     ["not-found", "/nothing/here"],
   ] as const) {
     await page.goto(`${site}${path}`);

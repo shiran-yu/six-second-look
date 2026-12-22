@@ -26,12 +26,16 @@ export function Cover({ eyebrow, note, problem, onStart, children }: CoverProps)
             </h1>
           </div>
           <div className="stack stack--tight">
+            <p className="look-cover__note look-cover__turn">
+              Turn your phone sideways first. The page is larger that way. Unlock rotation if it
+              does not turn.
+            </p>
+            <p className="visually-hidden">
+              The resume is a picture, so a screen reader cannot read it.
+            </p>
             <Button size="large" onClick={onStart}>
               Show me the resume
             </Button>
-            <p className="look-cover__note look-cover__turn">
-              Turn your phone sideways first. The page is larger that way.
-            </p>
             <p className="muted look-cover__note">{note}</p>
           </div>
         </div>

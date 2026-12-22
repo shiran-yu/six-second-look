@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -6,6 +6,7 @@ import { buildTest } from "../../shared/terms.ts";
 import { exportPage } from "../new/canvas.ts";
 import { CoverEditor, newCover } from "../new/CoverEditor.tsx";
 import type { Cover } from "../new/CoverEditor.tsx";
+import { EXAMPLE_POSTING, fetchExampleResume } from "../new/example.ts";
 import { FileStep } from "../new/FileStep.tsx";
 import { LinksStep } from "../new/LinksStep.tsx";
 import { pageText } from "../new/pageText.ts";
@@ -28,7 +29,19 @@ interface CreatedPage {
 }
 
 const UNSAVED_WORK = "Leave this page? Your resume and the boxes are only in this tab and will be lost.";
-const UNSAVED_LINK = "Leave this page? You have not copied your results link, and it is not shown again.";
+const UNSAVED_LINK =
+  "Leave this page? You have not copied your results link, and it is the only key to your results.";
+
+/** The links kept with this history entry, so that Back, Forward and a reload show them again. */
+function savedLinks(): CreatedPage | null {
+  const saved: unknown = window.history.state;
+  if (typeof saved !== "object" || saved === null || !("created" in saved)) return null;
+  const { created } = saved;
+  if (typeof created !== "object" || created === null) return null;
+  if (!("slug" in created) || typeof created.slug !== "string") return null;
+  if (!("ownerKey" in created) || typeof created.ownerKey !== "string") return null;
+  return { slug: created.slug, ownerKey: created.ownerKey };
+}
 
 async function uploadImage(image: Blob): Promise<Id<"_storage">> {
   let answer: { storageId?: Id<"_storage">; error?: string } = {};
@@ -104,37 +117,53 @@ export default function New() {
   const [seed] = useState(Math.random);
   const [creating, setCreating] = useState(false);
   const [createProblem, setCreateProblem] = useState<string | null>(null);
-  const [created, setCreated] = useState<CreatedPage | null>(null);
+  const [created, setCreated] = useState(savedLinks);
   const [resultsLinkCopied, setResultsLinkCopied] = useState(false);
-  const latestFile = useRef<File | null>(null);
+  // The made-up resume and its posting, for visitors without a resume at hand.
+  const [isExample, setIsExample] = useState(false);
+  const latestChoice = useRef<File | "example" | null>(null);
+  const coverHeading = useRef<HTMLHeadingElement>(null);
 
   const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
   const createResume = useMutation(api.resumes.create);
 
-  const nothingToLose = created === null ? read === null : resultsLinkCopied;
+  const nothingToLose = created === null ? read === null || isExample : resultsLinkCopied;
   useLeaveWarning(nothingToLose ? null : created === null ? UNSAVED_WORK : UNSAVED_LINK);
 
-  const openFile = async (file: File) => {
-    latestFile.current = file;
+  // In an effect, because by the end of create() the visitor may be on another page.
+  useEffect(() => {
+    if (created !== null) window.history.replaceState({ created }, "");
+  }, [created]);
+
+  // The button that was pressed is gone, so focus and the view move on to the next step.
+  useEffect(() => {
+    if (isExample) coverHeading.current?.focus();
+  }, [isExample]);
+
+  const openFile = async (choice: File | "example") => {
+    latestChoice.current = choice;
     setReading(true);
     setFileProblem(null);
     try {
-      const page = await readPage(file);
-      if (latestFile.current !== file) return;
+      const page = await readPage(choice === "example" ? await fetchExampleResume() : choice);
+      if (latestChoice.current !== choice) return;
       setRead(page);
       setCovers(page.privateBoxes.map(newCover));
       setChecked(false);
       setPastedResume("");
       setRemoved([]);
+      setIsExample(choice === "example");
+      // The made-up posting does not belong to a visitor's own resume.
+      if (isExample) choosePosting(null);
     } catch (error) {
-      if (latestFile.current !== file) return;
+      if (latestChoice.current !== choice) return;
       setFileProblem(
         error instanceof PageProblem
           ? error.message
           : "This file could not be opened. Try another copy of it.",
       );
     } finally {
-      if (latestFile.current === file) setReading(false);
+      if (latestChoice.current === choice) setReading(false);
     }
   };
 
@@ -249,13 +278,18 @@ export default function New() {
             press Create, and then only a picture you have checked and a short list of terms.
           </p>
           <p>
-            <Link to="/results/demo/demo-2">See example results</Link>
+            <Link to="/results/demo/demo-1">See example results</Link>
           </p>
         </div>
 
         <section className="stack" inert={creating}>
           <h2>1. Your resume</h2>
           <FileStep hasPage={read !== null} onFile={(file) => void openFile(file)} />
+          {read === null && (
+            <Button variant="quiet" busy={reading} onClick={() => void openFile("example")}>
+              Try it with a made-up resume
+            </Button>
+          )}
           {reading && <p role="status">Opening the page.</p>}
           {fileProblem !== null && <Notice tone="problem">{fileProblem}</Notice>}
         </section>
@@ -263,7 +297,9 @@ export default function New() {
         {read !== null && (
           <>
             <section className="stack" inert={creating}>
-              <h2>2. Cover what is private</h2>
+              <h2 ref={coverHeading} tabIndex={-1}>
+                2. Cover what is private
+              </h2>
               {read.pageCount > 1 && (
                 <p>
                   Your file has {read.pageCount} pages. Only page one is used, because that is what
@@ -314,8 +350,16 @@ export default function New() {
               )}
               {!isPostingRead && (
                 <>
-                  <p>What the posting asks for decides what people are tested on.</p>
-                  <PostingStep onPosting={choosePosting} />
+                  <p>
+                    What the posting asks for decides what people are tested on.
+                    {isExample &&
+                      " This posting is made up, like the resume. You can use it as it is."}
+                  </p>
+                  <PostingStep
+                    key={isExample ? "example" : "own"}
+                    initialText={isExample ? EXAMPLE_POSTING : ""}
+                    onPosting={choosePosting}
+                  />
                 </>
               )}
               {isPostingRead && readyPosting === null && (

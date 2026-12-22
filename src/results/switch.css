@@ -1,0 +1,54 @@
+/* Its own file, because the reveal shows a switch before the results view is loaded. */
+
+.results-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.results-switch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.results-switch__track {
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0.1875rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  transition: background-color var(--quick);
+}
+
+.results-switch__track::before {
+  content: "";
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform var(--quick);
+}
+
+.results-switch__input:checked + .results-switch__track {
+  background: var(--ink);
+}
+
+.results-switch__input:checked + .results-switch__track::before {
+  background: var(--surface);
+  transform: translateX(1.25rem);
+}
+
+.results-switch__input:focus-visible + .results-switch__track {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

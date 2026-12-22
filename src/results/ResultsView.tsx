@@ -35,14 +35,11 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
   const sampleCount = results.sampleCount;
   const showSamples =
     sampleCount > 0 && (sampleChoice ?? realCount < REAL_ANSWERS_THAT_HIDE_SAMPLES);
-  const onlyAnswerIsOwn =
-    realCount === 1 && results.answers.some((answer) => answer.answerId === highlightAnswerId);
-  // The visitor has just read their own answer, so it is not reported back to them as news.
-  const facts = onlyAnswerIsOwn
-    ? ""
-    : [callSentence(results), scoreSentence(results)]
-        .filter((sentence) => sentence !== null)
-        .join(" ");
+  // An example without real answers is there to show what results look like.
+  const isPreview = results.kind === "demo" && realCount === 0;
+  const facts = [callSentence(results), scoreSentence(results)]
+    .filter((sentence) => sentence !== null)
+    .join(" ");
   const answersNotListed = realCount + sampleCount > results.answers.length;
 
   return (
@@ -60,12 +57,14 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
         <section className="stack">
           <p className="eyebrow" aria-live="polite">
             {realCount === 0
-              ? "Live results"
+              ? isPreview
+                ? "No real answers yet"
+                : "Live results"
               : `${answerers(realCount, results.kind)}${results.kind === "demo" ? "" : " answered"}`}
           </p>
           <h2 className="title">
-            {onlyAnswerIsOwn
-              ? `You are the first to answer.${showSamples ? " The grey strips are samples." : ""}`
+            {isPreview
+              ? `This is what your results would look like.${showSamples ? " The grey answers are samples." : ""}`
               : headline(results)}
           </h2>
           {facts !== "" && <p className="lede">{facts}</p>}

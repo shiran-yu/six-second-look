@@ -8,21 +8,28 @@ import { guestKey } from "../session.ts";
 import { Button, TextArea, TextField } from "../ui/index.ts";
 
 export interface PostingStepProps {
+  /** Stands in the text field at first. */
+  initialText: string;
   onPosting: (postingId: Id<"postings">) => void;
 }
 
 /** The address with a scheme, or null when it is not a web address. */
 function webAddress(written: string): string | null {
   const address = /^https?:\/\//i.test(written) ? written : `https://${written}`;
-  if (/\s/.test(written) || !URL.canParse(address)) return null;
-  return new URL(address).hostname.includes(".") ? address : null;
+  if (/\s/.test(written)) return null;
+  // URL.canParse would be shorter, but Safari has it only from 17.
+  try {
+    return new URL(address).hostname.includes(".") ? address : null;
+  } catch {
+    return null;
+  }
 }
 
-export function PostingStep({ onPosting }: PostingStepProps) {
+export function PostingStep({ initialText, onPosting }: PostingStepProps) {
   const requestPosting = useMutation(api.postings.request);
   const pastePosting = useMutation(api.postings.paste);
   const [link, setLink] = useState("");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [sending, setSending] = useState<"link" | "text" | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const [textProblem, setTextProblem] = useState<string | null>(null);

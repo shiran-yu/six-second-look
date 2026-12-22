@@ -20,6 +20,7 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
           Thank you. That helps them.
         </h1>
         <p className="lede">{rememberedWords(reveal)}</p>
+        <p className="muted">Other things you wrote are not scored.</p>
         <p>
           {reveal.roleCorrect
             ? `You picked the job they are going for, ${reveal.roleAnswer}.`
