@@ -69,6 +69,13 @@ export type TestPosting = {
   terms: readonly string[];
 };
 
+// The test of the version before, so that the next one can ask about the same things.
+export type EarlierTest = {
+  roleOptions: readonly string[];
+  terms: readonly { label: string; kind: "target" | "decoy" }[];
+  missingTerms: readonly string[]; // what the posting asked for and that page did not say
+};
+
 export type BuiltTest =
   | {
       ok: true;
@@ -88,6 +95,7 @@ const MAX_LABEL_LENGTH = 48;
 const MAX_ROLE_LENGTH = 60;
 const MAX_POSTING_TERMS = 48;
 const TARGETS_WANTED = 7;
+const MOST_ADDED_TARGETS = 2; // places kept for what a new version added to the page
 const FEWEST_TARGETS = 4;
 const MOST_DECOYS = 5;
 const FEWEST_DECOYS = 3;
@@ -1194,12 +1202,13 @@ function namesFromElsewhere(page: Page): (term: string) => boolean {
   return oneOf(isBritish ? americanNames : britishNames);
 }
 
-// Terms shown beside the targets that the page neither says nor suggests: names the posting asks
-// for, then names from the same line of work. An ability is used only when a test would otherwise
-// have too few, and never a general one.
+// Terms shown beside the targets that the page neither says nor suggests: those of the version
+// before, names the posting asks for, then names from the same line of work. An ability is used only
+// when a test would otherwise have too few, and never a general one.
 export function pickDecoys(input: {
   pageText: string;
   missingTerms: readonly string[];
+  earlier?: readonly string[]; // the decoys of the version before
   occupation: string;
   avoid: readonly string[]; // labels a decoy must not repeat, such as the role options
   count: number;
@@ -1226,6 +1235,8 @@ export function pickDecoys(input: {
   const field = occupations.find((occupation) => occupation.id === input.occupation);
   const random = seededRandom(`${input.seed}|decoys`);
   const isForeign = namesFromElsewhere(page);
+  const isMissing = oneOf(input.missingTerms);
+  for (const term of input.earlier ?? []) add([term], isMissing(term), input.count);
   add(input.missingTerms.filter(isName), true, input.count);
   if (field === undefined) return chosen;
   const names = [...field.names, ...field.certificates].filter((name) => isName(name) && !isForeign(name));
@@ -1313,13 +1324,14 @@ function occupationFor(
   return best;
 }
 
-// Three other jobs from the same line of work. None is another name for the role, contains it,
-// or is written on the page, so only one option can be right.
+// Three other jobs from the same line of work, those of the version before first. None is another
+// name for the role, contains it, or is written on the page, so only one option can be right.
 function otherRoles(
   role: string,
   occupation: string,
   page: Page,
   random: () => number,
+  wasOffered: (name: string) => boolean,
 ): string[] | null {
   const field = occupations.find((candidate) => candidate.id === occupation);
   if (field === undefined) return null;
@@ -1331,8 +1343,9 @@ function otherRoles(
   );
   if (eligible.length < 3) return null;
   return shuffled(eligible, random)
-    .slice(0, 3)
-    .map((names) => names[0]!);
+    .map((names) => names[0]!)
+    .sort((first, second) => Number(wasOffered(second)) - Number(wasOffered(first)))
+    .slice(0, 3);
 }
 
 function failure(error: string): BuiltTest {
@@ -1340,12 +1353,15 @@ function failure(error: string): BuiltTest {
 }
 
 // Builds one test: four role options and up to twelve terms, at most seven that the page says
-// and five that it does not. The same input and seed always give the same test.
+// and five that it does not. The same input and seed always give the same test. With an earlier
+// test, up to two terms that were absent then and are on the page now come first, then its own
+// terms wherever they are still true of the page.
 export function buildTest(input: {
   resumeText: string;
   posting: TestPosting | null;
   roleTitle: string | null;
   seed: string | number;
+  earlier?: EarlierTest;
 }): BuiltTest {
   const written = input.roleTitle?.trim() || input.posting?.title?.trim() || "";
   const role = tidyRoleTitle(written);
@@ -1369,19 +1385,20 @@ export function buildTest(input: {
       "We could not tell what kind of work this page is for. Check the job title and the posting.",
     );
   }
-  const others = otherRoles(role, occupation, page, seededRandom(`${input.seed}|roles`));
+  const seniority = seniorityOf(role);
+  const atSameLevel = (name: string): string =>
+    seniority === null ? name : `${capitalise(seniority)} ${name}`;
+  const others = otherRoles(role, occupation, page, seededRandom(`${input.seed}|roles`), (name) =>
+    input.earlier?.roleOptions.includes(atSameLevel(name)) === true,
+  );
   if (others === null) {
     return failure(
       "We could not find three other jobs to show beside this one. Try a more common job title.",
     );
   }
-  const seniority = seniorityOf(role);
   const trueRole = shownRole(role, seniority);
   const roleOptions = shuffled(
-    [
-      trueRole,
-      ...others.map((name) => (seniority === null ? name : `${capitalise(seniority)} ${name}`)),
-    ],
+    [trueRole, ...others.map(atSameLevel)],
     seededRandom(`${input.seed}|order`),
   );
 
@@ -1389,19 +1406,46 @@ export function buildTest(input: {
   const missingTerms: string[] = [];
   const usedIdentities = new Set<string>();
   const usedTokens = new Array<boolean>(page.tokens.length).fill(false);
-  const addTarget = (span: Span, asked: boolean): void => {
-    const label = labelOf(page, span);
+  const brokenTargets: string[] = []; // on the page over two lines, so without places in usedTokens
+  const addTarget = (span: Span, asked: boolean, source: Page = page): void => {
+    const label = labelOf(source, span);
     const identity = identityOf(label);
     if (targets.length >= TARGETS_WANTED || identity === null || usedIdentities.has(identity)) return;
-    if (!fitsAsLabel(label) || overlaps(label, roleOptions)) return;
+    if (!fitsAsLabel(label) || overlaps(label, [...roleOptions, ...brokenTargets])) return;
     if (targets.some((target) => isSameIdea(target.label, label))) return;
-    for (let offset = 0; offset < span.length; offset++) {
-      if (usedTokens[span.start + offset] === true) return;
+    if (source === page) {
+      for (let offset = 0; offset < span.length; offset++) {
+        if (usedTokens[span.start + offset] === true) return;
+      }
+      for (let offset = 0; offset < span.length; offset++) usedTokens[span.start + offset] = true;
+    } else {
+      brokenTargets.push(label);
     }
-    for (let offset = 0; offset < span.length; offset++) usedTokens[span.start + offset] = true;
     usedIdentities.add(identity);
     targets.push({ label, kind: "target", asked });
   };
+
+  const earlierLabels = (kind: "target" | "decoy"): string[] =>
+    (input.earlier?.terms ?? []).filter((term) => term.kind === kind).map((term) => term.label);
+  const isAsked = oneOf(postingTerms);
+  const addEarlierTerm = (label: string): void => {
+    const keys = keysOfTerm(label);
+    // Written as before if the page still has it so, otherwise the first place that says it.
+    const span =
+      candidates.find((candidate) => candidate.label === label) ??
+      findOnPage(page, keys, GUARD_ALL, claims);
+    if (span !== null) {
+      addTarget(span, isAsked(label));
+    } else if (page.running !== null && findOnPage(page, keys, GUARD_ALL) === null) {
+      // An edit above it can move a line break into a term that is still there.
+      const broken = findOnPage(page.running, keys, GUARD_ALL, claimsOn(page.running));
+      if (broken !== null) addTarget(broken, isAsked(label), page.running);
+    }
+  };
+  for (const label of [...earlierLabels("decoy"), ...(input.earlier?.missingTerms ?? [])]) {
+    if (targets.length < MOST_ADDED_TARGETS) addEarlierTerm(label);
+  }
+  for (const label of earlierLabels("target")) addEarlierTerm(label);
 
   const isSuggested = suggestedBy(page);
   const askedOnPage: string[] = [];
@@ -1459,6 +1503,7 @@ export function buildTest(input: {
   const decoys = pickDecoys({
     pageText: input.resumeText,
     missingTerms,
+    earlier: earlierLabels("decoy"),
     occupation,
     avoid: roleOptions,
     count: MOST_DECOYS,

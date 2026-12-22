@@ -1,8 +1,8 @@
 import { useId, useRef } from "react";
 import { TextField, Notice } from "../ui/index.ts";
 import type { BuiltTest } from "../../shared/terms.ts";
-import { canRemoveOne } from "./testTerms.ts";
-import type { PlacedTerm } from "./testTerms.ts";
+import { canRemoveOne, changesSince } from "./testTerms.ts";
+import type { ComparableTest, PlacedTerm } from "./testTerms.ts";
 
 export interface TestStepProps {
   roleTitle: string;
@@ -10,6 +10,9 @@ export interface TestStepProps {
   built: BuiltTest;
   /** The terms left after the owner's removals. */
   terms: PlacedTerm[];
+  /** The test of the version before. Null on a first version. */
+  earlier: ComparableTest | null;
+  titleWasKept: boolean;
   /** The words were pasted, so nothing has compared them with the black boxes. */
   textWasPasted: boolean;
   removedCount: number;
@@ -90,6 +93,8 @@ export function TestStep({
   onRoleTitle,
   built,
   terms,
+  earlier,
+  titleWasKept,
   textWasPasted,
   removedCount,
   onRemove,
@@ -98,6 +103,8 @@ export function TestStep({
   const canRemoveTarget = canRemoveOne(terms, "target");
   const canRemoveDecoy = canRemoveOne(terms, "decoy");
   const swap = removedCount > 0 ? " To swap one, put the removed terms back." : "";
+  const rightJob = built.ok ? (built.roleOptions[built.roleAnswer] ?? "") : "";
+  const changes = earlier === null ? [] : changesSince(earlier, { roleTitle: rightJob, terms });
 
   return (
     <div className="stack">
@@ -106,7 +113,7 @@ export function TestStep({
         value={roleTitle}
         onChange={onRoleTitle}
         maxLength={120}
-        hint="Taken from the posting. Correct it if it is wrong."
+        hint={`${titleWasKept ? "Kept from the version before." : "Taken from the posting."} Correct it if it is wrong.`}
       />
       {built.ok ? (
         <>
@@ -127,6 +134,9 @@ export function TestStep({
               The text you pasted is not compared with the black boxes, and people will see the
               tested terms. If a term cannot be removed here, take it out of the text in step 2.
             </Notice>
+          )}
+          {changes.length > 0 && (
+            <Notice title="Not the same as in the version before">{changes.join(" ")}</Notice>
           )}
           <div className="split">
             <TermList

@@ -236,6 +236,71 @@ test("buildTest is the same for the same seed and differs across seeds", () => {
   assert.ok(variants.size > 6, `only ${variants.size} different tests from 12 seeds`);
 });
 
+test("a new version of the same page gets the same test, whatever the seed", () => {
+  const sorted = (built: PassedTest) => ({
+    roles: [...built.roleOptions].sort(),
+    terms: built.terms.map((term) => `${term.kind} ${term.label} ${term.asked}`).sort(),
+  });
+  for (const { resume, role, postingTerms } of fixtures) {
+    const input = { resumeText: resume, posting: { title: role, terms: postingTerms }, roleTitle: role };
+    const earlier = passed(buildTest({ ...input, seed: "first" }));
+    // The app hands over the right answer of the version before as the job title.
+    const roleTitle = earlier.roleOptions[earlier.roleAnswer]!;
+    const next = passed(buildTest({ ...input, roleTitle, seed: "second", earlier }));
+    checkTest(resume, role, next);
+    assert.deepEqual(sorted(next), sorted(earlier));
+  }
+});
+
+test("an absent term that was added to the page is tested in the new version", () => {
+  let added = 0;
+  for (const { resume, role, postingTerms } of fixtures) {
+    const input = { posting: { title: role, terms: postingTerms }, roleTitle: role, seed: 1 };
+    const earlier = passed(buildTest({ ...input, resumeText: resume }));
+    assert.equal(earlier.terms.filter((term) => term.kind === "target").length, 7, "no place is free");
+    const absent = earlier.terms.filter((term) => term.kind === "decoy").map((term) => term.label);
+    for (const label of new Set([...absent, ...earlier.missingTerms])) {
+      const next = passed(buildTest({ ...input, resumeText: `${resume}\n\nSKILLS\n${label}`, earlier }));
+      const targets = next.terms.filter((term) => term.kind === "target").map((term) => term.label);
+      assert.ok(targets.includes(label), `${role}: ${label} is not among ${targets.join(", ")}`);
+      const kept = earlier.terms.filter((term) => term.kind === "target" && targets.includes(term.label));
+      assert.ok(kept.length >= 5, `${role} with ${label}: only ${kept.length} terms are the same`);
+      added += 1;
+    }
+  }
+  assert.ok(added > 40, `${added} terms added`);
+});
+
+test("a term that now wraps over two lines is still tested in the new version", () => {
+  const { resume, role, postingTerms } = fixtures[0]!;
+  const input = { posting: { title: role, terms: postingTerms }, roleTitle: role, seed: 1 };
+  const earlier = passed(buildTest({ ...input, resumeText: resume }));
+  const labels = (built: PassedTest) => built.terms.map((term) => term.label.toLowerCase()).sort();
+  assert.ok(labels(earlier).includes("wound care"));
+  const wrapped = resume.replace("wound care", "wound\ncare");
+  assert.deepEqual(labels(passed(buildTest({ ...input, resumeText: wrapped, earlier }))), labels(earlier));
+
+  // A line break does not make a denial a claim.
+  const denied = resume.replace("wound care", "no wound\ncare");
+  assert.ok(!labels(passed(buildTest({ ...input, resumeText: denied, earlier }))).includes("wound care"));
+});
+
+test("a new version keeps what is still true of the page", () => {
+  const { resume, role, postingTerms } = fixtures[0]!;
+  const input = { posting: { title: role, terms: postingTerms }, roleTitle: role, seed: 1 };
+  const earlier = passed(buildTest({ ...input, resumeText: resume }));
+  assert.ok(earlier.terms.some((term) => term.label === "Epic" && term.kind === "target"));
+  assert.ok(earlier.terms.some((term) => term.label === "Cerner" && term.kind === "decoy"));
+
+  const resumeText = resume.replace("charting in Epic", "charting in Cerner");
+  const next = passed(buildTest({ ...input, resumeText, earlier }));
+  checkTest(resumeText, role, next);
+  assert.ok(next.terms.some((term) => term.label === "Cerner" && term.kind === "target"));
+  assert.ok(!next.terms.some((term) => term.label === "Epic" && term.kind === "target"));
+  const kept = earlier.terms.filter((term) => term.label !== "Epic" && term.label !== "Cerner");
+  for (const term of kept) assert.ok(next.terms.some((other) => other.label === term.label), term.label);
+});
+
 test("buildTest works without a posting and reads the role from the posting title", () => {
   const fixture = fixtures[6]!;
   const withoutPosting = passed(

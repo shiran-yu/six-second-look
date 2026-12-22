@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Notice } from "../ui/index.ts";
 import { AnswersTable } from "./AnswersTable.tsx";
+import { Comparison } from "./Comparison.tsx";
 import { MarkedPage } from "./MarkedPage.tsx";
 import { Switch } from "./Switch.tsx";
 import { TermLists } from "./TermLists.tsx";
@@ -91,6 +92,8 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
             </div>
           )}
         </section>
+
+        <Comparison results={results} />
 
         <TermLists
           results={results}

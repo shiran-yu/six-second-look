@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Notice } from "../ui/index.ts";
-
-const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
+import { longDate } from "./words.ts";
 
 export interface DeletePageProps {
   expiresAt: number;
@@ -27,7 +26,8 @@ export function DeletePage({ expiresAt, deleting, problem, onDelete }: DeletePag
         <div ref={confirmStep} className="results-confirm stack" tabIndex={-1}>
           <p>
             <strong>Delete the page and every answer now?</strong> The review link stops working
-            and nothing can be brought back.
+            and nothing can be brought back. If you tested a new version of this page, it loses its
+            comparison.
           </p>
           <div className="cluster">
             <Button onClick={onDelete} busy={deleting}>

@@ -48,6 +48,12 @@ export default function How() {
             Sample answers on the made-up resumes are grey, labelled, and never counted. A few
             answers say little, so read small numbers as hints.
           </p>
+          <p>
+            After a change you can test a new version from your results page. It asks about the same
+            terms where it can, and about up to two that you added, and shows both counts side by
+            side. A browser that opened an earlier version is refused, so the two groups should be
+            different people.
+          </p>
         </section>
 
         <section className="stack">
@@ -103,7 +109,8 @@ export default function How() {
             </li>
             <li>
               A page you add and its answers are deleted after 30 days, or when you press delete on
-              your results page.
+              your results page. A new version is stored with a link to the ones before it, and its
+              results show the counts of the last one.
             </li>
             <li>
               Answers to the made-up resumes are kept until we change that resume, but not the words. Those are compared with the
@@ -111,8 +118,8 @@ export default function How() {
             </li>
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to
-              about 40 days. Text you paste is not kept. What we found in it is deleted with your
-              page, or after a day if you never finish one.
+              about 40 days. Text you paste is not kept. What we found in it is deleted with the last
+              version of your page that uses it, or after a day if you never finish one.
             </li>
             <li>
               To limit misuse we count requests by network address. Those counts are deleted every

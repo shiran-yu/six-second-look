@@ -7,6 +7,9 @@
 - **Six seconds is a fixed first look, not a fact about recruiters.** The figure comes from an eye-tracking study whose methods are disputed.
 - **Friends are not recruiters.** The result says what one reader kept, not whether the resume is good.
 - **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
+- **Two versions are meant for different people.** A small difference between them can be chance, and the app does not say which one is better. Someone who saw a version that has since been deleted, or who uses another browser, is not recognised. Someone who saw the new version can still answer the old link, and that answer counts for the old version.
+- **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
+- **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
 - **The posting reader misses a lot.** Terms come from word lists and rules. On postings it had never seen it found fewer than half of the terms we would have marked ourselves. Most of what it does find is right.
 - **Some absent terms are not quite absent.** On 12 invented resumes the rules had not been tuned on, 8 of 120 absent terms were hinted at by the page, such as Intune beside Autopilot. One AI reader judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.

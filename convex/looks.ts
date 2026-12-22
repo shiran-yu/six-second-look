@@ -43,13 +43,7 @@ export const begin = mutation({
     }
 
     // Only the newest look can be unanswered, because every new one replaces it.
-    const previous = await ctx.db
-      .query("looks")
-      .withIndex("by_resumeId_and_reviewerKey", (q) =>
-        q.eq("resumeId", resume._id).eq("reviewerKey", reviewerKey),
-      )
-      .order("desc")
-      .first();
+    const previous = await newestLook(ctx, resume._id, reviewerKey);
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
@@ -59,6 +53,14 @@ export const begin = mutation({
         throw new ConvexError("You have already looked at this page. One look per person.");
       }
       if (previous.state !== "answered") await deleteLook(ctx, previous._id);
+    }
+    for (const earlierId of resume.earlierVersions ?? []) {
+      const look = await newestLook(ctx, earlierId, reviewerKey);
+      if (look !== null && hasSeenPage(look)) {
+        throw new ConvexError(
+          "You saw an earlier version of this page, so you would remember too much. The owner needs someone new.",
+        );
+      }
     }
 
     const tested = (await termsOf(ctx, resume._id)).filter((term) => term.kind !== "extra");
@@ -336,8 +338,7 @@ export const clearAbandoned = internalMutation({
     for (const look of looks) {
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
-      const hasSeenPage = look.state !== "ready" || look.isRetry === true;
-      if (hasSeenPage && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
+      if (hasSeenPage(look) && resume?.kind === "user") await deleteVoiceNotes(ctx, look._id);
       else await deleteLook(ctx, look._id);
     }
     const last = looks.at(-1);
@@ -401,6 +402,24 @@ async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">
     .query("looks")
     .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
     .unique();
+}
+
+async function newestLook(
+  ctx: QueryCtx,
+  resumeId: Id<"resumes">,
+  reviewerKey: string,
+): Promise<Doc<"looks"> | null> {
+  return await ctx.db
+    .query("looks")
+    .withIndex("by_resumeId_and_reviewerKey", (q) =>
+      q.eq("resumeId", resumeId).eq("reviewerKey", reviewerKey),
+    )
+    .order("desc")
+    .first();
+}
+
+function hasSeenPage(look: Doc<"looks">): boolean {
+  return look.state !== "ready" || look.isRetry === true;
 }
 
 function shuffled<Item>(items: readonly Item[]): Item[] {

@@ -41,6 +41,7 @@ export default defineSchema({
     blurDataUrl: v.string(), // tiny unreadable thumbnail for the "where did you look" tap
     postingId: v.optional(v.id("postings")),
     missingTerms: v.array(v.string()), // the posting asks, the page never says
+    earlierVersions: v.optional(v.array(v.id("resumes"))), // newest first, some may be deleted
     expiresAt: v.number(),
   })
     .index("by_slug", ["slug"])
