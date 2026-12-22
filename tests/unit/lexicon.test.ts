@@ -14,6 +14,8 @@ import { matchTerms } from "../../shared/terms.ts";
 
 const required = [
   "healthcare", "retail", "teaching", "trades", "finance", "design", "software", "logistics", "hospitality",
+  "property", "architecture", "science", "media", "beauty", "leisure", "security", "cleaning", "land", "clinics",
+  "catering",
 ];
 
 test("the word lists cover the occupations the product promises", () => {
@@ -24,6 +26,18 @@ test("the word lists cover the occupations the product promises", () => {
     assert.ok(occupation.titles.length >= 12, `${occupation.id}: ${occupation.titles.length} jobs`);
     assert.ok(occupation.skills.length >= 35, `${occupation.id}: ${occupation.skills.length} skills`);
     assert.ok(occupation.certificates.length >= 4, `${occupation.id}: ${occupation.certificates.length} certificates`);
+  }
+});
+
+test("common jobs outside offices, wards and shops are known by name", () => {
+  const titles = new Set(occupations.flatMap((occupation) => occupation.titles.flat()));
+  for (const title of [
+    "Paralegal", "Estate Agent", "Pharmacist", "Social Worker", "HGV Driver", "Carpenter", "Civil Engineer",
+    "Dental Nurse", "Hairdresser", "Chef", "Security Officer", "Cleaner", "Call Centre Agent", "HR Officer",
+    "Procurement Officer", "Logistics Planner", "Laboratory Technician", "Journalist", "Translator",
+    "Fitness Instructor", "Architect", "Bookkeeper", "Teaching Assistant", "Optician", "Farm Worker",
+  ]) {
+    assert.ok(titles.has(title), title);
   }
 });
 

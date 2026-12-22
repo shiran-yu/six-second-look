@@ -491,6 +491,7 @@ test("a persona is not personas, and a team that works is not teamwork", () => {
 test("a certificate whose name is too long for a label is not cut short", () => {
   const terms = termsFromText("Holds a Certificate in Marine Engine Repair and a Diploma in Boat Building");
   assert.deepEqual(terms, ["Engine Repair", "Diploma in Boat Building"]);
+  assert.deepEqual(termsFromText("Holds a Diploma in Boats and Rigging"), []);
 });
 
 test("withoutRepeats drops what a longer term already says, but keeps tools", () => {

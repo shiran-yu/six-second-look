@@ -593,8 +593,11 @@ function candidatesOn(page: Page, skipNameAtTop: boolean): Candidate[] {
     if (studyWords.has(token.word) && next?.word === "in" && next.segment === token.segment) {
       const names = namesAfter(tokens, index + 2, 3);
       const isDegree = token.word === "degree" || token.word === "diploma";
-      // A longer name would be cut short: "Certificate in Special Care".
-      if (names === 1 || names === 2) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
+      const linking = tokens[index + 2 + names];
+      const goesOn =
+        linking?.word === "and" && linking.segment === token.segment && namesAfter(tokens, index + 3 + names, 1) > 0;
+      // A longer name would be cut short: "Certificate in Special Care", "Diploma in Health and Safety".
+      if (!goesOn && (names === 1 || names === 2)) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
     }
     // "ISO 27001", "SOC 2"
     if (standardsBodies.has(token.raw) && next !== undefined && next.segment === token.segment) {

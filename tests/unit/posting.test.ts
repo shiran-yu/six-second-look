@@ -478,6 +478,86 @@ test("headings that end in dots or start with an emoji still open a section", ()
   assert.deepEqual(terms, ["Prototyping"]);
 });
 
+test("what a posting says it wants knowledge of is a term, even for a job no list knows", () => {
+  const terms = termsAsked(
+    "Saddler",
+    "Requirements:",
+    "- Knowledge of leather stitching and the wider market",
+    "- Experience in knot tying, within the fishing industry",
+  );
+  assert.deepEqual(terms, ["leather stitching", "knot tying"]);
+  const vague = termsAsked(
+    "Saddler",
+    "Requirements:",
+    "- Experience in a similar role",
+    "- Experience of working as part of a team",
+    "- Knowledge of our products",
+    "- Experience in retail environments",
+    "- Understanding of health and safety legislation",
+  );
+  assert.deepEqual(vague, ["health and safety"]);
+});
+
+test("the duties of common jobs are read", () => {
+  const cases: [string, string, string[]][] = [
+    ["Security Officer", "CCTV monitoring, access control and foot patrols", ["CCTV monitoring", "access control", "foot patrols"]],
+    ["Estate Agent", "Property viewings, tenant referencing and rent collection", ["Property viewings", "tenant referencing", "rent collection"]],
+    ["Joiner", "1st fix, door hanging and UPVC", ["1st fix", "door hanging", "UPVC"]],
+    ["Lab Technician", "HPLC, sample preparation and microbiology", ["sample preparation", "HPLC", "microbiology"]],
+    ["Translator", "Post-editing, subtitling and CAT tools", ["CAT tools", "Post-editing", "subtitling"]],
+    ["Optician", "Sight tests, contact lenses and GOC registration", ["GOC registration", "Sight tests", "contact lenses"]],
+    ["Farm Hand", "Milking, tractor driving and livestock", ["tractor driving", "Milking", "livestock"]],
+    ["Architect", "Building control, working drawings and ARB registration", ["ARB registration", "Building control", "working drawings"]],
+  ];
+  for (const [title, duties, expected] of cases) {
+    assert.deepEqual(termsAsked(title, "Requirements:", `- ${duties}`), expected, title);
+  }
+});
+
+test("headings that name the role, and headings with their text on the same line, open a section", () => {
+  const named = termsAsked(
+    "Sales Negotiator",
+    "Why Join Us as a Sales Negotiator?",
+    "- Free yoga",
+    "Your Role as a Sales Negotiator",
+    "- Property viewings and sales progression",
+    "Why Harbourside?",
+    "- Pilates and eye tests",
+  );
+  assert.deepEqual(named, ["Property viewings", "sales progression"]);
+  const sameLine = termsAsked(
+    "Dental Nurse",
+    "What we offer",
+    "- Free eye tests",
+    "Key Responsibilities - all duties are supervised at first and in line with your level of training so far.",
+    "- Chairside assistance and decontamination",
+  );
+  assert.deepEqual(sameLine, ["Chairside assistance", "decontamination"]);
+});
+
+test("AI in the employer's hiring is not a skill, but AI in the work is", () => {
+  const cleaner = termsAsked("Cleaner", "Requirements:", "- Mopping and dusting", "- We do not use AI in our shortlisting");
+  assert.deepEqual(cleaner, ["Mopping", "dusting"]);
+  assert.deepEqual(termsAsked("Developer", "Requirements:", "- Build AI applications in Python"), ["AI", "Python"]);
+});
+
+test("the employer's own schemes, invitations and history are not terms", () => {
+  const terms = termsAsked(
+    "Clerk",
+    "Our award-winning team has a podcast production studio.",
+    "Requirements:",
+    "- Filing, typing, scanning, data entry and photocopying",
+    "- Follow us on social media",
+    "- WeShare and the BrightHomes scheme",
+    "- Relevant Qualification or Advanced Certificate",
+    "- Reporting to the Administration Manager",
+    "- An interest in the wellbeing of residents",
+    "Rota:",
+    "Week 1",
+  );
+  assert.deepEqual(terms, ["data entry", "Filing", "typing", "scanning", "photocopying"]);
+});
+
 test("the employer comes from the page title or the opening sentence", () => {
   const body = "<h1>Data Engineer</h1><h2>Requirements</h2><ul><li>Kafka</li></ul>";
   const titled = parsePosting({ html: `<title>Job Application for Data Engineer at Corvane</title>${body}` });
