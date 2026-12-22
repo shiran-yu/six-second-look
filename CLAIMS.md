@@ -6,7 +6,7 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
-| The page is on screen for six seconds | MEASURED, 5.9 to 6.2 s in seven browser walkthroughs of 2026-12-22. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
+| The page is on screen for six seconds | MEASURED, 5.9 to 6.4 s in fourteen browser walkthroughs of 2026-12-22. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
 | An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
 | Tapping every term scores 0 | MEASURED | `tests/unit/score.test.ts` |
