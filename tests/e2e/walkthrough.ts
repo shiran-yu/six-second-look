@@ -283,7 +283,8 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
     buffer: changedPdf,
   });
   await owner.getByLabel(/I checked the page/).check();
-  await owner.getByText("Absent before, on your page now: Power BI.").waitFor();
+  // By lot, the first test may or may not have had it among its absent terms.
+  await owner.getByText(/(?:Absent before, on your page now|New in this test): .*Power BI/).waitFor();
   assert.equal(await owner.getByLabel("Job title").inputValue(), "Management Accountant");
   await picture(owner, "version-test", true);
   await owner.getByRole("button", { name: "Create the test" }).click();
@@ -307,7 +308,7 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
 
   // No reload here either.
   await owner.getByRole("row", { name: "People who answered 1 1" }).waitFor();
-  await owner.getByRole("row", { name: /^Power BI \d of 1 guessed it 1 of 1$/ }).waitFor();
+  await owner.getByRole("row", { name: /^Power BI (?:\d of 1 guessed it|not tested) 1 of 1$/ }).waitFor();
   await picture(owner, "version-results", true);
   await owner.emulateMedia({ colorScheme: "dark" });
   await owner.setViewportSize({ width: 360, height: 740 });

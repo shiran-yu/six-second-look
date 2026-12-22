@@ -10,6 +10,7 @@
 
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as imageSize from "../imageSize.js";
 import type * as limits from "../limits.js";
 import type * as looks from "../looks.js";
 import type * as postings from "../postings.js";
@@ -29,6 +30,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   http: typeof http;
+  imageSize: typeof imageSize;
   limits: typeof limits;
   looks: typeof looks;
   postings: typeof postings;
