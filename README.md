@@ -12,7 +12,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it, and the results page once you have answered.
 - **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
-- **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
+- **A new version of it:** press "Test a new version" on the results page. For the made-up resume, download [its new version](public/made-up-resume-2.pdf) and choose that file: it adds NetSuite and Power BI, which the posting asks for. Open the new review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
@@ -74,7 +74,7 @@ No language model is involved. Terms come from word lists and rules in [`shared/
 
 With fewer than five answers the page gives counts only. From five on it adds the score out of 100, which is about the tested terms and not the whole page. The comparison of two versions adds percentages of people once both have five.
 
-From the first real answer on, the results page opens blank except for the terms someone remembered, and a switch shows the whole page. After a look at an example, the answers of others are shown from three real answers on.
+From the first real answer on, the results page opens blank except for the terms someone remembered, and a switch shows the whole page. It stays whole when a remembered term has no known place on it, as on a photo or a scan. After a look at an example, the answers of others are shown under it from three real answers on. Before that there is only a link to them.
 
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 
@@ -86,7 +86,7 @@ The three example resumes, their job postings and their sample answers are inven
 
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
-- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the counts of that version, the size of its page and where its remembered terms stood, never its picture, its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
+- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the terms that version tested, its counts, the size of its page and where its remembered terms stood, never its picture, its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
 - The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and deleted when the answer is given, or within two days if none is given. Which terms were named, in full or in part, is kept.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
