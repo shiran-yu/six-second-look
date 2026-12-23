@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { BlankPaper } from "../results/BlankPaper.tsx";
+import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
@@ -21,7 +22,7 @@ export interface DemoRevealProps {
 export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   // The marks wait for the image, so the highlighter is seen drawing on the page.
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
-  // At first the page is blank except for what stuck.
+  // At first the page is blank, with only what stuck written near its place.
   const [showsWhole, setShowsWhole] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });
@@ -50,11 +51,15 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       ? []
       : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0, isUntested: term.kind === "extra" }],
   );
-  const stuck = marks.filter((mark) => mark.strength > 0);
+  const stuck = [...remembered, ...extras].flatMap(({ termId, label, box, kind }): StuckLabel[] =>
+    box === null
+      ? []
+      : [{ id: termId, label, box, strength: 1, tone: kind === "extra" ? "untested" : "remembered" }],
+  );
   // A remembered term without a place would be missing from the blank page, so none is shown.
   const canBlank = image !== "failed" && stuck.length === remembered.length + extras.length;
   const isWhole = showsWhole || !canBlank;
-  const shownMarks = isWhole ? marks : stuck;
+  const shownMarks = isWhole ? marks : marks.filter((mark) => mark.strength > 0);
   const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
   const tooFewAnswers = results == null ? null : tooFewAnswersWords(results.realCount, isAmongAnswers);
 
@@ -64,6 +69,61 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
         <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
           {verdict.headline}
         </h1>
+        <figure className="look-result__page stack stack--tight">
+          <Sheet
+            pageWidth={reveal.pageWidth}
+            pageHeight={reveal.pageHeight}
+            imageUrl={imageUrl}
+            imageAlt="The resume you looked at"
+            fit="viewport"
+            onImageLoad={() => setImage("ready")}
+            onImageError={() => setImage("failed")}
+          >
+            {/* On the blank page these lie under the paper. */}
+            {image !== "loading" && shownMarks.length > 0 && (
+              <div aria-hidden={!isWhole}>
+                <HighlightLayer
+                  boxes={shownMarks}
+                  description="Yellow marks on what you remembered, a line under what you named and we did not test, thin outlines on the other terms we tested. The lists on this page name each one."
+                />
+              </div>
+            )}
+            {image === "ready" && canBlank && (
+              <BlankPaper
+                terms={stuck}
+                pageWidth={reveal.pageWidth}
+                pageHeight={reveal.pageHeight}
+                isOff={isWhole}
+              />
+            )}
+            {image !== "loading" && isWhole && ownGlance !== undefined && (
+              <GlanceDots
+                points={[{ id: "own", ...ownGlance, tone: "own" }]}
+                description={`You said your eye went first to the ${placeOnPage(ownGlance)} of the page`}
+              />
+            )}
+          </Sheet>
+          {canBlank && (
+            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+          )}
+          <figcaption className="muted look-result__caption">
+            {image === "failed"
+              ? "The page image did not load. The marks still show where each thing was."
+              : pageWords(
+                  {
+                    hits: reveal.hits,
+                    targets: reveal.targets,
+                    extras: extras.length,
+                    inPart: inPart.length,
+                    notReached: notReached.length,
+                  },
+                  isWhole,
+                )}
+            {isWhole &&
+              ownGlance !== undefined &&
+              " The ringed dot is where you said your eye went first."}
+          </figcaption>
+        </figure>
         <div className="look-result__details stack">
           <p className="lede">
             {verdict.rest}{" "}
@@ -170,57 +230,6 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           <p className="muted">Other things you wrote are not scored.</p>
           <p className="muted">This resume is made up. The person does not exist.</p>
         </div>
-        <figure className="look-result__page stack stack--tight">
-          <Sheet
-            pageWidth={reveal.pageWidth}
-            pageHeight={reveal.pageHeight}
-            imageUrl={imageUrl}
-            imageAlt="The resume you looked at"
-            fit="viewport"
-            onImageLoad={() => setImage("ready")}
-            onImageError={() => setImage("failed")}
-          >
-            {image === "ready" && canBlank && (
-              <BlankPaper boxes={stuck.map((mark) => mark.box)} isOff={isWhole} />
-            )}
-            {image !== "loading" && shownMarks.length > 0 && (
-              <HighlightLayer
-                boxes={shownMarks}
-                description={
-                  isWhole
-                    ? "Yellow marks on what you remembered, a line under what you named and we did not test, thin outlines on the other terms we tested. The lists on this page name each one."
-                    : "Yellow marks on what you remembered, and a line under what you named and we did not test, on a page that is otherwise blank. The lists on this page name each one."
-                }
-              />
-            )}
-            {image !== "loading" && isWhole && ownGlance !== undefined && (
-              <GlanceDots
-                points={[{ id: "own", ...ownGlance, tone: "own" }]}
-                description={`You said your eye went first to the ${placeOnPage(ownGlance)} of the page`}
-              />
-            )}
-          </Sheet>
-          {canBlank && (
-            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-          )}
-          <figcaption className="muted look-result__caption">
-            {image === "failed"
-              ? "The page image did not load. The marks still show where each thing was."
-              : pageWords(
-                  {
-                    hits: reveal.hits,
-                    targets: reveal.targets,
-                    extras: extras.length,
-                    inPart: inPart.length,
-                    notReached: notReached.length,
-                  },
-                  isWhole,
-                )}
-            {isWhole &&
-              ownGlance !== undefined &&
-              " The ringed dot is where you said your eye went first."}
-          </figcaption>
-        </figure>
       </section>
 
       <section className="stack look-everyone">

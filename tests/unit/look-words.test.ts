@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
 import { isNotReached } from "../../src/look/types.ts";
 import type { RevealTerm } from "../../src/look/types.ts";
 import {
-  blankPath,
   extrasWords,
   moveMarker,
   notReachedWords,
@@ -14,7 +12,6 @@ import {
   rememberedWords,
   verdictWords,
 } from "../../src/look/words.ts";
-import { boxesOverlap } from "../../src/new/boxes.ts";
 
 test("the words count the tested terms only, and the absent terms tapped or named", () => {
   assert.equal(
@@ -52,11 +49,11 @@ test("the line under the page is true for none, some and all of the terms", () =
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck: 3 of the 7 terms we tested. The rest is left blank.",
+    "What stuck: 3 of the 7 terms we tested. Each is enlarged, near its place.",
   );
   assert.equal(
     pageWords({ ...counts, hits: 7 }, false),
-    "What stuck: all 7 terms we tested. The rest is left blank.",
+    "What stuck: all 7 terms we tested. Each is enlarged, near its place.",
   );
   assert.doesNotMatch(pageWords(counts, true), /[Yy]ellow/);
   assert.match(pageWords({ ...counts, hits: 3 }, true), /Yellow.*thin outline/);
@@ -67,11 +64,11 @@ test("the line under the page is true when an untested term was named", () => {
   const counts = { hits: 0, targets: 7, extras: 1, inPart: 0, notReached: 0 };
   assert.equal(
     pageWords(counts, false),
-    "None of the 7 terms we tested stuck. The page shows only what you named without help.",
+    "None of the 7 terms we tested stuck. The page shows only what you named without help, enlarged near its place.",
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help, underlined. The rest is left blank.",
+    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help, underlined. Each is enlarged, near its place.",
   );
   assert.match(pageWords(counts, true), /^Underlined/);
 });
@@ -145,53 +142,6 @@ test("a zoomed-in screen counts only what it shows", () => {
     top: 0.25,
     bottom: 0.5,
   });
-});
-
-test("the blank page has one hole for each remembered term", () => {
-  assert.equal(blankPath([]), "M0 0h1v1h-1z");
-  const path = blankPath([
-    { x: 0.1, y: 0.2, width: 0.3, height: 0.01 },
-    { x: 0.5, y: 0.6, width: 0.2, height: 0.01 },
-  ]);
-  assert.equal(path.match(/M/g)?.length, 3);
-});
-
-test("holes that overlap stay open", () => {
-  const path = blankPath([
-    { x: 0.1, y: 0.2, width: 0.3, height: 0.014 },
-    { x: 0.2, y: 0.213, width: 0.3, height: 0.014 }, // the next line, set close
-    { x: 0.15, y: 0.2, width: 0.2, height: 0.03 },
-  ]);
-  const rects = Array.from(path.matchAll(/M(\S+) (\S+)h(\S+)v([^h]+)h/g), (match) =>
-    match.slice(1).map(Number),
-  );
-  const isPaper = (atX: number, atY: number) =>
-    rects.filter(([x = 0, y = 0, across = 0, down = 0]) =>
-      atX > x && atX < x + across && atY > y && atY < y + down).length % 2 === 1;
-  assert.equal(isPaper(0.12, 0.205), false, "in one hole");
-  assert.equal(isPaper(0.38, 0.2135), false, "in two");
-  assert.equal(isPaper(0.25, 0.2135), false, "in all three");
-  assert.equal(isPaper(0.6, 0.2135), true);
-  assert.equal(isPaper(0.12, 0.225), true);
-});
-
-// An overlap would show more of the page than the words that were remembered.
-test("the holes on the demo pages never touch", () => {
-  for (const { slug, terms } of demoPages) {
-    const holes = Array.from(
-      blankPath(terms.flatMap((term) => term.box ?? [])).matchAll(/M(\S+) (\S+)h(\S+)v([^h]+)h/g),
-      ([, x, y, across, down]) => ({
-        x: Number(x),
-        y: Number(y),
-        width: Number(across),
-        height: Number(down),
-      }),
-    ).slice(1);
-    assert.ok(holes.length >= 4, slug);
-    for (const [index, hole] of holes.entries()) {
-      for (const other of holes.slice(index + 1)) assert.equal(boxesOverlap(hole, other), false, slug);
-    }
-  }
 });
 
 test("arrow keys move the marker and other keys do nothing", () => {

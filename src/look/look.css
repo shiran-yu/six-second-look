@@ -218,7 +218,7 @@
   letter-spacing: -0.015em;
 }
 
-/* One column has the lists before the page, whose print is tiny on a phone. Two columns put them side by side. */
+/* One column has the page before the lists, so a phone shows it going blank. Two columns put them side by side. */
 .look-result {
   gap: var(--space-4) var(--space-6);
 }
@@ -242,9 +242,15 @@
   --sheet-reserve: 14rem;
 }
 
-/* Two lines, so the lists below do not move when the page is shown whole. */
+/* Four lines on a phone and two beside the lists, so nothing below moves when the page is shown whole. */
 .look-result__caption {
-  min-height: 3em;
+  min-height: 6em;
+}
+
+@media (min-width: 56rem) {
+  .look-result__caption {
+    min-height: 3em;
+  }
 }
 
 .look-lists {

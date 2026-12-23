@@ -201,14 +201,16 @@ async function demo(): Promise<void> {
   await page.waitForTimeout(2_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
-  assert.equal(
-    await page.locator(".look-result .highlight").count(),
-    await page.locator(".look-lists mark").count(),
-    "every term that came up is marked on the page, the untested one too",
+  assert.deepEqual(
+    (await page.locator(".look-result .stuck-label").allTextContents()).sort(),
+    (await page.locator(".look-lists mark").allTextContents()).sort(),
+    "every term that came up is written on the page, the untested one too",
   );
+  await checkLabels(page, ".look-result .sheet", "on the reveal at 1440 px");
   await page.setViewportSize({ width: 360, height: 740 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await picture(page, "demo-reveal-phone");
+  await checkLabels(page, ".look-result .sheet", "on the reveal at 360 px");
   await noSidewaysScroll(page, "the blank page at 360 px");
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -438,15 +440,17 @@ async function ownPage(): Promise<void> {
 
 /** The owner's page after one answer: blank except for what stuck, then whole. */
 async function blankResults(owner: Page): Promise<void> {
-  const marked = owner.locator(".results-page .highlight");
+  const written = owner.locator(".results-page .stuck-label");
   const missed = owner.locator(".results-page .highlight--unmarked");
   const spots = owner.locator(".results-page .results-spot");
   await owner.locator(".results-page .results-blank").waitFor();
   await owner.waitForTimeout(2_000);
   await picture(owner, "owner-results", true);
   assert.equal(await missed.count(), 0, "the blank page shows no forgotten term");
-  assert.ok((await marked.count()) > 0, "what the friend named is marked");
-  assert.equal(await spots.count(), await marked.count(), "no button lies over the blank");
+  assert.ok((await written.count()) > 0, "what the friend named is written on it");
+  assert.equal(await written.getByRole("button").count(), await written.count(), "each term is a button");
+  assert.equal(await spots.count(), 0, "no button lies over the blank");
+  await checkLabels(owner, ".results-page .sheet", "on the blank results at 1440 px");
   assert.equal(await owner.getByRole("switch", { name: /looked first/ }).count(), 0);
 
   // The list is ranked, so its last term is one that nobody remembered.
@@ -462,6 +466,7 @@ async function blankResults(owner: Page): Promise<void> {
   await owner.waitForTimeout(1_000);
   await picture(owner, "owner-results-dark-phone", true);
   await noSidewaysScroll(owner, "the blank results at 320 px");
+  await checkLabels(owner, ".results-page .sheet", "on the blank results at 320 px");
   await owner.emulateMedia({ colorScheme: null });
   await owner.setViewportSize({ width: 1440, height: 900 });
 
@@ -473,14 +478,19 @@ async function blankResults(owner: Page): Promise<void> {
   await picture(owner, "owner-results-whole");
 }
 
-/** The two blank sheets: no picture of a page, readable labels, none over another or cut off. */
+/** The two blank sheets have no picture of a page, only labels. */
 async function checkSheets(owner: Page, where: string): Promise<void> {
   assert.equal(await owner.locator(".results-sheets .sheet").count(), 2);
   assert.equal(await owner.locator(".results-sheets img").count(), 0, "no page image on the sheets");
-  const faults = await owner.locator(".results-sheets .sheet").evaluateAll((sheets) =>
+  await checkLabels(owner, ".results-sheets .sheet", where);
+}
+
+/** The terms written on blank paper are large enough to read, none over another or cut off. */
+async function checkLabels(page: Page, sheetSelector: string, where: string): Promise<void> {
+  const faults = await page.locator(sheetSelector).evaluateAll((sheets) =>
     sheets.flatMap((sheet) => {
       const page = sheet.getBoundingClientRect();
-      const labels = [...sheet.querySelectorAll(".results-sheets__label")];
+      const labels = [...sheet.querySelectorAll(".stuck-label")];
       const places = labels.map((label) => label.getBoundingClientRect());
       return labels.flatMap((label, index) => {
         const one = places[index]!;
@@ -499,7 +509,7 @@ async function checkSheets(owner: Page, where: string): Promise<void> {
       });
     }),
   );
-  assert.deepEqual(faults, [], `labels on the sheets ${where}`);
+  assert.deepEqual(faults, [], `labels ${where}`);
 }
 
 /** From the results of the first version. The friend has seen that one, so someone new has to look. */
@@ -551,7 +561,7 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
   await owner.waitForTimeout(1_700);
   await picture(owner, "version-sheets");
   await owner.getByText("Every tested term, before and now").click();
-  await owner.getByRole("row", { name: /^Power BI (?:\d of 1 picked it|not tested) 1 of 1$/ }).waitFor();
+  await owner.getByRole("row", { name: /^Power BI (?:\d\sof\s1 picked it|not tested) 1\sof\s1$/ }).waitFor();
   await picture(owner, "version-results", true);
   await owner.emulateMedia({ colorScheme: "dark" });
   await owner.setViewportSize({ width: 360, height: 740 });

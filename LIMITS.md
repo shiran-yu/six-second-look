@@ -18,7 +18,7 @@
 - **Covering a page and taking the look both need sight.** The page is a picture, and a screen reader cannot read it.
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
-- **Labels on the two blank sheets are moved a little** so that they do not cover each other. A term stands near its place, not exactly on it.
+- **Terms on a blank page are enlarged and moved a little** so that they can be read and do not cover each other. A term stands near its place, not exactly on it.
 - **On `/both` the reader can see their own words light up,** so there a guess can be checked before it is sent. The answers given there count on the example pages like any other. A reviewer of a real page sees nothing of it.
 - **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. The seconds left there follow the clock of the device. Use one tab for each example: two tabs with the same example follow each other's look.
 - **A photo or a scan gets no automatic covers and no marks.** It has no text to search, so the owner places every cover, and the results show counts but not where the terms stand.

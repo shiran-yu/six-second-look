@@ -198,8 +198,8 @@ export default function BothSides() {
       <div className="stack">
         <h1>Both sides at once</h1>
         <p>
-          You are the reader. Beside you, or below, is what the server does with your look, and then
-          the owner's results.
+          You are the reader. Beside you, or below, is what the server does with your look. What you
+          name from memory lights up there, and then the owner's results follow.
         </p>
         {example === null && demos?.length === 0 && <p>There is no example to show right now.</p>}
         {example === null && demos?.length !== 0 && (

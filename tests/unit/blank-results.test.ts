@@ -76,9 +76,9 @@ test("two labels on one line go on lines of their own, the first where it was", 
 });
 
 /** Overlapping labels, or labels that leave the sheet. */
-function misplaced(terms: { label: string; box: FractionalBox }[], ratio: number): string[] {
-  const labels = labelPlaces(terms, ratio);
-  const height = 1.45 * 0.058 * ratio;
+function misplaced(terms: { label: string; box: FractionalBox }[], ratio: number, size = 0.058): string[] {
+  const labels = labelPlaces(terms, ratio, size);
+  const height = 1.45 * size * ratio;
   return labels.flatMap((one, index) => {
     const isOff = one.x < 0 || one.x + one.width > 1 || one.y < 0 || one.y + height > 1 + 1e-9;
     const overlaps = labels
@@ -100,6 +100,7 @@ test("no label covers another or leaves the sheet, on the examples and in a crow
     );
     assert.ok(targets.length > 0);
     assert.deepEqual(misplaced(targets, A4), [], slug);
+    assert.deepEqual(misplaced(targets, A4, 0.042), [], slug);
   }
   // Twelve terms at the foot of the page find room above.
   const crowd = Array.from({ length: 12 }, (_, index) => ({
@@ -108,4 +109,46 @@ test("no label covers another or leaves the sheet, on the examples and in a crow
   }));
   assert.deepEqual(misplaced(crowd, A4), []);
   assert.deepEqual(misplaced([{ label: "x".repeat(80), box: boxAt(0.5, 0) }], A4), []);
+});
+
+test("smaller letters make narrower labels, closer together", () => {
+  const terms = [
+    { label: "payroll", box: boxAt(0.1, 0.5) },
+    { label: "Sage", box: boxAt(0.1, 0.5) },
+  ];
+  const [large, largeBelow] = labelPlaces(terms, A4);
+  const [small, smallBelow] = labelPlaces(terms, A4, 0.029);
+  assert.ok(large && largeBelow && small && smallBelow);
+  assert.ok(Math.abs(small.width - large.width / 2) < 1e-9);
+  assert.ok(Math.abs(smallBelow.y - small.y - (largeBelow.y - large.y) / 2) < 1e-9);
+});
+
+test("a label is never moved up past one that stands above it on the page", () => {
+  const labels = labelPlaces(
+    [
+      { label: "balance sheet reconciliations", box: boxAt(0.3, 0.3) },
+      { label: "month-end close", box: boxAt(0.1, 0.3) },
+      { label: "Excel", box: boxAt(0.35, 0.31) },
+    ],
+    A4,
+  );
+  assert.deepEqual(
+    labels.toSorted((first, second) => first.y - second.y).map((term) => term.label),
+    ["month-end close", "balance sheet reconciliations", "Excel"],
+  );
+});
+
+test("a crowd at the foot of the sheet is pushed up together, in the order of the page", () => {
+  const crowd = Array.from({ length: 8 }, (_, index) => ({
+    label: `Term ${index}`,
+    box: boxAt(0.2, 0.9 + index * 0.01),
+  }));
+  const labels = labelPlaces([...crowd].reverse(), A4);
+  assert.deepEqual(labels.map((term) => term.label), crowd.map((term) => term.label));
+  for (const [index, label] of labels.slice(1).entries()) assert.ok(label.y > labels[index]!.y);
+  assert.deepEqual(misplaced(crowd, A4), []);
+  // One with a column to itself stays where it was.
+  const apart = { label: "ACCA", box: boxAt(0.7, 0.9) };
+  const alone = labelPlaces([apart], A4)[0];
+  assert.equal(labelPlaces([...crowd, apart], A4).find((term) => term.label === "ACCA")?.y, alone?.y);
 });

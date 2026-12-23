@@ -1,25 +1,20 @@
 /* Its own file, because the reveal blanks the page before the results view is loaded. */
 
-/* White paper over all that was forgotten. The page is there for a moment, then most of it fades. */
+/* White paper with the remembered terms. The page is there for a moment, then this fades in over it. */
 .results-blank {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: var(--paper);
-  shape-rendering: crispEdges;
-  pointer-events: none;
-  transition: opacity 700ms ease-in-out;
+  background: var(--paper);
+  transition:
+    opacity 700ms ease-in-out,
+    visibility 700ms;
   animation: results-appear 1100ms ease-in-out 500ms backwards;
 }
 
 .results-blank--off {
+  visibility: hidden;
   opacity: 0;
-}
-
-/* The outlines of missed terms come up with the rest of the page. */
-.results-blank ~ .highlights .highlight--unmarked {
-  animation: results-appear 700ms ease-in-out;
+  pointer-events: none;
 }
 
 @keyframes results-appear {

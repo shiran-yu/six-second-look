@@ -8,14 +8,23 @@
   animation: stuck-label-appear 400ms ease-out;
 }
 
-/* A term too long for the sheet ends in dots. */
+/* A term too long for the sheet ends in dots. Height and margins together make one line. */
 .stuck-label .mark {
   display: block;
+  margin-block: 0.1em;
+  padding-block: 0;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.stuck-label .mark--untested {
+  margin-bottom: calc(0.1em - 2px);
+}
+
+/* The space is for the outline of a selected label. */
 .stuck-label .highlight__label {
+  margin: 0 5px;
   pointer-events: none;
 }
 

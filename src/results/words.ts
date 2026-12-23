@@ -257,9 +257,10 @@ export function comparisonGroups(
   terms: readonly TermPair<TalliedTerm>[],
 ): ComparisonGroup[] {
   const withPercent = Math.min(before.realCount, now.realCount) >= FEWEST_ANSWERS_FOR_PERCENTAGES;
+  // No-break spaces keep "1 of 4" on one line in a narrow column.
   const words = (count: number, { realCount }: VersionCounts): string => {
     const percent = withPercent ? ` (${Math.round(share(count, realCount) * 100)}%)` : "";
-    return `${count} of ${realCount}${percent}`;
+    return `${count}\u00a0of\u00a0${realCount}${percent}`;
   };
   // A term that is not on the page is a wrong pick. The group on neither page says so
   // in its heading.

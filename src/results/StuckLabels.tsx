@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Mark } from "../ui/index.ts";
 import type { FractionalBox } from "../ui/index.ts";
 import { labelPlaces } from "./labelPlaces.ts";
@@ -27,6 +27,16 @@ export interface StuckLabelsProps {
   renderLabel?: (term: StuckLabel, written: ReactNode) => ReactNode;
 }
 
+// A note takes at most this share of the sheet's width.
+const NOTE_WIDTH = 0.22;
+
+// Beside the label, where it covers no neighbour above or below. Over a label that fills the sheet.
+function notePlace({ x, y, width }: { x: number; y: number; width: number }): CSSProperties {
+  if (x + width + NOTE_WIDTH < 1) return { left: "100%", top: "0.1em" };
+  if (x > NOTE_WIDTH) return { right: "100%", top: "0.1em" };
+  return y < 0.05 ? { left: 0, top: "100%" } : { left: 0, bottom: "100%" };
+}
+
 /** A child of Sheet: the terms written near their places, large enough to read. */
 export function StuckLabels({ terms, pageWidth, pageHeight, size, renderLabel }: StuckLabelsProps) {
   return (
@@ -45,13 +55,7 @@ export function StuckLabels({ terms, pageWidth, pageHeight, size, renderLabel }:
           >
             {renderLabel === undefined ? written : renderLabel(term, written)}
             {term.note !== undefined && (
-              <span
-                className="highlight__label"
-                style={{
-                  [y < 0.05 ? "top" : "bottom"]: "100%",
-                  [x + width / 2 > 0.6 ? "right" : "left"]: 0,
-                }}
-              >
+              <span className="highlight__label" style={notePlace({ x, y, width })}>
                 {term.note}
               </span>
             )}

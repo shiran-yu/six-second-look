@@ -10,6 +10,7 @@
   background: var(--paper);
   box-shadow: 0 2px 0 var(--paper-rim);
   container-type: inline-size;
+  isolation: isolate;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -83,8 +84,10 @@
   animation: none;
 }
 
+/* Above the outline of a selected term, which would cut its text. */
 .highlight__label {
   position: absolute;
+  z-index: 1;
   padding: 0 0.35em;
   background: var(--paper-ink);
   color: var(--paper);
