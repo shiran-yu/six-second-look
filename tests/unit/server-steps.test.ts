@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
-import { doneSteps, nextStep, secondsLeft } from "../../src/pages/serverSteps.ts";
+import { doneSteps, endOfLook, nextStep, secondsLeft } from "../../src/pages/serverSteps.ts";
 import type { LookState } from "../../src/pages/serverSteps.ts";
 
 const opened = { closesAt: 7_500, remembered: null, hasSpoken: false };
@@ -52,4 +52,14 @@ test("the time left is shown only when this device's clock makes sense", () => {
   assert.equal(secondsLeft(7_500, 7_500), null);
   assert.equal(secondsLeft(7_500, -60_000), null);
   assert.equal(secondsLeft(7_500, 60_000), null);
+});
+
+test("a look that was replaced or never answered says so", () => {
+  const closed: LookState = { ...opened, state: "closed" };
+  assert.match(endOfLook(null, true, 0) ?? "", /replaced by a newer one/);
+  assert.equal(endOfLook(null, false, 0), null, "no look has begun");
+  assert.equal(endOfLook(undefined, true, 0), null, "still loading");
+  assert.equal(endOfLook(closed, true, 7_500 + 15 * 60_000), null);
+  assert.match(endOfLook(closed, true, 7_501 + 15 * 60_000) ?? "", /Nobody answered in 15 minutes/);
+  assert.equal(endOfLook({ ...opened, state: "answered" }, true, 60 * 60_000), null);
 });

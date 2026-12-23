@@ -3,12 +3,19 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Cover } from "../look/Cover.tsx";
 import { LookFlow } from "../look/LookFlow.tsx";
-import { linkMemory } from "../look/memory.ts";
+import { forgetTicket, linkMemory } from "../look/memory.ts";
 import { Button, Page, Skeleton, SlowNote, useRouteParam } from "../ui/index.ts";
 
 export default function Look() {
   const slug = useRouteParam("slug") ?? "";
-  const [memory] = useState(() => linkMemory(slug));
+  const [memory] = useState(() => {
+    if (window.location.search === "?again") {
+      forgetTicket(slug);
+      // Gone from the address, so that a reload goes on with the new look.
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    return linkMemory(slug);
+  });
   const page = useQuery(api.resumes.forReview, { slug });
 
   if (page === undefined) {
@@ -42,12 +49,13 @@ export default function Look() {
       kind={page.kind}
       chooseSlug={async () => slug}
       memory={memory}
-      opening={(start, problem) => (
+      opening={(start, problem, canSpeak) => (
         <Cover
           eyebrow={isDemo ? "A made-up resume" : "Someone asked for your first look"}
           note="You can scroll. Then the page is gone and five short questions follow. No name, no account."
           problem={problem}
           onStart={start}
+          canSpeak={canSpeak}
         />
       )}
     />

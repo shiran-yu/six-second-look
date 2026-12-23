@@ -9,7 +9,23 @@
   border-width: 1px 0;
 }
 
+/* On a phone the newest line comes first, because the ones below are off the screen. */
+.both-steps {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+
+/* Keeps its line, so that what follows does not jump when the answer comes. */
+.both-reply {
+  min-height: 1.6em;
+}
+
 @media (min-width: 56rem) {
+  .both-steps {
+    flex-direction: column;
+  }
+
   .both-frame {
     width: 100%;
     height: max(70vh, calc(100vh - 17rem));

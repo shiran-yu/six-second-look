@@ -26,7 +26,7 @@ export const start = action({
   returns: v.object({ token: v.string() }),
   handler: async (ctx, { ticket, agreed }): Promise<{ token: string }> => {
     if (!agreed) throw new ConvexError("Agree to send your voice to AssemblyAI, or type instead.");
-    await ctx.runMutation(internal.speech.admit, { ticket });
+    await ctx.runMutation(internal.assemblyai.admit, { ticket });
     const response = await fetch(TOKENS, {
       method: "POST",
       headers: {
@@ -41,7 +41,7 @@ export const start = action({
     }).catch(() => null);
     if (!response?.ok) {
       console.error(`AssemblyAI answered ${response?.status ?? "nothing"}`);
-      await ctx.runMutation(internal.speech.giveBack, { ticket });
+      await ctx.runMutation(internal.assemblyai.giveBack, { ticket });
       throw new ConvexError(TYPE_INSTEAD);
     }
     const { token } = (await response.json()) as { token: string };

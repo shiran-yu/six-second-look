@@ -18,6 +18,9 @@ export interface RouterProps {
 const RouteParamsContext = createContext<RouteParams>({});
 const listeners = new Set<() => void>();
 
+/** On /both our own pages show inside a frame, and the page around them has the header. */
+export const isFramed = typeof window !== "undefined" && window.parent !== window;
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   window.addEventListener("popstate", listener);
@@ -88,12 +91,11 @@ export function Link({ to, className, children }: LinkProps) {
   const { pathname } = useLocation();
   const isCurrent = to === pathname;
   // A frame has no address bar, and the address of a results page must not be lost.
-  const isInFrame = window.parent !== window;
 
   const followInPage = (event: MouseEvent<HTMLAnchorElement>) => {
     const opensElsewhere =
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (event.defaultPrevented || opensElsewhere || isInFrame) return;
+    if (event.defaultPrevented || opensElsewhere || isFramed) return;
     event.preventDefault();
     // Loading the current page afresh clears what it remembers, such as a finished demo look.
     if (isCurrent) window.location.assign(to);
@@ -103,7 +105,7 @@ export function Link({ to, className, children }: LinkProps) {
   return (
     <a
       href={to}
-      target={isInFrame ? "_top" : undefined}
+      target={isFramed ? "_top" : undefined}
       className={className}
       aria-current={isCurrent ? "page" : undefined}
       onClick={followInPage}

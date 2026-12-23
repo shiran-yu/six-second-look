@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../../shared/refusals.ts";
+import { ANSWER_WINDOW_MS } from "../pages/serverSteps.ts";
 import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
 import { Button, Page, Skeleton, SlowNote } from "../ui/index.ts";
@@ -18,8 +19,6 @@ import { Thanks } from "./Thanks.tsx";
 import type { Reveal } from "./types.ts";
 import "./look.css";
 
-// The server refuses answers this long after the look.
-const ANSWER_WINDOW_MS = 15 * 60_000;
 // "Now", because the server gives a real person's page again for about a minute only.
 const NO_PAGE = "The page did not arrive, so nothing was counted. Try again now.";
 const TOO_OLD = "You saw this page more than 15 minutes ago, so the look starts over.";
@@ -36,7 +35,8 @@ export interface LookFlowProps {
   /** Names the page to look at. Called on the press, never before. */
   chooseSlug: () => Promise<string>;
   memory: LookMemory;
-  opening: (start: () => void, problem: string | null) => ReactNode;
+  /** The start. `speaks` means that the reader has agreed to say the first answer. */
+  opening: (start: (speaks: boolean) => void, problem: string | null, canSpeak: boolean) => ReactNode;
   /** Offers one more look after a demo. */
   offersAnother?: boolean;
 }
@@ -54,14 +54,14 @@ export function LookFlow({
     ticket === null ? { name: "opening", problem: null } : { name: "over" },
   );
   const [leftTab, setLeftTab] = useState(false);
+  const [speaksFirst, setSpeaksFirst] = useState(false);
   // The part of the page that was on screen. A reload forgets it, and the answer goes without it.
   const [onScreen, setOnScreen] = useState<Stretch | null>(null);
   const begin = useMutation(api.looks.begin);
 
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
-  // Asked during the look, so that the button does not push the others down when it arrives.
-  const speechEnabled = useQuery(api.speech.enabled, ticket === null ? "skip" : {}) === true;
+  const speechEnabled = useQuery(api.assemblyai.enabled, {}) === true;
   // Asked for only when there is something to get, because every subscription costs calls.
   const questions = useQuery(
     api.looks.questions,
@@ -90,10 +90,11 @@ export function LookFlow({
     if (phase.name === "looking") document.querySelector("main")?.focus({ preventScroll: true });
   }, [phase.name]);
 
-  const start = async () => {
+  const start = async (speaks: boolean) => {
     const thisRequest = new AbortController();
     request.current = thisRequest;
     setLeftTab(false);
+    setSpeaksFirst(speaks);
     setOnScreen(null);
     setPhase({ name: "looking", page: null });
     window.scrollTo(0, 0);
@@ -183,7 +184,7 @@ export function LookFlow({
   const startsOver = isTooOld || look === null || look?.state === "ready";
   if (phase.name === "opening" || startsOver) {
     const problem = phase.name === "opening" ? phase.problem : isTooOld ? TOO_OLD : null;
-    return <Page title={title}>{opening(() => void start(), problem)}</Page>;
+    return <Page title={title}>{opening((speaks) => void start(speaks), problem, speechEnabled)}</Page>;
   }
 
   if (look?.state === "closed" && ticket !== null) {
@@ -198,6 +199,8 @@ export function LookFlow({
           onScreen={onScreen}
           ownerReads={kind === "user"}
           speechEnabled={speechEnabled}
+          hasSpoken={look.hasSpoken}
+          speaksFirst={speaksFirst}
         />
       </Page>
     );
@@ -212,7 +215,7 @@ export function LookFlow({
           <DemoReveal
             key={ticket}
             reveal={reveal}
-            onAnother={offersAnother ? () => void start() : undefined}
+            onAnother={offersAnother ? () => void start(false) : undefined}
           />
         )}
         {reveal != null && !isDemo && <Thanks reveal={reveal} />}

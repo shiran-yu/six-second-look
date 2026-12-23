@@ -36,6 +36,22 @@
   font-size: var(--size-small);
 }
 
+/* Looks like a link, so that the one large button stays the way to start. */
+.look-cover__speak {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--size-small);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
 /* Keeps the words of the button on one line at 360 px. */
 .look-cover .button {
   padding-inline: var(--space-4);

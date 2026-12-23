@@ -8,15 +8,16 @@
  * @module
  */
 
+import type * as assemblyai from "../assemblyai.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
+import type * as live from "../live.js";
 import type * as looks from "../looks.js";
 import type * as postings from "../postings.js";
 import type * as results from "../results.js";
 import type * as resumes from "../resumes.js";
 import type * as seed from "../seed.js";
-import type * as speech from "../speech.js";
 import type * as verdicts from "../verdicts.js";
 
 import type {
@@ -26,15 +27,16 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  assemblyai: typeof assemblyai;
   crons: typeof crons;
   http: typeof http;
   limits: typeof limits;
+  live: typeof live;
   looks: typeof looks;
   postings: typeof postings;
   results: typeof results;
   resumes: typeof resumes;
   seed: typeof seed;
-  speech: typeof speech;
   verdicts: typeof verdicts;
 }>;
 

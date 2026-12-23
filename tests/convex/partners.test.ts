@@ -253,7 +253,7 @@ describe("speech, with a stubbed AssemblyAI", () => {
     });
   }
 
-  const start = (agreed = true) => t.action(api.speech.start, { ticket: TICKET, agreed });
+  const start = (agreed = true) => t.action(api.assemblyai.start, { ticket: TICKET, agreed });
   const token = () => json({ token: "stub-token", expires_in_seconds: 15 });
 
   test("a closed look gets one token, for the EU servers, and our key stays here", async () => {
@@ -308,9 +308,9 @@ describe("speech, with a stubbed AssemblyAI", () => {
   });
 
   test("without a key speech is off", async () => {
-    expect(await t.query(api.speech.enabled, {})).toBe(true);
+    expect(await t.query(api.assemblyai.enabled, {})).toBe(true);
     vi.stubEnv("ASSEMBLYAI_API_KEY", undefined);
-    expect(await t.query(api.speech.enabled, {})).toBe(false);
+    expect(await t.query(api.assemblyai.enabled, {})).toBe(false);
   });
 });
 

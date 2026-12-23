@@ -10,7 +10,7 @@ const study2018 =
 const critique2020 = "https://www.ere.net/articles/is-the-6-second-resume-scan-a-myth";
 
 export default function How() {
-  const speechEnabled = useQuery(api.speech.enabled, {});
+  const speechEnabled = useQuery(api.assemblyai.enabled, {});
   const readsLinks = useQuery(api.postings.enabled, {});
   const filmEnabled = useQuery(api.verdicts.enabled, {});
 

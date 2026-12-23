@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Notice, StopwatchRing } from "../ui/index.ts";
+import { NO_MICROPHONE, VoiceTerms } from "./VoiceNote.tsx";
 
 export interface CoverProps {
   eyebrow?: string;
@@ -8,13 +10,36 @@ export interface CoverProps {
   /** One line under the button. */
   note: string;
   problem: string | null;
-  onStart: () => void;
+  /** `speaks` means that the reader has agreed to say the first answer. */
+  onStart: (speaks: boolean) => void;
+  canSpeak: boolean;
   /** What lies on the desk below the paper. */
   children?: ReactNode;
 }
 
 /** The blank paper before the look. The resume appears on the same spot. */
-export function Cover({ eyebrow, purpose, note, problem, onStart, children }: CoverProps) {
+export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, children }: CoverProps) {
+  const [voice, setVoice] = useState<"idle" | "asking" | "opening" | "refused">("idle");
+  const voiceHeading = useRef<HTMLHeadingElement>(null);
+
+  // The button that was pressed is gone, so focus moves to what took its place.
+  useEffect(() => {
+    if (voice === "asking") voiceHeading.current?.focus();
+  }, [voice]);
+
+  // The browser asks for the microphone now, so that nothing stands between the look and the answer.
+  const allowAndStart = async () => {
+    setVoice("opening");
+    try {
+      const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+      for (const track of microphone.getTracks()) track.stop(); // off during the look
+    } catch {
+      setVoice("refused");
+      return;
+    }
+    onStart(true);
+  };
+
   return (
     <div className="stack">
       {problem !== null && <Notice tone="problem">{problem}</Notice>}
@@ -37,10 +62,35 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, children }: Co
               The resume is a picture, so a screen reader cannot read it, and the questions cannot be
               answered without seeing it.
             </p>
-            <Button size="large" onClick={onStart}>
-              Show me the resume
-            </Button>
-            <p className="muted look-cover__note">{note}</p>
+            {voice === "asking" || voice === "opening" ? (
+              <>
+                <h2 ref={voiceHeading} className="look-focus" tabIndex={-1}>Say what you saw</h2>
+                <VoiceTerms />
+                <p>
+                  The microphone stays off while you look. It opens when the page is gone, for 20
+                  seconds at most.
+                </p>
+                <Button size="large" busy={voice === "opening"} onClick={() => void allowAndStart()}>
+                  Agree and show me the resume
+                </Button>
+                <Button variant="quiet" onClick={() => setVoice("idle")}>
+                  I would rather type
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button size="large" onClick={() => onStart(false)}>
+                  Show me the resume
+                </Button>
+                {voice === "refused" && <p role="alert">{NO_MICROPHONE}</p>}
+                <p className="muted look-cover__note">{note}</p>
+                {canSpeak && voice === "idle" && (
+                  <button type="button" className="look-cover__speak" onClick={() => setVoice("asking")}>
+                    Or say what you saw instead of typing it
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>

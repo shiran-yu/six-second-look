@@ -1,0 +1,108 @@
+/// <reference types="vite/client" />
+import aggregateTest from "@convex-dev/aggregate/test";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { api } from "../../convex/_generated/api";
+import schema from "../../convex/schema.ts";
+import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
+
+const modules = import.meta.glob("../../convex/**/*.*s");
+const TICKET = "ticket-of-the-look";
+const OWNER = "owner-key";
+
+type State = "open" | "closed" | "answered";
+
+async function startWithLook(options: { kind?: "user" | "demo"; state?: State; reviewerKey?: string } = {}) {
+  const t = convexTest(schema, modules);
+  aggregateTest.register(t);
+  rateLimiterTest.register(t);
+  await t.run(async (ctx) => {
+    const resumeId = await ctx.db.insert("resumes", {
+      kind: options.kind ?? "user",
+      slug: "slug",
+      ownerKey: OWNER,
+      guestKey: "guest",
+      roleOptions: ["Platform Engineer", "Nurse"],
+      roleAnswer: 0,
+      pageStorageId: await ctx.storage.store(new Blob(["page"])),
+      pageWidth: 1240,
+      pageHeight: 1754,
+      blurDataUrl: "data:image/webp;base64,UklGRg==",
+      missingTerms: [],
+      expiresAt: Date.now() + 86_400_000,
+    });
+    const box = { x: 0.1, y: 0.2, width: 0.2, height: 0.02 };
+    await ctx.db.insert("terms", { resumeId, label: "Python", kind: "target", asked: true, box });
+    await ctx.db.insert("terms", { resumeId, label: "Terraform", kind: "target", asked: false, box });
+    await ctx.db.insert("terms", { resumeId, label: "Kotlin", kind: "decoy", asked: false });
+    await ctx.db.insert("looks", {
+      resumeId,
+      ticket: TICKET,
+      reviewerKey: options.reviewerKey ?? "reviewer",
+      state: options.state ?? "closed",
+      chipOrder: [],
+      closesAt: Date.now(),
+    });
+  });
+  const write = (words: string) => t.mutation(api.live.write, { ticket: TICKET, words });
+  const lit = async () =>
+    (await t.query(api.live.forOwner, { ownerKey: OWNER }))?.terms.map(({ label }) => label);
+  return { t, write, lit };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+test("terms light up as they are named, and go out when the words are taken back", async () => {
+  const { t, write, lit } = await startWithLook();
+  expect(await lit()).toEqual([]);
+  await write("something with pyth");
+  expect(await lit()).toEqual([]);
+  await write("something with python and terraform");
+  expect(await lit()).toEqual(["Python", "Terraform"]);
+  await write("something with terraform");
+  expect(await lit()).toEqual(["Terraform"]);
+  // The words themselves are kept nowhere.
+  const looks = await t.run(async (ctx) => await ctx.db.query("looks").collect());
+  expect(JSON.stringify(looks)).not.toContain("something");
+});
+
+test("an absent term does not light up, because it has no place on the page", async () => {
+  const { write, lit } = await startWithLook();
+  await write("kotlin");
+  expect(await lit()).toEqual([]);
+});
+
+test("nothing changes after the first answer is in", async () => {
+  const { t, write, lit } = await startWithLook();
+  await write("python");
+  await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "python" });
+  await write("python and terraform");
+  expect(await lit()).toEqual(["Python"]);
+  expect((await t.query(api.live.forOwner, { ownerKey: OWNER }))?.isLocked).toBe(true);
+});
+
+test("a reader of a real page is not told which words are right, a reader of an example is", async () => {
+  const real = await startWithLook();
+  await real.write("python");
+  expect(await real.t.query(api.live.forExample, { ticket: TICKET })).toBeNull();
+  const example = await startWithLook({ kind: "demo" });
+  await example.write("python");
+  expect((await example.t.query(api.live.forExample, { ticket: TICKET }))?.terms).toHaveLength(1);
+});
+
+test("nothing can be written while the page is open, or when the look is over", async () => {
+  const { write } = await startWithLook({ state: "open" });
+  await expect(write("python")).rejects.toThrow("when the six seconds are over");
+  const late = await startWithLook();
+  vi.setSystemTime(Date.now() + 16 * 60_000);
+  await expect(late.write("python")).rejects.toThrow("This look is over");
+});
+
+test("the owner sees no test robot, and nothing with a wrong key", async () => {
+  const { t, write, lit } = await startWithLook({ reviewerKey: ROBOT_REVIEWER_KEY });
+  await write("python");
+  expect(await lit()).toBeUndefined();
+  expect(await t.query(api.live.forOwner, { ownerKey: "wrong" })).toBeNull();
+});

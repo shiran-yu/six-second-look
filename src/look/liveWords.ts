@@ -38,13 +38,14 @@ export interface Listening {
 
 export interface ListenOptions {
   microphone: MediaStream;
-  token: string;
+  /** Asked for once the microphone is on. What is said before it comes is kept and sent after it. */
+  getToken: () => Promise<string>;
   onWords: (words: string) => void;
-  /** Called once, when nothing more will come. */
-  onEnd: () => void;
+  /** Called once, when nothing more will come. With the error when no token came. */
+  onEnd: (error?: unknown) => void;
 }
 
-export async function listen({ microphone, token, onWords, onEnd }: ListenOptions): Promise<Listening> {
+export async function listen({ microphone, getToken, onWords, onEnd }: ListenOptions): Promise<Listening> {
   const sound = new AudioContext();
   const closeMicrophone = () => {
     for (const track of microphone.getTracks()) track.stop();
@@ -63,52 +64,59 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
   }
   sound.resume().catch(() => {}); // without it a paused context hears nothing
 
-  const query = new URLSearchParams({
-    token,
-    speech_model: MODEL,
-    sample_rate: String(sound.sampleRate),
-    encoding: "pcm_s16le",
-    language_codes: '["en"]', // otherwise an accent can come back as another language
-    // Never send the page's terms as key terms: the model would then hear words nobody said.
-  });
-  const socket = new WebSocket(`${SOCKET}?${query}`);
+  let socket: WebSocket | null = null;
   const early: Int16Array<ArrayBuffer>[] = []; // said before the connection was open
   const turns = new Map<number, string>();
   let hasEnded = false;
   let isStopped = false;
 
-  const end = () => {
+  const end = (error?: unknown) => {
     if (hasEnded) return;
     hasEnded = true;
     closeMicrophone();
-    socket.close();
-    onEnd();
+    socket?.close();
+    onEnd(error);
   };
-  const sayGoodbye = () => socket.send(JSON.stringify({ type: "Terminate" }));
+  const sayGoodbye = () => socket?.send(JSON.stringify({ type: "Terminate" }));
 
   pieces.port.onmessage = ({ data }: MessageEvent<Int16Array<ArrayBuffer>>) => {
     if (isStopped) return;
-    if (socket.readyState === WebSocket.OPEN) socket.send(data);
+    if (socket?.readyState === WebSocket.OPEN) socket.send(data);
     else early.push(data);
   };
-  socket.onopen = () => {
-    for (const piece of early) socket.send(piece);
-    if (isStopped) sayGoodbye();
-  };
-  socket.onmessage = ({ data }: MessageEvent<string>) => {
+
+  const connect = (key: string) => {
     if (hasEnded) return;
-    const message: unknown = JSON.parse(data);
-    if (typeOf(message) === "Turn") onWords(wordsSoFar(turns, message));
-    if (typeOf(message) === "Termination") end();
+    const query = new URLSearchParams({
+      token: key,
+      speech_model: MODEL,
+      sample_rate: String(sound.sampleRate),
+      encoding: "pcm_s16le",
+      language_codes: '["en"]', // otherwise an accent can come back as another language
+      // Never send the page's terms as key terms: the model would then hear words nobody said.
+    });
+    const opened = new WebSocket(`${SOCKET}?${query}`);
+    socket = opened;
+    opened.onopen = () => {
+      for (const piece of early) opened.send(piece);
+      if (isStopped) sayGoodbye();
+    };
+    opened.onmessage = ({ data }: MessageEvent<string>) => {
+      if (hasEnded) return;
+      const message: unknown = JSON.parse(data);
+      if (typeOf(message) === "Turn") onWords(wordsSoFar(turns, message));
+      if (typeOf(message) === "Termination") end();
+    };
+    opened.onclose = () => end();
   };
-  socket.onclose = end;
+  getToken().then(connect).catch(end);
 
   return {
     stop: () => {
       if (isStopped) return;
       isStopped = true;
       closeMicrophone();
-      if (socket.readyState === WebSocket.OPEN) sayGoodbye();
+      if (socket?.readyState === WebSocket.OPEN) sayGoodbye();
       setTimeout(end, LAST_WORDS_WITHIN_MS);
     },
     drop: () => {
@@ -116,8 +124,8 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
       isStopped = true;
       closeMicrophone();
       // Without the goodbye the session would stay open, and be billed, for a minute.
-      if (socket.readyState === WebSocket.OPEN) sayGoodbye();
-      socket.close();
+      if (socket?.readyState === WebSocket.OPEN) sayGoodbye();
+      socket?.close();
     },
   };
 }

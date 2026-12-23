@@ -70,7 +70,6 @@ async function noSidewaysScroll(page: Page, where: string): Promise<void> {
 /** Says the words of SPOKEN to the microphone, through the real AssemblyAI. */
 async function speak(page: Page, name: string, typed: string): Promise<void> {
   const field = page.getByLabel("What do you remember?");
-  await page.getByRole("button", { name: "Agree and speak" }).click();
   await page.getByRole("button", { name: "Stop" }).waitFor();
   const start = Date.now();
   await page.waitForFunction(
@@ -96,9 +95,21 @@ async function look(
   name: string,
   words: string,
   chips: number,
-  { speaks = false, unpicked, reader = page }: { speaks?: boolean; unpicked?: string; reader?: Page | Frame } = {},
+  {
+    speaks = false,
+    unpicked,
+    reader = page,
+    whileWriting,
+  }: { speaks?: boolean; unpicked?: string; reader?: Page | Frame; whileWriting?: () => Promise<void> } = {},
 ): Promise<number> {
-  await reader.getByRole("button", { name: "Show me the resume" }).click();
+  if (speaks) {
+    await reader.getByRole("button", { name: "Or say what you saw" }).click();
+    await reader.getByRole("button", { name: "Agree and show me the resume" }).waitFor();
+    await picture(page, `${name}-voice-start`);
+    await reader.getByRole("button", { name: "Agree and show me the resume" }).click();
+  } else {
+    await reader.getByRole("button", { name: "Show me the resume" }).click();
+  }
   const resume = reader.locator("main img").first();
   await resume.waitFor();
   const shownAt = Date.now();
@@ -107,7 +118,13 @@ async function look(
   await resume.waitFor({ state: "detached" });
   const seconds = (Date.now() - shownAt) / 1000;
 
-  await reader.getByLabel("What do you remember?").fill(words);
+  if (speaks) {
+    // Agreed before the look, so the microphone opens by itself.
+    await speak(page, name, "");
+  } else {
+    await reader.getByLabel("What do you remember?").fill(words);
+  }
+  await whileWriting?.();
   await picture(page, `${name}-question-1`);
   // Only where spoken answers are switched on. The notice comes first, and typing goes on after it.
   const sayIt = reader.getByRole("button", { name: "Say it instead" });
@@ -115,12 +132,8 @@ async function look(
     await sayIt.click();
     await reader.getByRole("button", { name: "Agree and speak" }).waitFor();
     await picture(page, `${name}-voice-notice`);
-    if (speaks) {
-      await speak(page, name, words);
-    } else {
-      await reader.getByRole("button", { name: "Type instead" }).click();
-      assert.equal(await reader.getByLabel("What do you remember?").inputValue(), words);
-    }
+    await reader.getByRole("button", { name: "Type instead" }).click();
+    assert.equal(await reader.getByLabel("What do you remember?").inputValue(), words);
   }
   await reader.getByRole("button", { name: "Next" }).click();
   await reader.getByRole("radio").first().check();
@@ -253,13 +266,24 @@ async function bothSides(): Promise<void> {
   const askAgain = page.getByRole("button", { name: "Ask for the page again" });
   const watchServer = async () => {
     await page.getByText("The server handed the page out, once.").waitFor();
-    await page.getByText(/^The server closes this look by itself\./).waitFor();
+    await page.getByText(/^The server closes this look by itself,/).waitFor();
     assert.equal(await askAgain.count(), 0, "nothing to ask for while the look is open");
     await picture(page, "both-open");
     await page.getByText("The server closed the look on its own clock.").waitFor();
     assert.equal(await results.count(), 0, "no results before the answer");
   };
-  await Promise.all([look(page, "both", "Not much", 2, { reader }), watchServer()]);
+  // The term lights up on the owner's side before the answer is sent.
+  const slug = new URL(reader.url()).pathname.split("/").at(-1);
+  const onPage = demoPages.find((example) => example.slug === slug)?.terms ?? [];
+  const placed = onPage.find((term) => term.kind === "target" && term.box !== undefined)?.label ?? "";
+  const seeItLightUp = async () => {
+    const start = Date.now();
+    await page.locator(".live-sheet").getByText(placed, { exact: true }).waitFor();
+    console.log(`both sides: "${placed}" appeared after ${((Date.now() - start) / 1000).toFixed(1)} s`);
+    await page.waitForTimeout(700);
+    await picture(page, "both-live");
+  };
+  await Promise.all([look(page, "both", `Not much, ${placed}`, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
 
   await page.getByText("The answer is in.").waitFor();
   await page.getByText("The first answer is locked.").waitFor();
@@ -370,7 +394,13 @@ async function ownPage(): Promise<void> {
   await picture(friend, "friend-start");
   await noSidewaysScroll(friend, "the friend's start");
   const words = `Something with month-end and ${named}`;
-  await look(friend, "friend", words, 4, { unpicked: "month-end close" });
+  const seeItLive = async () => {
+    await owner.getByRole("heading", { name: "Someone is remembering your page" }).waitFor();
+    await owner.locator(".live-sheet").getByText(named ?? "", { exact: true }).waitFor();
+    await owner.waitForTimeout(700);
+    await picture(owner, "owner-live");
+  };
+  await look(friend, "friend", words, 4, { unpicked: "month-end close", whileWriting: seeItLive });
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
   await friend.getByText("named without help:").waitFor();
   await picture(friend, "friend-thanks", true);

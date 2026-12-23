@@ -16,6 +16,7 @@ import type { Point } from "./words.ts";
 const steps = ["remember", "job", "seen", "glance", "call"] as const;
 
 const LONGEST_MEMORY = 500;
+const LIGHT_EVERY_MS = 700; // how often the words go to the server while they are being written
 
 const callOptions: ChoiceOption<Call>[] = [
   { value: "yes", label: "Yes" },
@@ -36,6 +37,10 @@ export interface QuestionsProps {
   ownerReads: boolean;
   /** True when an answer can be spoken. */
   speechEnabled: boolean;
+  /** True when this look has spoken already. */
+  hasSpoken: boolean;
+  /** The reader agreed before the look to say the first answer. */
+  speaksFirst: boolean;
 }
 
 export function Questions({
@@ -46,11 +51,15 @@ export function Questions({
   onScreen,
   ownerReads,
   speechEnabled,
+  hasSpoken,
+  speaksFirst,
 }: QuestionsProps) {
   const memoryLocked = firstAnswer !== null;
   const [stepIndex, setStepIndex] = useState(memoryLocked ? 1 : 0);
   const [remembered, setRemembered] = useState(firstAnswer ?? "");
   const [voiceBusy, setVoiceBusy] = useState(false);
+  // Read once: it turns true while the person is speaking. A reload finds it true from the start.
+  const [spokeBefore] = useState(hasSpoken);
   const [roleChoice, setRoleChoice] = useState<string | null>(null);
   const [tappedTermIds, setTappedTermIds] = useState<ReadonlySet<Id<"terms">>>(new Set());
   const [glance, setGlance] = useState<Point | null>(null);
@@ -59,18 +68,35 @@ export function Questions({
   const [problem, setProblem] = useState<string | null>(null);
 
   const recall = useMutation(api.looks.recall);
+  const light = useMutation(api.live.write);
+  const lastLight = useRef({ at: 0, words: "" });
   const answer = useMutation(api.looks.answer);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
 
   // Memory fades fast, so typing can start at once. On a phone the keyboard would hide the buttons.
   const typesAtOnce =
-    step === "remember" && !memoryLocked && window.matchMedia("(pointer: fine)").matches;
+    step === "remember" &&
+    !memoryLocked &&
+    !speaksFirst &&
+    window.matchMedia("(pointer: fine)").matches;
 
   useEffect(() => {
     window.scrollTo(0, 0);
     if (!typesAtOnce) heading.current?.focus({ preventScroll: true });
   }, [stepIndex]);
+
+  // The owner's blank page fills in meanwhile. It is an extra, so a failure is nobody's problem.
+  useEffect(() => {
+    const words = remembered.trim();
+    if (memoryLocked || words === lastLight.current.words) return;
+    const send = () => {
+      lastLight.current = { at: Date.now(), words };
+      light({ ticket, words }).catch(() => {});
+    };
+    const timer = setTimeout(send, Math.max(0, lastLight.current.at + LIGHT_EVERY_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [remembered, memoryLocked, ticket, light]);
 
   const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
     setTappedTermIds((current) => {
@@ -123,7 +149,9 @@ export function Questions({
     (step === "call" && call === null);
 
   let memoryHint = "A few words are enough. You cannot change this answer later.";
-  if (ownerReads) memoryHint = `The owner of this resume will read your words. ${memoryHint}`;
+  if (ownerReads) {
+    memoryHint = `The owner sees terms from the page appear as you name them, and will read your words. ${memoryHint}`;
+  }
   if (memoryLocked) {
     memoryHint = "This answer is closed, because the later questions give things away.";
   }
@@ -161,12 +189,13 @@ export function Questions({
             autoFocus={typesAtOnce}
             hint={memoryHint}
           />
-          {speechEnabled && !memoryLocked && (
+          {speechEnabled && !spokeBefore && !memoryLocked && (
             <VoiceNote
               ticket={ticket}
               typed={remembered}
               onWords={(words) => setRemembered(words.slice(0, LONGEST_MEMORY))}
               onBusy={setVoiceBusy}
+              startsAtOnce={speaksFirst}
             />
           )}
         </>

@@ -3,9 +3,10 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { chooseDemo } from "../look/demos.ts";
 import { LONGEST_WAIT_MS, glimpseAddress } from "../look/fetchPage.ts";
-import { forgetTicket, ticketName } from "../look/memory.ts";
+import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
+import { LiveSheet } from "../results/LiveSheet.tsx";
 import { Button, Link, Page, Skeleton, SlowNote } from "../ui/index.ts";
-import { doneSteps, nextStep, secondsLeft } from "./serverSteps.ts";
+import { ANSWER_WINDOW_MS, doneSteps, endOfLook, nextStep, secondsLeft } from "./serverSteps.ts";
 import type { LookState } from "./serverSteps.ts";
 import "./both-sides.css";
 
@@ -53,12 +54,28 @@ function AskAgain({ ticket }: { ticket: string }) {
       <Button variant="quiet" busy={isAsking} onClick={() => void ask()}>
         Ask for the page again
       </Button>
-      <p role="status">{reply}</p>
+      <p role="status" className="both-reply">
+        {reply}
+      </p>
     </div>
   );
 }
 
-/** Asks for nothing that names a term. The results come in only after the answer. */
+/** The time now, looked at again when nobody can answer this look any more. */
+function useTimeAfter(look: LookState | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  const endsAt = look?.state === "closed" && look.closesAt !== null ? look.closesAt + ANSWER_WINDOW_MS : null;
+
+  useEffect(() => {
+    if (endsAt === null) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, endsAt - Date.now()) + 1000);
+    return () => clearTimeout(timer);
+  }, [endsAt]);
+
+  return now;
+}
+
+/** Names a term only when the reader has named it. The results come in only after the answer. */
 function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   // Kept, so that the subscription can end with the answer.
   const [answered, setAnswered] = useState<LookState | null>(null);
@@ -67,12 +84,19 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
     ticket === null || answered !== null ? "skip" : { ticket },
   );
   if (answered === null && live?.state === "answered") setAnswered(live);
+  // A reload after the answer starts afresh.
+  useEffect(() => {
+    if (answered !== null) window.history.replaceState(null, "");
+  }, [answered]);
   const look = answered ?? live ?? null;
-  const next = nextStep(look);
+  const isAnswering = look?.state === "closed";
+  const lit = useQuery(api.live.forExample, ticket !== null && isAnswering ? { ticket } : "skip");
+  const ending = endOfLook(answered ?? live, ticket !== null, useTimeAfter(look));
+  const next = ending ?? nextStep(look);
 
   return (
     <>
-      <ol className="stack stack--tight" aria-live="polite">
+      <ol className="both-steps" aria-live="polite">
         {doneSteps(look).map((step) => (
           <li key={step}>{step}</li>
         ))}
@@ -85,7 +109,13 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
           </li>
         )}
       </ol>
-      {ticket !== null && (look?.state === "closed" || look?.state === "answered") && (
+      {isAnswering && lit != null && (
+        <section className="stack stack--tight">
+          <h3>What the reader names, live</h3>
+          <LiveSheet page={lit} />
+        </section>
+      )}
+      {ticket !== null && (isAnswering || look?.state === "answered") && (
         <AskAgain ticket={ticket} />
       )}
       {look?.state === "answered" && (
@@ -100,7 +130,8 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
 }
 
 function Sides({ slug }: { slug: string }) {
-  const [ticket, setTicket] = useState<string | null>(null);
+  // After a reload the reader's page goes on with the same look, and so does this side.
+  const [ticket, setTicket] = useState<string | null>(() => linkMemory(slug).read());
   const reader = useRef<HTMLIFrameElement>(null);
 
   // The reader's page stores its ticket when the resume has arrived, and this window hears of it.
@@ -135,6 +166,13 @@ function Sides({ slug }: { slug: string }) {
   );
 }
 
+/** The example this history entry has begun with, so that a reload does not throw a look away. */
+function exampleOfEntry(): string | null {
+  const saved: unknown = window.history.state;
+  if (typeof saved !== "object" || saved === null || !("example" in saved)) return null;
+  return typeof saved.example === "string" ? saved.example : null;
+}
+
 export default function BothSides() {
   const [example, setExample] = useState<{ slug: string; canFollow: boolean } | null>(null);
   const demos = useQuery(api.resumes.demos, example === null ? {} : "skip");
@@ -144,8 +182,15 @@ export default function BothSides() {
   useEffect(() => {
     if (hasChosen.current || demos === undefined || demos.length === 0) return;
     hasChosen.current = true;
+    const started = exampleOfEntry();
+    if (started !== null && demos.some((demo) => demo.slug === started)) {
+      setExample({ slug: started, canFollow: true });
+      return;
+    }
     const slug = chooseDemo(demos);
-    setExample({ slug, canFollow: forgetTicket(slug) });
+    const canFollow = forgetTicket(slug);
+    if (canFollow) window.history.replaceState({ example: slug }, "");
+    setExample({ slug, canFollow });
   }, [demos]);
 
   return (

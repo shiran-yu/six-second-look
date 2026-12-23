@@ -10,6 +10,21 @@ import type { Listening } from "./liveWords.ts";
 const LONGEST_RECORDING_MS = 20_000;
 const DATA_USE = "https://www.assemblyai.com/docs/data-retention-and-model-training";
 const TYPE_INSTEAD = "We could not hear that. Type it instead.";
+export const NO_MICROPHONE = "The microphone is not available. Type your answer instead.";
+
+/** What a person has to know before they say yes to being heard. */
+export function VoiceTerms() {
+  return (
+    <p>
+      Your voice goes straight to AssemblyAI's servers in the EU, which write down your words as you
+      speak. The recording never reaches us. AssemblyAI says it does{" "}
+      <a href={DATA_USE} target="_blank" rel="noreferrer">
+        not train its models
+      </a>{" "}
+      on what those servers receive, but gives no date for deleting it. Typing works just as well.
+    </p>
+  );
+}
 
 export interface VoiceNoteProps {
   ticket: string;
@@ -19,6 +34,8 @@ export interface VoiceNoteProps {
   onWords: (words: string) => void;
   /** True while words can still arrive. The field is free until the microphone is open. */
   onBusy: (busy: boolean) => void;
+  /** The person agreed before the look, so the microphone opens at once. */
+  startsAtOnce: boolean;
 }
 
 type Stage =
@@ -31,14 +48,15 @@ type Stage =
   | { name: "failed"; problem: string; again: boolean }; // again: the one spoken answer is not used up
 
 /** One spoken answer per look. The words land in the text field, where they can be corrected. */
-export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
-  const [stage, setStage] = useState<Stage>({ name: "idle" });
+export function VoiceNote({ ticket, typed, onWords, onBusy, startsAtOnce }: VoiceNoteProps) {
+  const [stage, setStage] = useState<Stage>(startsAtOnce ? { name: "opening" } : { name: "idle" });
+  const hasStarted = useRef(false);
   const listening = useRef<Listening | null>(null);
   const hasLeft = useRef(false);
   const field = useRef(typed); // what is in the field now, also for a recording that began earlier
   field.current = typed;
   const block = useRef<HTMLDivElement>(null);
-  const start = useAction(api.speech.start);
+  const start = useAction(api.assemblyai.start);
 
   const isBusy = stage.name === "listening" || stage.name === "finishing";
   useEffect(() => onBusy(isBusy), [isBusy, onBusy]);
@@ -60,6 +78,7 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
   // Leaving the question switches the microphone off.
   useEffect(() => {
     hasLeft.current = false;
+    if (startsAtOnce && !hasStarted.current) void record();
     return () => {
       hasLeft.current = true;
       listening.current?.drop();
@@ -72,43 +91,41 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
   };
 
   const record = async () => {
+    hasStarted.current = true;
     setStage({ name: "opening" });
     let microphone: MediaStream;
     try {
       microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      const problem = "The microphone is not available. Type it instead.";
-      setStage({ name: "failed", problem, again: true });
+      setStage({ name: "failed", problem: NO_MICROPHONE, again: true });
       return;
     }
     let before: string | null = null;
     let heard = "";
-    let hasToken = false;
     try {
       if (hasLeft.current) throw new Error("The question is gone");
       // Only the notice leads here, so the reviewer has agreed.
-      const { token } = await inTime(start({ ticket, agreed: true }));
-      hasToken = true;
-      if (hasLeft.current) throw new Error("The question is gone");
       const session = await listen({
         microphone,
-        token,
+        getToken: async () => (await inTime(start({ ticket, agreed: true }))).token,
         onWords: (words) => {
           heard = words;
           before ??= field.current.trim();
           onWords(`${before} ${words}`.trim());
         },
-        onEnd: () =>
-          setStage(
-            heard === "" ? { name: "failed", problem: TYPE_INSTEAD, again: false } : { name: "done" },
-          ),
+        onEnd: (error) => {
+          if (error !== undefined) {
+            setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD), again: true });
+          } else if (heard === "") setStage({ name: "failed", problem: TYPE_INSTEAD, again: false });
+          else setStage({ name: "done" });
+        },
       });
       listening.current = session;
       if (hasLeft.current) session.drop();
       else setStage({ name: "listening" });
     } catch (error) {
       for (const track of microphone.getTracks()) track.stop();
-      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD), again: !hasToken });
+      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD), again: true });
     }
   };
 
@@ -121,14 +138,7 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
     return (
       <div ref={block} className="notice look-focus stack stack--tight" tabIndex={-1}>
         <p className="notice__title">Before you speak</p>
-        <p>
-          Your voice goes straight to AssemblyAI's servers in the EU, which write down your words as
-          you speak. The recording never reaches us. AssemblyAI says it does{" "}
-          <a href={DATA_USE} target="_blank" rel="noreferrer">
-            not train its models
-          </a>{" "}
-          on what those servers receive, but gives no date for deleting it. Typing works just as well.
-        </p>
+        <VoiceTerms />
         <div className="cluster">
           <Button variant="quiet" onClick={() => void record()}>
             Agree and speak

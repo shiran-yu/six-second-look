@@ -1,0 +1,8 @@
+/* Small enough that all of the sheet is on the screen while it fills in. */
+.live-sheet {
+  width: min(100%, 22rem);
+}
+
+.live-sheet figcaption {
+  min-height: 3em;
+}

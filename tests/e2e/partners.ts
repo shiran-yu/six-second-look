@@ -34,7 +34,7 @@ async function settled<Answer>(
 }
 
 async function speech(file: string, spoken: string): Promise<object> {
-  assert.ok(await convex.query(api.speech.enabled, {}), "speech is off on this deployment");
+  assert.ok(await convex.query(api.assemblyai.enabled, {}), "speech is off on this deployment");
   const { ticket } = await convex.mutation(api.looks.begin, { slug: "demo-3", reviewerKey: key });
   assert.equal((await fetch(`${site}/api/glimpse?ticket=${ticket}`)).status, 200);
   await settled(
@@ -42,7 +42,7 @@ async function speech(file: string, spoken: string): Promise<object> {
     (look) => look?.state !== "closed",
   );
 
-  const started = await convex.action(api.speech.start, { ticket, agreed: true });
+  const started = await convex.action(api.assemblyai.start, { ticket, agreed: true });
   const query = new URLSearchParams({
     token: started.token,
     speech_model: MODEL,

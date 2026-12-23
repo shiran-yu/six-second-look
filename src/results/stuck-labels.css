@@ -1,0 +1,26 @@
+/* Its own file, because the reveal shows these before the results view is loaded. */
+
+.stuck-label {
+  position: absolute;
+  max-width: 96%;
+  line-height: 1.45;
+  white-space: nowrap;
+  animation: stuck-label-appear 400ms ease-out;
+}
+
+/* A term too long for the sheet ends in dots. */
+.stuck-label .mark {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stuck-label .highlight__label {
+  pointer-events: none;
+}
+
+@keyframes stuck-label-appear {
+  from {
+    opacity: 0;
+  }
+}

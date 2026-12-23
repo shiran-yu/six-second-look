@@ -16,12 +16,13 @@ export default function Landing() {
       chooseSlug={async () => chooseDemo(loadedDemos ?? (await convex.query(api.resumes.demos, {})))}
       memory={historyMemory}
       offersAnother
-      opening={(start, problem) => (
+      opening={(start, problem, canSpeak) => (
         <Cover
           purpose="Find out what people remember of your resume. Start with a made-up one."
           note="The resume appears here, and you can scroll it. Then it is gone and we ask what you saw."
           problem={problem}
           onStart={start}
+          canSpeak={canSpeak}
         >
           <p className="look-aside">
             <Link to="/new">Test your own resume on real people</Link>

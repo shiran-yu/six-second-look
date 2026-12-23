@@ -6,11 +6,14 @@ import { verdictFor } from "../../shared/verdict.ts";
 import { DeletePage } from "../results/DeletePage.tsx";
 import { HearIt } from "../results/HearIt.tsx";
 import { HedraFilm } from "../results/HedraFilm.tsx";
+import { LiveSheet } from "../results/LiveSheet.tsx";
 import ResultsView from "../results/ResultsView.tsx";
 import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
+import { ANSWER_WINDOW_MS } from "./serverSteps.ts";
 import { siteUrl } from "../session.ts";
+import { isFramed } from "../router.tsx";
 import { Button, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
 
 interface MessageProps {
@@ -65,18 +68,39 @@ function DemoResults({ slug }: { slug: string }) {
             ? "Every answer below is a made-up sample. Yours would be the first real one."
             : "The answers come from visitors to this site, except the ones labelled sample."}
         </p>
-        <div className="cluster">
-          <Button to="/new">Test your page</Button>
-          <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}`}>
-            Look for six seconds yourself
-          </Button>
-        </div>
+        {!isFramed && (
+          <div className="cluster">
+            <Button to="/new">Test your page</Button>
+            {/* "again", or this browser's last look at the page would come back. */}
+            <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}?again`}>
+              Look for six seconds yourself
+            </Button>
+          </div>
+        )}
       </div>
       <ResultsView
         results={results}
         imageUrl={siteUrl(`/api/page?demo=${encodeURIComponent(slug)}`)}
       />
     </div>
+  );
+}
+
+/** The newest reader, while they write or say their first answer. */
+function LiveReader({ ownerKey }: { ownerKey: string }) {
+  const page = useQuery(api.live.forOwner, { ownerKey });
+  // A reader who closed the tab stays "answering" on the server until their time is over.
+  if (page == null || Date.now() > page.since + ANSWER_WINDOW_MS) return null;
+  return (
+    <section className="stack">
+      <h2>{page.isLocked ? "Someone has answered from memory" : "Someone is remembering your page"}</h2>
+      <p>
+        {page.isLocked
+          ? "They are at the other questions now. The results below count them when they finish."
+          : "Terms from your page appear here as they name them, before they see any list."}
+      </p>
+      <LiveSheet page={page} />
+    </section>
   );
 }
 
@@ -103,6 +127,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
         </p>
         {script !== null && <HearIt script={script} />}
       </div>
+      <LiveReader ownerKey={ownerKey} />
       {linkComesFirst && reviewLink}
       <ResultsView results={results} imageUrl={results.imageUrl} />
       {script !== null && <HedraFilm ownerKey={ownerKey} />}

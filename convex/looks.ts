@@ -19,7 +19,7 @@ export const ANSWER_WINDOW_MS = 15 * MINUTE;
 const ABANDONED_AFTER_MS = DAY;
 const ABANDONED_SEARCH_MS = 3 * DAY;
 const ABANDONED_BATCH = 200;
-const MOST_REMEMBERED_CHARACTERS = 2_000;
+export const MOST_REMEMBERED_CHARACTERS = 2_000;
 
 /** Called by the image route. The first caller gets the page, everyone after gets null. */
 export const open = internalMutation({
@@ -242,7 +242,7 @@ export const answer = mutation({
       call: args.call,
       score,
     });
-    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined });
+    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined, litTermIds: undefined });
     await countFinishedLook(ctx, answerId);
     return null;
   },
@@ -347,7 +347,7 @@ export const clearAbandoned = internalMutation({
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
       if (hasSeenPage(look) && resume?.kind === "user") {
-        await ctx.db.patch("looks", look._id, { remembered: undefined });
+        await ctx.db.patch("looks", look._id, { remembered: undefined, litTermIds: undefined });
       } else {
         await ctx.db.delete("looks", look._id);
       }
@@ -399,7 +399,7 @@ async function deleteEarlierAnswer(ctx: MutationCtx, look: Doc<"looks">): Promis
   }
 }
 
-async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
+export async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks"> | null> {
   return await ctx.db
     .query("looks")
     .withIndex("by_ticket", (q) => q.eq("ticket", ticket))
@@ -407,7 +407,7 @@ async function lookByTicket(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">
 }
 
 /** The look this ticket may answer now. */
-async function lookToAnswer(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">> {
+export async function lookToAnswer(ctx: QueryCtx, ticket: string): Promise<Doc<"looks">> {
   const look = await lookByTicket(ctx, ticket);
   if (look === null) {
     throw new ConvexError("This look has ended. Open the link again to start a new one.");

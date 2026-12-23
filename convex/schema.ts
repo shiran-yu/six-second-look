@@ -77,6 +77,7 @@ export default defineSchema({
     isRetry: v.optional(v.boolean()), // this person has opened the page before
     // The first answer, until the rest is in. It is set once, and only then are the terms sent.
     remembered: v.optional(v.string()),
+    litTermIds: v.optional(v.array(v.id("terms"))), // named so far in the first answer, see live.ts
     spoken: v.optional(v.boolean()), // a token for the one spoken answer has been given
   })
     .index("by_ticket", ["ticket"])

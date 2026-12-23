@@ -78,12 +78,15 @@ beforeEach(() => {
   loadWorklet = async () => {};
 });
 
-async function startListening() {
+const letItRun = () => new Promise((resolve) => setImmediate(resolve));
+
+async function startListening(getToken: () => Promise<string> = async () => "t") {
   const track = { stop: () => (isMicrophoneOn = false) };
   const microphone = { getTracks: () => [track] } as unknown as MediaStream;
   const heard: string[] = [];
   const onEnd = mock.fn();
-  const session = await listen({ microphone, token: "t", onWords: (words) => heard.push(words), onEnd });
+  const session = await listen({ microphone, getToken, onWords: (words) => heard.push(words), onEnd });
+  await letItRun();
   return { session, heard, onEnd };
 }
 
@@ -158,4 +161,34 @@ test("a browser that cannot load the audio code turns the microphone off", async
   loadWorklet = () => Promise.reject(new Error("not loaded"));
   await assert.rejects(startListening());
   assert.equal(isMicrophoneOn, false);
+});
+
+test("what is said before the token comes is not lost", async () => {
+  let give = (_: string) => {};
+  await startListening(() => new Promise((resolve) => (give = resolve)));
+  const early = new Int16Array([7]);
+  sayPiece(early);
+  give("late");
+  await letItRun();
+  assert.equal(new URL(socket.address).searchParams.get("token"), "late");
+  socket.open();
+  assert.deepEqual(socket.sent, [early]);
+});
+
+test("without a token the microphone goes off and the reason is passed on", async () => {
+  const refusal = new Error("Many people are speaking right now.");
+  const { onEnd } = await startListening(() => Promise.reject(refusal));
+  assert.equal(isMicrophoneOn, false);
+  assert.deepEqual(onEnd.mock.calls.map((call) => call.arguments), [[refusal]]);
+});
+
+test("nothing connects when the person has left before the token comes", async () => {
+  let give = (_: string) => {};
+  const { session, onEnd } = await startListening(() => new Promise((resolve) => (give = resolve)));
+  const before = socket;
+  session.drop();
+  give("late");
+  await letItRun();
+  assert.equal(socket, before);
+  assert.equal(onEnd.mock.callCount(), 0);
 });
