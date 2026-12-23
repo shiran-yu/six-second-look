@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T10:19:00Z
+- **Last updated:** 2026-12-23T10:39:00Z
 
 ## Partner evidence
 
@@ -147,3 +147,8 @@ marks a term only after an answer with it is sent, so it confirms no guess.
 Everyone who begins used to write one rate limit counter; in a room, joining has
 counted them. With 60 clients, all had the page within 0.4 s of each other
 (`tests/e2e/room.ts`).
+
+### 2026-12-23 - a8bdaa6: a picture to send
+The blank page can be saved as a picture, drawn on a canvas in the browser: the
+remembered terms and counts, never the resume (`src/results/picture.ts`). With many
+terms the letters get smaller, so that each keeps a line (`src/results/labelPlaces.ts`).
