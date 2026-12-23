@@ -26,6 +26,15 @@ export const callValidator = v.union(
   v.literal("no"),
 );
 
+// How far one person in a room is.
+export const seatStageValidator = v.union(
+  v.literal("waiting"),
+  v.literal("looking"),
+  v.literal("writing"),
+  v.literal("locked"), // the first answer is in
+  v.literal("done"),
+);
+
 export default defineSchema({
   // One tested page. The page text never reaches the server, only the image and the terms.
   resumes: defineTable({
@@ -79,11 +88,32 @@ export default defineSchema({
     remembered: v.optional(v.string()),
     litTermIds: v.optional(v.array(v.id("terms"))), // named so far in the first answer, see live.ts
     litAt: v.optional(v.number()), // when that was last looked at
+    seatId: v.optional(v.id("seats")), // when the look was taken in a room
     spoken: v.optional(v.boolean()), // a token for the one spoken answer has been given
   })
     .index("by_ticket", ["ticket"])
     .index("by_resumeId_and_state", ["resumeId", "state"])
     .index("by_resumeId_and_reviewerKey", ["resumeId", "reviewerKey"]),
+
+  // People who look at one page at the same moment, see rooms.ts. Gone after three hours.
+  rooms: defineTable({
+    code: v.string(), // in the link that everyone opens
+    hostKey: v.string(), // in the address of the big screen, secret
+    resumeId: v.id("resumes"),
+    startedAt: v.optional(v.number()),
+    expiresAt: v.number(),
+  })
+    .index("by_code", ["code"])
+    .index("by_hostKey", ["hostKey"])
+    .index("by_resumeId", ["resumeId"])
+    .index("by_expiresAt", ["expiresAt"]),
+
+  seats: defineTable({
+    roomId: v.id("rooms"),
+    reviewerKey: v.string(),
+    stage: seatStageValidator,
+    termIds: v.array(v.id("terms")), // named from memory so far
+  }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"]),
 
   answers: defineTable({
     resumeId: v.id("resumes"),

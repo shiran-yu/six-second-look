@@ -5,6 +5,8 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
+import { noteInRoom, seatToLookFrom } from "./rooms.ts";
+import { randomKey } from "../shared/randomKey.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
@@ -44,7 +46,9 @@ export const close = internalMutation({
   returns: v.null(),
   handler: async (ctx, { lookId }) => {
     const look = await ctx.db.get("looks", lookId);
-    if (look?.state === "open") await ctx.db.patch("looks", lookId, { state: "closed" });
+    if (look?.state !== "open") return null;
+    await ctx.db.patch("looks", lookId, { state: "closed" });
+    await noteInRoom(ctx, look, { stage: "writing" });
     return null;
   },
 });
@@ -60,15 +64,17 @@ export const recall = mutation({
     if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
       throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
     }
-    await ctx.db.patch("looks", look._id, { remembered, ...(await litBy(ctx, look, remembered)) });
+    const lit = await litBy(ctx, look, remembered);
+    await ctx.db.patch("looks", look._id, { remembered, ...lit });
+    await noteInRoom(ctx, look, { stage: "locked", termIds: lit.litTermIds });
     return null;
   },
 });
 
 export const begin = mutation({
-  args: { slug: v.string(), reviewerKey: v.string() },
+  args: { slug: v.string(), reviewerKey: v.string(), roomCode: v.optional(v.string()) },
   returns: v.object({ ticket: v.string() }),
-  handler: async (ctx, { slug, reviewerKey }) => {
+  handler: async (ctx, { slug, reviewerKey, roomCode }) => {
     await enforceLimit(ctx, "beginLook", reviewerKey);
 
     const resume = await ctx.db
@@ -101,12 +107,15 @@ export const begin = mutation({
 
     const tested = (await termsOf(ctx, resume._id)).filter((term) => term.kind !== "extra");
     const ticket = randomKey(32);
+    const seatId =
+      roomCode === undefined ? undefined : await seatToLookFrom(ctx, roomCode, reviewerKey, resume._id);
     await ctx.db.insert("looks", {
       resumeId: resume._id,
       ticket,
       reviewerKey,
       state: "ready",
       chipOrder: shuffled(tested.map((term) => term._id)),
+      ...(seatId === undefined ? {} : { seatId }),
       isRetry: previous?.closesAt !== undefined || previous?.isRetry === true,
     });
     return { ticket };
@@ -243,6 +252,7 @@ export const answer = mutation({
       score,
     });
     await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined, litTermIds: undefined, litAt: undefined });
+    await noteInRoom(ctx, look, { stage: "done" });
     await countFinishedLook(ctx, answerId);
     return null;
   },
@@ -361,14 +371,6 @@ export const clearAbandoned = internalMutation({
     return null;
   },
 });
-
-const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bits each
-
-/** A random address part. Five bits per character: 26 characters or more for a secret. */
-export function randomKey(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
-}
 
 /** What the owner sees of the first answer while it is being given: see live.ts. */
 export async function litBy(ctx: QueryCtx, look: Doc<"looks">, words: string) {

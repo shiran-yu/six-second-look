@@ -1,0 +1,243 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { api } from "../../convex/_generated/api";
+import { problemSentence } from "../results/problem.ts";
+import { BlankPaper } from "../results/BlankPaper.tsx";
+import { Switch } from "../results/Switch.tsx";
+import { OpenRoom } from "../room/OpenRoom.tsx";
+import { QrCode } from "../room/QrCode.tsx";
+import { answeredFirst, isEveryoneDone, people, roomCounts, roomHeadline } from "../room/words.ts";
+import { siteUrl } from "../session.ts";
+import { Button, HighlightLayer, Mark, Page, Sheet, Skeleton, SlowNote, useLocation } from "../ui/index.ts";
+import "../room/room.css";
+
+type RoomView = NonNullable<FunctionReturnType<typeof api.rooms.forHost>>;
+
+/** Without a key in the address: what a room is, and one for each example. */
+function NoRoom({ wasClosed }: { wasClosed: boolean }) {
+  const demos = useQuery(api.resumes.demos, {});
+  return (
+    <div className="stack">
+      <h1>{wasClosed ? "This room is closed." : "Look together"}</h1>
+      <p>
+        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone and
+        sees the same resume at the same moment, for six seconds. The big screen then fills in with
+        what the room remembers.
+      </p>
+      <p>To try it alone, use your own phone. A room closes after three hours.</p>
+      {demos === undefined && <Skeleton lines={3} />}
+      <div className="cluster">
+        {demos?.map(({ slug, title }, index) => (
+          <OpenRoom key={slug} page={{ slug }} variant={index === 0 ? "primary" : "quiet"}>
+            Open a room: {title}
+          </OpenRoom>
+        ))}
+      </div>
+      <p className="muted">These resumes are made up. To use your own, start from its results page.</p>
+    </div>
+  );
+}
+
+/** The paper before the start: how to get in. */
+function Invitation({ room }: { room: RoomView }) {
+  const address = new URL(`/r/${room.code}`, window.location.origin).href;
+  return (
+    <Sheet pageWidth={room.pageWidth} pageHeight={room.pageHeight} fit="viewport">
+      <div className="room-invitation">
+        <QrCode address={address} />
+        <p>Scan this, or open</p>
+        <p className="figure room-address">
+          {window.location.host}/r/<b>{room.code}</b>
+        </p>
+      </div>
+    </Sheet>
+  );
+}
+
+interface PaperProps {
+  room: RoomView;
+  /** The words are written on it. Until then only their places are marked. */
+  hasWords: boolean;
+}
+
+/** The paper after the start. The page itself is not loaded before the words may be shown. */
+function RoomPaper({ room, hasWords }: PaperProps) {
+  const [showsWhole, setShowsWhole] = useState(false);
+  const total = answeredFirst(room.stages);
+  const named = room.terms.flatMap(({ termId, label, box, named }) =>
+    box === null || named === 0
+      ? []
+      : [{ id: termId, label, box, strength: named / Math.max(total, named), note: `${named} of ${Math.max(total, named)}` }],
+  );
+  const imageUrl = room.imageUrl ?? siteUrl(`/api/page?demo=${encodeURIComponent(room.slug)}`);
+  const marks = named.map(({ id, box, strength }) => ({ id, box, strength }));
+
+  return (
+    <div className="stack stack--tight">
+      <Sheet
+        pageWidth={room.pageWidth}
+        pageHeight={room.pageHeight}
+        imageUrl={hasWords ? imageUrl : undefined}
+        imageAlt="The page everyone looked at"
+        fit="viewport"
+      >
+        <HighlightLayer
+          boxes={marks}
+          description={
+            marks.length === 0
+              ? "An empty page."
+              : `Yellow marks where ${marks.length} terms stand that somebody has named.`
+          }
+        />
+        {hasWords && (
+          <BlankPaper
+            terms={named}
+            pageWidth={room.pageWidth}
+            pageHeight={room.pageHeight}
+            isOff={showsWhole}
+          />
+        )}
+      </Sheet>
+      {hasWords && <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />}
+    </div>
+  );
+}
+
+function Outcome({ room }: { room: RoomView }) {
+  const total = answeredFirst(room.stages);
+  const onPage = room.terms.filter(({ kind }) => kind !== "decoy");
+  const named = onPage.filter((term) => term.named > 0).sort((one, other) => other.named - one.named);
+  const missed = onPage.filter((term) => term.named === 0);
+  const invented = room.terms.filter(({ kind }) => kind === "decoy");
+
+  return (
+    <>
+      {named.length === 0 ? (
+        <p className="lede">Nobody named any of the terms in full.</p>
+      ) : (
+        <div className="stack stack--tight">
+          <h2>Named from memory</h2>
+          <ul className="room-terms">
+            {named.map(({ termId, label, named }) => (
+              <li key={termId}>
+                <Mark tone="remembered">{label}</Mark> {named} of {total}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {missed.length > 0 && (
+        <div className="stack stack--tight">
+          <h2>On the page, and nobody named it</h2>
+          <p>{missed.map(({ label, asked }) => (asked ? `${label} (the job asks for it)` : label)).join(", ")}</p>
+        </div>
+      )}
+      {invented.length > 0 && (
+        <div className="stack stack--tight">
+          <h2>Named, and never on the page</h2>
+          <p>{invented.map(({ label }) => label).join(", ")}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
+  const start = useMutation(api.rooms.start);
+  const end = useMutation(api.rooms.end);
+  const [isBusy, setIsBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // Words on the big screen would prompt whoever is still answering. Once shown, they stay.
+  const [hasWords, setHasWords] = useState(false);
+  const isOver = isEveryoneDone(room.stages);
+  useEffect(() => {
+    if (isOver) setHasWords(true);
+  }, [isOver]);
+
+  const press = async (change: typeof start) => {
+    setIsBusy(true);
+    setProblem(null);
+    try {
+      await change({ hostKey });
+    } catch (error) {
+      setProblem(problemSentence(error, "That did not arrive. Try again."));
+    }
+    setIsBusy(false);
+  };
+
+  return (
+    <div className="split room">
+      <section className="stack">
+        {room.isStarted ? (
+          <>
+            <h1 className="room-headline" role="status">
+              {hasWords ? "This is what stuck." : roomHeadline(room.stages)}
+            </h1>
+            <p>{roomCounts(room.stages)}</p>
+            {hasWords ? (
+              <Outcome room={room} />
+            ) : (
+              <>
+                <p>
+                  A mark appears where each term stands that somebody names. The words follow when
+                  everyone is done, so that nobody is prompted.
+                </p>
+                {answeredFirst(room.stages) > 0 && (
+                  <Button variant="quiet" onClick={() => setHasWords(true)}>
+                    Show the words now
+                  </Button>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <h1 className="room-headline">Everyone looks at once.</h1>
+            <p className="lede" role="status">
+              {room.stages.length === 0 ? "Nobody is in yet." : `${people(room.stages.length)} in the room.`}
+            </p>
+            <p>
+              {room.kind === "demo" ? "A made-up resume" : "The resume"} appears on every phone for
+              six seconds. Then the page here fills in with what the room remembers.
+            </p>
+            <Button
+              size="large"
+              disabled={room.stages.length === 0}
+              busy={isBusy}
+              onClick={() => void press(start)}
+            >
+              Start for everyone
+            </Button>
+          </>
+        )}
+        {problem !== null && <p role="alert">{problem}</p>}
+        <Button variant="quiet" onClick={() => void press(end)}>
+          Close the room
+        </Button>
+      </section>
+      {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation room={room} />}
+    </div>
+  );
+}
+
+/** The big screen. The host's key rides in the hash. */
+export default function Room() {
+  const hostKey = useLocation().hash.slice(1);
+  const room = useQuery(api.rooms.forHost, hostKey === "" ? "skip" : { hostKey });
+
+  return (
+    <Page title="Look together" width="wide">
+      {hostKey === "" || room === null ? (
+        <NoRoom wasClosed={hostKey !== ""} />
+      ) : room === undefined ? (
+        <>
+          <Skeleton shape="sheet" />
+          <SlowNote>This is taking longer than usual. Check your connection.</SlowNote>
+        </>
+      ) : (
+        <OpenedRoom key={hostKey} room={room} hostKey={hostKey} />
+      )}
+    </Page>
+  );
+}

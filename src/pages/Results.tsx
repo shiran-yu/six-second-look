@@ -142,7 +142,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
   // Decided once, so the link does not move away while the owner is copying it.
   const [linkComesFirst] = useState(nobodyAnswered);
   const script = verdictFor(results);
-  const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} />;
+  const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} ownerKey={ownerKey} />;
 
   return (
     <div className="stack stack--loose">

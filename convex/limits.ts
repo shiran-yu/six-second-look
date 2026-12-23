@@ -23,6 +23,12 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   pastePostingPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   pastePostingOverall: { kind: "token bucket", rate: 400, period: HOUR },
 
+  openRoomPerCaller: { kind: "token bucket", rate: 20, period: HOUR },
+  openRoomOverall: { kind: "token bucket", rate: 200, period: HOUR },
+
+  joinRoomPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
+  joinRoomOverall: { kind: "token bucket", rate: 1500, period: HOUR },
+
   recordVoicePerCaller: { kind: "token bucket", rate: 20, period: HOUR },
   // A free AssemblyAI account may open five sessions a minute.
   recordVoiceOverall: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 2 },
@@ -43,6 +49,8 @@ export type LimitedAction =
   | "beginLook"
   | "readPosting"
   | "pastePosting"
+  | "openRoom"
+  | "joinRoom"
   | "recordVoice"
   | "checkFilm"
   | "renderFilm";

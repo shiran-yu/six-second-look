@@ -11,6 +11,9 @@ const routes: Route[] = [
   { path: "/", page: lazy(() => import("./pages/Landing.tsx")) },
   { path: "/look/:slug", page: lazy(() => import("./pages/Look.tsx")) },
   { path: "/both", page: lazy(() => import("./pages/BothSides.tsx")) },
+  // The host's key rides in the hash too. The short address is for everyone else.
+  { path: "/room", page: lazy(() => import("./pages/Room.tsx")) },
+  { path: "/r/:code", page: lazy(() => import("./pages/Seat.tsx")) },
   { path: "/new", page: lazy(() => import("./pages/New.tsx")) },
   // The owner key rides in the hash, which a browser never puts in a request address.
   { path: "/results", page: Results },

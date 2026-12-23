@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../ui/index.ts";
+import { OpenRoom } from "../room/OpenRoom.tsx";
 
 const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what you remember?";
 
@@ -7,9 +8,10 @@ export interface ReviewLinkProps {
   slug: string;
   /** Nobody has answered yet, so this is the one thing to do. */
   isFirstStep: boolean;
+  ownerKey: string;
 }
 
-export function ReviewLink({ slug, isFirstStep }: ReviewLinkProps) {
+export function ReviewLink({ slug, isFirstStep, ownerKey }: ReviewLinkProps) {
   const [outcome, setOutcome] = useState<string | null>(null);
   const link = new URL(`/look/${encodeURIComponent(slug)}`, window.location.origin).href;
   const canShare = typeof navigator.share === "function";
@@ -55,6 +57,7 @@ export function ReviewLink({ slug, isFirstStep }: ReviewLinkProps) {
         )}
         <span role="status">{outcome}</span>
       </div>
+      <OpenRoom page={{ ownerKey }}>Show it to a whole room</OpenRoom>
     </section>
   );
 }

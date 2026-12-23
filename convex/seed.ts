@@ -10,7 +10,8 @@ import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 import type { TermKind } from "../shared/score.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import type { DemoPage } from "../shared/demo/types.ts";
-import { deleteFile, randomKey } from "./looks.ts";
+import { deleteFile } from "./looks.ts";
+import { randomKey } from "../shared/randomKey.ts";
 import { MOST_DEMOS } from "./resumes.ts";
 import { uncountFinishedLook } from "./results.ts";
 

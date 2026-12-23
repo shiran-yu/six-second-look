@@ -1,0 +1,171 @@
+/// <reference types="vite/client" />
+import aggregateTest from "@convex-dev/aggregate/test";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { api, internal } from "../../convex/_generated/api";
+import schema from "../../convex/schema.ts";
+
+const modules = import.meta.glob("../../convex/**/*.*s");
+const OWNER = "owner-key";
+const SLUG = "slug";
+
+async function withPage(kind: "user" | "demo" = "user") {
+  const t = convexTest(schema, modules);
+  aggregateTest.register(t);
+  rateLimiterTest.register(t);
+  await t.run(async (ctx) => {
+    const resumeId = await ctx.db.insert("resumes", {
+      kind,
+      slug: SLUG,
+      ownerKey: OWNER,
+      guestKey: "guest",
+      roleOptions: ["Platform Engineer", "Nurse"],
+      roleAnswer: 0,
+      pageStorageId: await ctx.storage.store(new Blob(["page"])),
+      pageWidth: 1240,
+      pageHeight: 1754,
+      blurDataUrl: "data:image/webp;base64,UklGRg==",
+      missingTerms: [],
+      expiresAt: Date.now() + 86_400_000,
+    });
+    const box = { x: 0.1, y: 0.2, width: 0.2, height: 0.02 };
+    await ctx.db.insert("terms", { resumeId, label: "Python", kind: "target", asked: true, box });
+    await ctx.db.insert("terms", { resumeId, label: "Terraform", kind: "target", asked: false, box });
+    await ctx.db.insert("terms", { resumeId, label: "Kotlin", kind: "decoy", asked: false });
+    await ctx.db.insert("terms", { resumeId, label: "Helm", kind: "extra", asked: false, box });
+  });
+  return t;
+}
+
+async function withRoom(kind?: "user" | "demo") {
+  const t = await withPage(kind);
+  const page = kind === "demo" ? { slug: SLUG } : { ownerKey: OWNER };
+  const { hostKey } = await t.mutation(api.rooms.open, { page, guestKey: "guest" });
+  const host = async () => (await t.query(api.rooms.forHost, { hostKey }))!;
+  const { code } = await host();
+  const join = (reviewerKey: string) => t.mutation(api.rooms.join, { code, reviewerKey });
+  const begin = (reviewerKey: string) =>
+    t.mutation(api.looks.begin, { slug: SLUG, reviewerKey, roomCode: code });
+  const start = () => t.mutation(api.rooms.start, { hostKey });
+  const named = async () =>
+    Object.fromEntries((await host()).terms.map(({ label, named }) => [label, named]));
+  return { t, hostKey, code, host, join, begin, start, named };
+}
+
+/** The page has been on screen and the server has closed the look. */
+async function look(t: Awaited<ReturnType<typeof withPage>>, ticket: string) {
+  await t.mutation(internal.looks.open, { ticket });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+test("nobody gets the page's address or a look before the host starts", async () => {
+  const { t, code, join, begin, start } = await withRoom();
+  await join("ann");
+  const reader = () => t.query(api.rooms.forReader, { code, reviewerKey: "ann" });
+  expect(await reader()).toEqual({ kind: "user", slug: null, isSeated: true });
+  await expect(begin("ann")).rejects.toThrow("The host has not started yet.");
+  await start();
+  expect((await reader())?.slug).toBe(SLUG);
+  await begin("ann");
+});
+
+test("the host sees how far everyone is, and how many named each term", async () => {
+  const { t, host, join, begin, start, named } = await withRoom();
+  await join("ann");
+  await join("ben");
+  await join("ann"); // a reload takes no second seat
+  expect((await host()).stages).toEqual(["waiting", "waiting"]);
+  await start();
+  const ann = await begin("ann");
+  const ben = await begin("ben");
+  expect((await host()).stages).toEqual(["looking", "looking"]);
+  await look(t, ann.ticket);
+  await look(t, ben.ticket);
+  expect((await host()).stages).toEqual(["writing", "writing"]);
+
+  await t.mutation(api.live.write, { ticket: ann.ticket, words: "python" });
+  expect(await named()).toEqual({ Python: 1, Terraform: 0 });
+  await t.mutation(api.looks.recall, { ticket: ann.ticket, remembered: "python, helm" });
+  await t.mutation(api.looks.recall, { ticket: ben.ticket, remembered: "python and kotlin" });
+  expect(await named()).toEqual({ Python: 2, Terraform: 0, Kotlin: 1, Helm: 1 });
+  expect((await host()).stages).toEqual(["locked", "locked"]);
+
+  await t.mutation(api.looks.answer, {
+    ticket: ann.ticket,
+    roleChoice: 0,
+    tappedTermIds: [],
+    glance: { x: 0.5, y: 0.5 },
+    call: "yes",
+  });
+  expect((await host()).stages.toSorted()).toEqual(["done", "locked"]);
+  expect((await named()).Python).toBe(2); // the count outlives the look
+});
+
+test("the review link of a real page opens no room", async () => {
+  const t = await withPage("user");
+  await expect(
+    t.mutation(api.rooms.open, { page: { slug: SLUG }, guestKey: "guest" }),
+  ).rejects.toThrow("no longer available");
+  const demo = await withRoom("demo");
+  expect((await demo.host()).imageUrl).toBeNull();
+});
+
+test("somebody without a seat, or with another room's code, does not begin", async () => {
+  const { t, begin, start } = await withRoom();
+  await start();
+  await expect(begin("stranger")).rejects.toThrow("Reload the page to join the room.");
+  await expect(
+    t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann", roomCode: "wrong2" }),
+  ).rejects.toThrow("This room is closed.");
+});
+
+test("a real page is seen once, in a room too", async () => {
+  const { t, join, begin, start } = await withRoom();
+  await join("ann");
+  await start();
+  const { ticket } = await begin("ann");
+  await look(t, ticket);
+  await t.mutation(api.looks.recall, { ticket, remembered: "python" });
+  await expect(begin("ann")).rejects.toThrow();
+});
+
+test("a room takes sixty people", async () => {
+  const { join, host } = await withRoom();
+  for (let index = 0; index < 60; index++) await join(`person-${index}`);
+  await expect(join("one too many")).rejects.toThrow("full");
+  expect((await host()).stages).toHaveLength(60);
+});
+
+test("a closed room, an old one and one of a deleted page leave nothing, and a look goes on", async () => {
+  const left = (t: Awaited<ReturnType<typeof withPage>>) =>
+    t.run(async (ctx) => [
+      (await ctx.db.query("rooms").collect()).length,
+      (await ctx.db.query("seats").collect()).length,
+    ]);
+  const closed = await withRoom();
+  await closed.join("ann");
+  await closed.start();
+  const { ticket } = await closed.begin("ann");
+  await look(closed.t, ticket);
+  await closed.t.mutation(api.rooms.end, { hostKey: closed.hostKey });
+  expect(await left(closed.t)).toEqual([0, 0]);
+  expect(await closed.t.query(api.rooms.forHost, { hostKey: closed.hostKey })).toBeNull();
+  await closed.t.mutation(api.looks.recall, { ticket, remembered: "python" });
+
+  const old = await withRoom();
+  await old.join("ann");
+  vi.advanceTimersByTime(3 * 60 * 60_000 + 1);
+  await expect(old.join("ben")).rejects.toThrow("This room is closed.");
+  await old.t.mutation(internal.rooms.clearOld, {});
+  expect(await left(old.t)).toEqual([0, 0]);
+
+  const deleted = await withRoom();
+  await deleted.join("ann");
+  await deleted.t.mutation(api.resumes.remove, { ownerKey: OWNER });
+  await deleted.t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await left(deleted.t)).toEqual([0, 0]);
+});

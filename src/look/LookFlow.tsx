@@ -39,6 +39,8 @@ export interface LookFlowProps {
   opening: (start: (speaks: boolean) => void, problem: string | null, canSpeak: boolean) => ReactNode;
   /** Offers one more look after a demo. */
   offersAnother?: boolean;
+  /** The room this look is taken in. Everybody types there, because a room is loud. */
+  roomCode?: string;
 }
 
 export function LookFlow({
@@ -48,6 +50,7 @@ export function LookFlow({
   memory,
   opening,
   offersAnother = false,
+  roomCode,
 }: LookFlowProps) {
   const [ticket, setTicket] = useState<string | null>(() => memory.read());
   const [phase, setPhase] = useState<Phase>(() =>
@@ -61,7 +64,7 @@ export function LookFlow({
 
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
-  const speechEnabled = useQuery(api.assemblyai.enabled, {}) === true;
+  const speechEnabled = useQuery(api.assemblyai.enabled, roomCode === undefined ? {} : "skip") === true;
   // Asked for only when there is something to get, because every subscription costs calls.
   const questions = useQuery(
     api.looks.questions,
@@ -100,7 +103,7 @@ export function LookFlow({
     window.scrollTo(0, 0);
     try {
       const begun = await inTime(
-        chooseSlug().then((slug) => begin({ slug, reviewerKey: reviewerKey() })),
+        chooseSlug().then((slug) => begin({ slug, reviewerKey: reviewerKey(), roomCode })),
       );
       if (thisRequest.signal.aborted) return;
       const page = await fetchPage(begun.ticket, thisRequest.signal);

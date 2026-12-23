@@ -6,7 +6,9 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { imageSize } from "../shared/imageSize.ts";
 import { enforceLimit } from "./limits.ts";
-import { deleteFile, randomKey } from "./looks.ts";
+import { deleteFile } from "./looks.ts";
+import { clearRooms } from "./rooms.ts";
+import { randomKey } from "../shared/randomKey.ts";
 import { MOST_TERMS, MOST_TESTED_TERMS, termsOf, uncountFinishedLook } from "./results.ts";
 import { boxValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
@@ -358,7 +360,10 @@ export const clearPage = internalMutation({
       .take(MOST_TERMS);
     for (const term of terms) await ctx.db.delete("terms", term._id);
 
+    const hasMoreRooms = await clearRooms(ctx, resumeId);
+
     const mayHaveMore =
+      hasMoreRooms ||
       answers.length === ANSWER_BATCH ||
       looks.length === LOOK_BATCH ||
       films.length === FILM_BATCH ||
