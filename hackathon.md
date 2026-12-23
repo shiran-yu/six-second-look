@@ -20,7 +20,7 @@
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with two recorded runs (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `tests/data/partner-runs.json`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with two recorded runs from before the words were streamed (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 - **Hedra, not active:** it would film a spoken summary, and reads the balance before anything that costs money (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
 
 ## How it works

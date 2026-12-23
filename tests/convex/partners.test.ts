@@ -298,10 +298,13 @@ describe("speech, with a stubbed AssemblyAI", () => {
     expect(requests).toHaveLength(0);
   });
 
-  test("when the stubbed AssemblyAI refuses, the reviewer is asked to type", async () => {
+  test("when the stubbed AssemblyAI refuses, the reviewer is asked to type and may try again", async () => {
     await insertLook("closed");
-    stubFetch(() => json({ error: "Too many requests" }, 429));
+    let isRefusing = true;
+    stubFetch(() => (isRefusing ? json({ error: "Too many requests" }, 429) : token()));
     await expect(start()).rejects.toThrow("Type what you remember instead.");
+    isRefusing = false;
+    expect(await start()).toEqual({ token: "stub-token" });
   });
 
   test("without a key speech is off", async () => {

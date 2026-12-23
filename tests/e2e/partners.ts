@@ -63,15 +63,16 @@ async function speech(file: string, spoken: string): Promise<object> {
     socket.onopen = resolve;
     socket.onerror = reject;
   });
-  // As fast as a person speaks, a tenth of a second at a time. The first 44 bytes are the header.
-  const sound = readFileSync(file).subarray(44);
+  const closed = new Promise((resolve) => (socket.onclose = resolve));
+  // As fast as a person speaks, a tenth of a second at a time. The sound comes after the header.
+  const wav = readFileSync(file);
+  const sound = wav.subarray(wav.indexOf("data") + 8);
   speaksSince = Date.now();
   for (let at = 0; at < sound.length; at += 3_200) {
     socket.send(sound.subarray(at, at + 3_200));
     await pause(100);
   }
   const spokenFor = seconds();
-  const closed = new Promise((resolve) => (socket.onclose = resolve));
   socket.send(JSON.stringify({ type: "Terminate" }));
   await closed;
   // The look is left unanswered, so the example's results do not change.

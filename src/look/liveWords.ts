@@ -48,18 +48,20 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
   const sound = new AudioContext();
   const closeMicrophone = () => {
     for (const track of microphone.getTracks()) track.stop();
-    if (sound.state !== "closed") void sound.close();
+    sound.close().catch(() => {}); // it refuses when it is closed already
   };
+  let pieces: AudioWorkletNode;
   try {
-    await sound.audioWorklet.addModule(new URL("./micWorklet.js", import.meta.url));
+    // A file of its own: not every browser is known to load a worklet from a data: address.
+    await sound.audioWorklet.addModule(new URL("./micWorklet.js?no-inline", import.meta.url));
+    pieces = new AudioWorkletNode(sound, "microphone");
+    // Browsers run only what leads to the speakers. Nothing is written there, so it stays silent.
+    sound.createMediaStreamSource(microphone).connect(pieces).connect(sound.destination);
   } catch (error) {
     closeMicrophone();
     throw error;
   }
-  const pieces = new AudioWorkletNode(sound, "microphone");
-  // Browsers run only what leads to the speakers. Nothing is written there, so it stays silent.
-  sound.createMediaStreamSource(microphone).connect(pieces).connect(sound.destination);
-  void sound.resume();
+  sound.resume().catch(() => {}); // without it a paused context hears nothing
 
   const query = new URLSearchParams({
     token,

@@ -88,7 +88,7 @@ The three example resumes, their job postings and their sample answers are inven
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
-- Nothing is heard before the reviewer agrees. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on files sent to those servers. It gives no date for deleting them. Typing sends it nothing.
+- Nothing is heard before the reviewer agrees. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on what those servers receive. It gives no date for deleting it. Typing sends it nothing.
 - Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 

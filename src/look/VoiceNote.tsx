@@ -17,7 +17,7 @@ export interface VoiceNoteProps {
   typed: string;
   /** The new content of the field, each time words arrive or change. */
   onWords: (words: string) => void;
-  /** True from the first press until the last word is in or the note has failed. */
+  /** True while words can still arrive. The field is free until the microphone is open. */
   onBusy: (busy: boolean) => void;
 }
 
@@ -28,17 +28,19 @@ type Stage =
   | { name: "listening" }
   | { name: "finishing" } // the last words are on their way
   | { name: "done" }
-  | { name: "failed"; problem: string };
+  | { name: "failed"; problem: string; again: boolean }; // again: the one spoken answer is not used up
 
 /** One spoken answer per look. The words land in the text field, where they can be corrected. */
 export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
   const [stage, setStage] = useState<Stage>({ name: "idle" });
   const listening = useRef<Listening | null>(null);
   const hasLeft = useRef(false);
+  const field = useRef(typed); // what is in the field now, also for a recording that began earlier
+  field.current = typed;
   const block = useRef<HTMLDivElement>(null);
   const start = useAction(api.speech.start);
 
-  const isBusy = ["opening", "listening", "finishing"].includes(stage.name);
+  const isBusy = stage.name === "listening" || stage.name === "finishing";
   useEffect(() => onBusy(isBusy), [isBusy, onBusy]);
 
   useEffect(() => {
@@ -49,7 +51,10 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
 
   // The button that was pressed is gone, so focus moves to what replaced it.
   useEffect(() => {
-    if (["asking", "opening", "listening", "finishing"].includes(stage.name)) block.current?.focus();
+    if (stage.name === "idle") return;
+    // Somebody who typed while the browser was asking goes on typing.
+    if (stage.name === "failed" && document.activeElement?.tagName === "TEXTAREA") return;
+    block.current?.focus();
   }, [stage.name]);
 
   // Leaving the question switches the microphone off.
@@ -72,31 +77,38 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
     try {
       microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setStage({ name: "failed", problem: "The microphone is not available. Type it instead." });
+      const problem = "The microphone is not available. Type it instead.";
+      setStage({ name: "failed", problem, again: true });
       return;
     }
-    const before = typed.trim();
+    let before: string | null = null;
     let heard = "";
+    let hasToken = false;
     try {
+      if (hasLeft.current) throw new Error("The question is gone");
       // Only the notice leads here, so the reviewer has agreed.
       const { token } = await inTime(start({ ticket, agreed: true }));
+      hasToken = true;
       if (hasLeft.current) throw new Error("The question is gone");
       const session = await listen({
         microphone,
         token,
         onWords: (words) => {
           heard = words;
+          before ??= field.current.trim();
           onWords(`${before} ${words}`.trim());
         },
         onEnd: () =>
-          setStage(heard === "" ? { name: "failed", problem: TYPE_INSTEAD } : { name: "done" }),
+          setStage(
+            heard === "" ? { name: "failed", problem: TYPE_INSTEAD, again: false } : { name: "done" },
+          ),
       });
       listening.current = session;
       if (hasLeft.current) session.drop();
       else setStage({ name: "listening" });
     } catch (error) {
       for (const track of microphone.getTracks()) track.stop();
-      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD) });
+      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD), again: !hasToken });
     }
   };
 
@@ -131,7 +143,7 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
 
   return (
     <div ref={block} className="look-focus stack stack--tight" tabIndex={-1}>
-      {stage.name === "idle" && (
+      {(stage.name === "idle" || (stage.name === "failed" && stage.again)) && (
         <Button variant="quiet" onClick={() => setStage({ name: "asking" })}>
           Say it instead
         </Button>

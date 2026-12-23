@@ -41,6 +41,7 @@ export const start = action({
     }).catch(() => null);
     if (!response?.ok) {
       console.error(`AssemblyAI answered ${response?.status ?? "nothing"}`);
+      await ctx.runMutation(internal.speech.giveBack, { ticket });
       throw new ConvexError(TYPE_INSTEAD);
     }
     const { token } = (await response.json()) as { token: string };
@@ -69,6 +70,20 @@ export const admit = internalMutation({
     }
     await enforceLimit(ctx, "recordVoice", look.reviewerKey);
     await ctx.db.patch("looks", look._id, { spoken: true });
+    return null;
+  },
+});
+
+/** No token came, so the look may ask again. */
+export const giveBack = internalMutation({
+  args: { ticket: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { ticket }) => {
+    const look = await ctx.db
+      .query("looks")
+      .withIndex("by_ticket", (range) => range.eq("ticket", ticket))
+      .unique();
+    if (look !== null) await ctx.db.patch("looks", look._id, { spoken: undefined });
     return null;
   },
 });
