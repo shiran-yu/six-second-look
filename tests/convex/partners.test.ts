@@ -253,143 +253,55 @@ describe("speech, with a stubbed AssemblyAI", () => {
     });
   }
 
-  const sendNote = (type = "audio/webm;codecs=opus", size = 2_000, consent = "&agreed=yes") =>
-    t.fetch(`/voice?ticket=${TICKET}${consent}`, {
-      method: "POST",
-      headers: { "Content-Type": type },
-      body: new Uint8Array(size),
-    });
+  const start = (agreed = true) => t.action(api.speech.start, { ticket: TICKET, agreed });
+  const token = () => json({ token: "stub-token", expires_in_seconds: 15 });
 
-  const refusalOf = async (response: Response) => {
-    expect(response.status).toBe(400);
-    return ((await response.json()) as { error: string }).error;
-  };
-
-  // The page image is stored too, so only recordings are counted.
-  const recordingsLeft = () =>
-    t.run(async (ctx) => {
-      const files = await ctx.db.system.query("_storage").take(10);
-      return files.filter((file) => file.contentType !== "image/webp").length;
-    });
-
-  const stubTranscript = (fields: object) => (sent: Sent) => {
-    if (sent.method === "POST") return json({ id: "stub-transcript", status: "queued" });
-    return json({ id: "stub-transcript", audio_duration: 6, text: null, ...fields });
-  };
-
-  test("a note for a look that is over is neither stored nor sent", async () => {
+  test("a closed look gets one token, for the EU servers, and our key stays here", async () => {
     await insertLook("closed");
-    const requests = stubFetch(stubTranscript({ status: "completed", text: "Python" }));
-    vi.setSystemTime(Date.now() + 16 * 60_000);
-    expect(await refusalOf(await sendNote())).toContain("This look is over");
-    expect(await recordingsLeft()).toBe(0);
+    const requests = stubFetch(token);
+    expect(await start()).toEqual({ token: "stub-token" });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url).toBe("https://token.eu.assemblyai.com/v1/token");
+    // The session ends by itself, so a tab left open costs a minute and not three hours.
+    expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
+      product: "streaming",
+      expires_in_seconds: 15,
+      max_session_duration_seconds: 60,
+    });
+    await expect(start()).rejects.toThrow("You have already spoken once.");
+    expect(requests).toHaveLength(1);
+  });
+
+  test("without agreement nothing is asked for, and agreeing afterwards still works", async () => {
+    await insertLook("closed");
+    const requests = stubFetch(token);
+    await expect(start(false)).rejects.toThrow("Agree to send your voice");
     expect(requests).toHaveLength(0);
+    expect(await start()).toEqual({ token: "stub-token" });
   });
 
-  test("stubbed words are kept; the audio and the remote transcript are deleted", async () => {
-    await insertLook("closed");
-    let polls = 0;
-    const requests = stubFetch((sent) => {
-      const isDone = sent.method === "GET" && ++polls > 1;
-      return stubTranscript(
-        isDone ? { status: "completed", text: "Python, and a bank" } : { status: "processing" },
-      )(sent);
-    });
-    const sent = await sendNote();
-    expect(sent.status).toBe(200);
-    expect(await sent.json()).toEqual({});
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({
-      status: "transcribing",
-    });
-    expect(await recordingsLeft()).toBe(1);
-    await runInSteps();
-
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toEqual({
-      status: "ready",
-      transcript: "Python, and a bank",
-      error: null,
-    });
-    expect(await recordingsLeft()).toBe(0);
-    await runScheduled(); // two minutes on, past where the small steps stop
-    expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "GET", "DELETE"]);
-    // Only what is transcribed is billed.
-    expect(JSON.parse(requests[0]?.body ?? "")).toMatchObject({ audio_end_at: 21_000 });
-    expect(requests.at(-1)?.url).toBe("https://api.assemblyai.com/v2/transcript/stub-transcript");
-  });
-
-  test.each([
-    { name: "a stubbed error", fields: { status: "error" } },
-    { name: "stubbed silence", fields: { status: "completed", text: "" } },
-    { name: "a stubbed long note", fields: { status: "completed", text: "words", audio_duration: 90 } },
-    { name: "a stubbed job that never ends", fields: { status: "processing" } },
-  ])("$name fails the note and still deletes the audio", async ({ fields }) => {
-    await insertLook("closed");
-    const requests = stubFetch(stubTranscript(fields));
-    expect((await sendNote()).status).toBe(200);
-    await runInSteps();
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({
-      status: "failed",
-      transcript: null,
-    });
-    expect(await recordingsLeft()).toBe(0);
-    await runScheduled();
-    expect(requests.map(({ method }) => method)).toContain("DELETE");
-  });
-
-  test("when the polling breaks off, the audio and the stubbed transcript still go", async () => {
-    await insertLook("closed");
-    const requests = stubFetch((sent) =>
-      sent.method === "GET" ? new Response("not JSON") : stubTranscript({})(sent),
-    );
-    expect((await sendNote()).status).toBe(200);
-    await runInSteps();
-    await runScheduled();
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toMatchObject({ status: "failed" });
-    expect(await recordingsLeft()).toBe(0);
-    expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "DELETE"]);
-  });
-
-  test.each(["open", "answered"] as const)("an %s look takes no note", async (state) => {
+  test.each(["open", "answered"] as const)("an %s look gets no token", async (state) => {
     await insertLook(state);
-    expect(await refusalOf(await sendNote())).toContain("only after the look");
-    expect(await recordingsLeft()).toBe(0);
-  });
-
-  test.each(["", "&agreed=", "&agreed=no"])(
-    "a recording sent with '%s' in place of consent is neither stored nor sent",
-    async (consent) => {
-      await insertLook("closed");
-      const requests = stubFetch(stubTranscript({ status: "completed", text: "Python" }));
-      expect(await refusalOf(await sendNote("audio/webm", 2_000, consent))).toContain("Agree to send");
-      await runInSteps();
-      expect(await t.query(api.speech.get, { ticket: TICKET })).toBeNull();
-      expect(await recordingsLeft()).toBe(0);
-      expect(requests).toHaveLength(0);
-      expect((await sendNote()).status).toBe(200); // agreeing afterwards still works
-    },
-  );
-
-  test("a look takes one note", async () => {
-    await insertLook("closed");
-    stubFetch(stubTranscript({ status: "completed", text: "Python" }));
-    expect((await sendNote()).status).toBe(200);
-    expect(await refusalOf(await sendNote())).toContain("You have already recorded once.");
-    await runInSteps();
-    expect(await refusalOf(await sendNote())).toContain("You have already recorded once.");
-    expect(await recordingsLeft()).toBe(0);
-  });
-
-  test.each([
-    { name: "a file that is not audio", type: "video/webm", size: 2_000, error: "could not hear" },
-    { name: "a file over one megabyte", type: "audio/webm", size: 1_000_001, error: "too long" },
-  ])("$name is neither stored nor sent", async ({ type, size, error }) => {
-    await insertLook("closed");
-    const requests = stubFetch(stubTranscript({ status: "completed" }));
-    expect(await refusalOf(await sendNote(type, size))).toContain(error);
-    await runInSteps();
-    expect(await t.query(api.speech.get, { ticket: TICKET })).toBeNull();
-    expect(await recordingsLeft()).toBe(0);
+    const requests = stubFetch(token);
+    await expect(start()).rejects.toThrow("only after the look");
     expect(requests).toHaveLength(0);
+  });
+
+  test("neither does one whose first answer is in, or one that is over", async () => {
+    await insertLook("closed");
+    const requests = stubFetch(token);
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await expect(start()).rejects.toThrow("This look is over");
+    vi.setSystemTime(Date.now() - 16 * 60_000);
+    await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "Python" });
+    await expect(start()).rejects.toThrow("before the first answer is in");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("when the stubbed AssemblyAI refuses, the reviewer is asked to type", async () => {
+    await insertLook("closed");
+    stubFetch(() => json({ error: "Too many requests" }, 429));
+    await expect(start()).rejects.toThrow("Type what you remember instead.");
   });
 
   test("without a key speech is off", async () => {

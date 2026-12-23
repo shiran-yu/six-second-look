@@ -11,7 +11,6 @@ import {
   IMAGE_TOO_LARGE,
   MOST_IMAGE_BYTES,
 } from "./resumes.ts";
-import { checkAudioType, MOST_NOTE_BYTES, NOTE_TOO_LONG } from "./speech.ts";
 
 // convex.config.ts mounts these routes under /api.
 const http = httpRouter();
@@ -133,24 +132,6 @@ acceptUpload("/upload", async (ctx, request, parameters) => {
   const page = await bodyOf(request, MOST_IMAGE_BYTES, IMAGE_TOO_LARGE);
   checkImageBytes(new Uint8Array(await page.arrayBuffer()));
   return { storageId: await ctx.storage.store(page) };
-});
-
-// AssemblyAI may use recordings to improve its service, so nothing is read before the person agrees.
-acceptUpload("/voice", async (ctx, request, parameters) => {
-  if (parameters.get("agreed") !== "yes") {
-    throw new ConvexError("Agree to send your recording to AssemblyAI, or type what you remember.");
-  }
-  const ticket = parameters.get("ticket") ?? "";
-  checkAudioType(typeOf(request));
-  await ctx.runMutation(internal.speech.admit, { ticket });
-  const storageId = await ctx.storage.store(await bodyOf(request, MOST_NOTE_BYTES, NOTE_TOO_LONG));
-  try {
-    await ctx.runMutation(internal.speech.transcribe, { ticket, storageId });
-  } catch (error) {
-    await ctx.storage.delete(storageId);
-    throw error;
-  }
-  return {};
 });
 
 export default http;

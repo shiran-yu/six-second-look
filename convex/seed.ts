@@ -10,7 +10,7 @@ import { recalledTerms, scoreAnswer } from "../shared/score.ts";
 import type { TermKind } from "../shared/score.ts";
 import { demoPages } from "../shared/demo/pages.ts";
 import type { DemoPage } from "../shared/demo/types.ts";
-import { deleteFile, deleteLook, randomKey } from "./looks.ts";
+import { deleteFile, randomKey } from "./looks.ts";
 import { MOST_DEMOS } from "./resumes.ts";
 import { uncountFinishedLook } from "./results.ts";
 
@@ -131,7 +131,7 @@ export const clearRealAnswers = internalMutation({
           if (answer === null) continue;
           await uncountFinishedLook(ctx, answer);
           await ctx.db.delete("answers", answer._id);
-          await deleteLook(ctx, look._id);
+          await ctx.db.delete("looks", look._id);
         }
         continue;
       }

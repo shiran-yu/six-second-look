@@ -54,7 +54,7 @@ export const begin = mutation({
       if (isOver && resume.kind === "user") {
         throw new ConvexError(ALREADY_LOOKED);
       }
-      if (previous.state !== "answered") await deleteLook(ctx, previous._id);
+      if (previous.state !== "answered") await ctx.db.delete("looks", previous._id);
     }
     for (const earlierId of resume.earlierVersions ?? []) {
       const look = await newestLook(ctx, earlierId, reviewerKey);
@@ -229,7 +229,6 @@ export const answer = mutation({
 
     const isByRobot = resume.kind === "demo" && look.reviewerKey === ROBOT_REVIEWER_KEY;
     if (resume.kind === "demo") await deleteEarlierAnswer(ctx, look);
-    await deleteVoiceNotes(ctx, look._id);
     const answerId = await ctx.db.insert("answers", {
       resumeId: resume._id,
       lookId: look._id,
@@ -348,10 +347,9 @@ export const clearAbandoned = internalMutation({
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
       if (hasSeenPage(look) && resume?.kind === "user") {
-        await deleteVoiceNotes(ctx, look._id);
         await ctx.db.patch("looks", look._id, { remembered: undefined });
       } else {
-        await deleteLook(ctx, look._id);
+        await ctx.db.delete("looks", look._id);
       }
     }
     const last = looks.at(-1);
@@ -369,23 +367,6 @@ export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): P
   if ((await ctx.db.system.get("_storage", storageId)) !== null) {
     await ctx.storage.delete(storageId);
   }
-}
-
-async function deleteVoiceNotes(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
-  const notes = await ctx.db
-    .query("voiceNotes")
-    .withIndex("by_lookId", (q) => q.eq("lookId", lookId))
-    .take(10);
-  for (const note of notes) {
-    if (note.storageId !== undefined) await deleteFile(ctx, note.storageId);
-    await ctx.db.delete("voiceNotes", note._id);
-  }
-}
-
-/** Deletes a look and its voice notes. The answer, if there is one, belongs to the page. */
-export async function deleteLook(ctx: MutationCtx, lookId: Id<"looks">): Promise<void> {
-  await deleteVoiceNotes(ctx, lookId);
-  await ctx.db.delete("looks", lookId);
 }
 
 /** One browser is one answer on a demo, so a new answer takes the place of the earlier one. */
@@ -406,7 +387,7 @@ async function deleteEarlierAnswer(ctx: MutationCtx, look: Doc<"looks">): Promis
       await uncountFinishedLook(ctx, given);
       await ctx.db.delete("answers", given._id);
     }
-    await deleteLook(ctx, earlier._id);
+    await ctx.db.delete("looks", earlier._id);
   }
 }
 

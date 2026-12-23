@@ -77,6 +77,7 @@ export default defineSchema({
     isRetry: v.optional(v.boolean()), // this person has opened the page before
     // The first answer, until the rest is in. It is set once, and only then are the terms sent.
     remembered: v.optional(v.string()),
+    spoken: v.optional(v.boolean()), // a token for the one spoken answer has been given
   })
     .index("by_ticket", ["ticket"])
     .index("by_resumeId_and_state", ["resumeId", "state"])
@@ -119,20 +120,6 @@ export default defineSchema({
   })
     .index("by_urlKey", ["urlKey"])
     .index("by_fetchedAt", ["fetchedAt"]),
-
-  // A spoken "what do you remember". The recording goes once AssemblyAI returns the words, the row
-  // when the answer is given.
-  voiceNotes: defineTable({
-    lookId: v.id("looks"),
-    storageId: v.optional(v.id("_storage")),
-    status: v.union(
-      v.literal("transcribing"),
-      v.literal("ready"),
-      v.literal("failed"),
-    ),
-    transcript: v.optional(v.string()),
-    error: v.optional(v.string()),
-  }).index("by_lookId", ["lookId"]),
 
   // Hedra renders of the summary. Rows exist only for real, funded jobs.
   verdicts: defineTable({

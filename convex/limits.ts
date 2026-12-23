@@ -24,7 +24,8 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   pastePostingOverall: { kind: "token bucket", rate: 400, period: HOUR },
 
   recordVoicePerCaller: { kind: "token bucket", rate: 40, period: HOUR },
-  recordVoiceOverall: { kind: "token bucket", rate: 100, period: HOUR },
+  // A free AssemblyAI account may open five sessions a minute.
+  recordVoiceOverall: { kind: "token bucket", rate: 5, period: MINUTE },
 
   checkFilmPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   checkFilmOverall: { kind: "token bucket", rate: 200, period: HOUR },

@@ -1,16 +1,15 @@
 // Calls the partners for real, through a deployed app, and adds what came back to
 // tests/data/partner-runs.json. Run by hand, because it uses the credits of that deployment.
-//   node tests/e2e/partners.ts <site> speech <audio file> "<the words spoken>"
+//   node tests/e2e/partners.ts <site> speech tests/data/spoken-answer.wav "<the words spoken>"
 //   node tests/e2e/partners.ts <site> postings <link> [<link> ...]
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { extname } from "node:path";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api.js";
+import { MODEL, SOCKET, wordsSoFar } from "../../src/look/liveWords.ts";
 
 const RECORD = new URL("../data/partner-runs.json", import.meta.url);
-const AUDIO_TYPES: Record<string, string> = { ".m4a": "audio/mp4", ".webm": "audio/webm" };
 
 const [site, partner, ...given] = process.argv.slice(2);
 assert.ok(site !== undefined && given.length > 0, "see the top of this file for how to run it");
@@ -43,22 +42,40 @@ async function speech(file: string, spoken: string): Promise<object> {
     (look) => look?.state !== "closed",
   );
 
-  const send = (agreed: string) =>
-    fetch(`${site}/api/voice?ticket=${ticket}${agreed}`, {
-      method: "POST",
-      headers: { "Content-Type": AUDIO_TYPES[extname(file)] ?? "" },
-      body: readFileSync(file),
-    });
-  const withoutAgreement = (await send("")).status;
-  assert.equal(withoutAgreement, 400);
-  const sent = await send("&agreed=yes");
-  assert.ok(sent.ok, await sent.text());
+  const started = await convex.action(api.speech.start, { ticket, agreed: true });
+  const query = new URLSearchParams({
+    token: started.token,
+    speech_model: MODEL,
+    sample_rate: "16000",
+    encoding: "pcm_s16le",
+  });
+  const socket = new WebSocket(`${SOCKET}?${query}`);
+  const turns = new Map<number, string>();
+  let transcript = "";
+  let firstWordsAfter: number | null = null;
+  let speaksSince = 0;
+  const seconds = () => Math.round((Date.now() - speaksSince) / 100) / 10;
+  socket.onmessage = ({ data }) => {
+    transcript = wordsSoFar(turns, JSON.parse(String(data)));
+    if (transcript !== "") firstWordsAfter ??= seconds();
+  };
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  // As fast as a person speaks, a tenth of a second at a time. The first 44 bytes are the header.
+  const sound = readFileSync(file).subarray(44);
+  speaksSince = Date.now();
+  for (let at = 0; at < sound.length; at += 3_200) {
+    socket.send(sound.subarray(at, at + 3_200));
+    await pause(100);
+  }
+  const spokenFor = seconds();
+  const closed = new Promise((resolve) => (socket.onclose = resolve));
+  socket.send(JSON.stringify({ type: "Terminate" }));
+  await closed;
   // The look is left unanswered, so the example's results do not change.
-  const { answer, seconds } = await settled(
-    () => convex.query(api.speech.get, { ticket }),
-    (note) => note === null || note.status === "transcribing",
-  );
-  return { spoken, transcript: answer?.transcript, error: answer?.error, seconds, withoutAgreement };
+  return { spoken, transcript, firstWordsAfter, spokenFor, lastWordsAfter: seconds() };
 }
 
 async function posting(url: string): Promise<object> {

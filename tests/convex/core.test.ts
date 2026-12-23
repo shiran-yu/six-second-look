@@ -540,21 +540,6 @@ test("the owner reads the reviewer's words; a demo never stores them", async () 
   expect(stored.filter((answer) => answer.remembered !== undefined)).toHaveLength(1);
 });
 
-test("the spoken note goes when the answer is given", async () => {
-  const t = startBackend();
-  const { slug } = await createUserPage(t);
-  const ticket = await seePage(t, slug);
-  await t.run(async (ctx) => {
-    const look = await ctx.db.query("looks").first();
-    if (look === null) throw new Error("The look is missing.");
-    await ctx.db.insert("voiceNotes", { lookId: look._id, status: "ready", transcript: "Python" });
-  });
-
-  await t.mutation(api.looks.answer, answerWith(ticket, []));
-
-  expect(await t.run(async (ctx) => await ctx.db.query("voiceNotes").first())).toBeNull();
-});
-
 test("an answer with a term from another page is refused", async () => {
   const t = startBackend();
   const first = await createUserPage(t);
@@ -752,17 +737,11 @@ test("removing a page leaves nothing behind", async () => {
   const ticket = await seePage(t, slug);
   await t.mutation(api.looks.answer, answerWith(ticket, []));
 
-  const voice = await storeFile(t, "a voice note", "audio/webm");
   const film = await storeFile(t, "a film", "video/mp4");
   await t.run(async (ctx) => {
     const look = await ctx.db.query("looks").first();
     if (look === null) throw new Error("The look is missing.");
     const { resumeId } = look;
-    await ctx.db.insert("voiceNotes", {
-      lookId: look._id,
-      storageId: voice,
-      status: "transcribing",
-    });
     await ctx.db.insert("verdicts", {
       resumeId,
       script: "One person saw your page.",
@@ -802,7 +781,6 @@ test("removing a page leaves nothing behind", async () => {
     terms: (await ctx.db.query("terms").take(5)).length,
     looks: (await ctx.db.query("looks").take(5)).length,
     answers: (await ctx.db.query("answers").take(5)).length,
-    voiceNotes: (await ctx.db.query("voiceNotes").take(5)).length,
     verdicts: (await ctx.db.query("verdicts").take(5)).length,
     files: (await ctx.db.system.query("_storage").take(5)).length,
   }));
@@ -811,7 +789,6 @@ test("removing a page leaves nothing behind", async () => {
     terms: 0,
     looks: 0,
     answers: 0,
-    voiceNotes: 0,
     verdicts: 0,
     files: 0,
   });

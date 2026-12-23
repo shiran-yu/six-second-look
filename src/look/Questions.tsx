@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -14,6 +14,8 @@ import type { QuestionSet } from "./types.ts";
 import type { Point } from "./words.ts";
 
 const steps = ["remember", "job", "seen", "glance", "call"] as const;
+
+const LONGEST_MEMORY = 500;
 
 const callOptions: ChoiceOption<Call>[] = [
   { value: "yes", label: "Yes" },
@@ -69,10 +71,6 @@ export function Questions({
     window.scrollTo(0, 0);
     if (!typesAtOnce) heading.current?.focus({ preventScroll: true });
   }, [stepIndex]);
-
-  const addWords = useCallback((words: string) => {
-    setRemembered((typed) => (typed.trim() === "" ? words : `${typed.trim()} ${words}`));
-  }, []);
 
   const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
     setTappedTermIds((current) => {
@@ -158,13 +156,18 @@ export function Questions({
             value={remembered}
             onChange={setRemembered}
             rows={3}
-            maxLength={500}
+            maxLength={LONGEST_MEMORY}
             disabled={memoryLocked || voiceBusy || sending}
             autoFocus={typesAtOnce}
             hint={memoryHint}
           />
           {speechEnabled && !memoryLocked && (
-            <VoiceNote ticket={ticket} onWords={addWords} onBusy={setVoiceBusy} />
+            <VoiceNote
+              ticket={ticket}
+              typed={remembered}
+              onWords={(words) => setRemembered(words.slice(0, LONGEST_MEMORY))}
+              onBusy={setVoiceBusy}
+            />
           )}
         </>
       )}

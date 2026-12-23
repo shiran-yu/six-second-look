@@ -4,6 +4,7 @@
 // read from this folder, so the site has to show the same version of it.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
 import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
@@ -33,6 +34,9 @@ Requirements
 - Experience with NetSuite
 - Cash flow forecasting`;
 
+// A synthetic voice: "She does the month end close in Xero, and I saw A C C A and payroll."
+const SPOKEN = fileURLToPath(new URL("../data/spoken-answer.wav", import.meta.url));
+
 const problems: string[] = [];
 
 function watch(page: Page, name: string): void {
@@ -60,8 +64,30 @@ async function noSidewaysScroll(page: Page, where: string): Promise<void> {
   assert.ok(extra <= 0, `${where} scrolls sideways by ${extra} px`);
 }
 
+/** Says the words of SPOKEN to the microphone, through the real AssemblyAI. */
+async function speak(page: Page, name: string, typed: string): Promise<void> {
+  const field = page.getByLabel("What do you remember?");
+  await page.getByRole("button", { name: "Agree and speak" }).click();
+  await page.getByRole("button", { name: "Stop" }).waitFor();
+  const start = Date.now();
+  await page.waitForFunction(
+    (before) => (document.querySelector("textarea")?.value ?? "").length > before + 10,
+    typed.length,
+  );
+  const seconds = (Date.now() - start) / 1000;
+  await picture(page, `${name}-speaking`);
+  await page.waitForTimeout(5_000);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByText("Check the words and correct them").waitFor();
+  const words = await field.inputValue();
+  assert.ok(words.startsWith(typed), "what was typed before stays in front");
+  assert.match(words, /month.end close/i);
+  await picture(page, `${name}-spoken`);
+  console.log(`${name}: first words after ${seconds.toFixed(1)} s, then "${words}"`);
+}
+
 /** From the press to the last answer. Returns how long the page was on screen. */
-async function look(page: Page, name: string, words: string, chips: number): Promise<number> {
+async function look(page: Page, name: string, words: string, chips: number, speaks = false): Promise<number> {
   await page.getByRole("button", { name: "Show me the resume" }).click();
   const resume = page.locator("main img").first();
   await resume.waitFor();
@@ -77,10 +103,12 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
   const sayIt = page.getByRole("button", { name: "Say it instead" });
   if (await sayIt.isVisible()) {
     await sayIt.click();
-    await page.getByRole("button", { name: "Agree and record" }).waitFor();
+    const agree = page.getByRole("button", { name: "Agree and speak" });
+    await agree.waitFor();
     await picture(page, `${name}-voice-notice`);
-    await page.getByRole("button", { name: "Type instead" }).click();
-    assert.equal(await page.getByLabel("What do you remember?").inputValue(), words);
+    if (speaks) await speak(page, name, words);
+    else await page.getByRole("button", { name: "Type instead" }).click();
+    if (!speaks) assert.equal(await page.getByLabel("What do you remember?").inputValue(), words);
   }
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("radio").first().check();
@@ -102,6 +130,12 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   channel: process.env.CHROMIUM_PATH === undefined ? "chromium-headless-shell" : undefined,
+  // A microphone that plays one spoken answer.
+  args: [
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    `--use-file-for-fake-audio-capture=${SPOKEN}%noloop`,
+  ],
 });
 
 async function demo(): Promise<void> {
@@ -159,7 +193,7 @@ async function demo(): Promise<void> {
   // By way of another page, because a reload of this one returns to the finished look.
   await page.goto(`${site}/how`);
   await page.goto(site as string);
-  await look(page, "demo-low", "Not much", 1);
+  await look(page, "demo-low", "Not much.", 1, true);
   await page.getByText(/tested terms? (was|were) never on your screen/).waitFor();
   await picture(page, "demo-low-reveal", true);
   console.log("demo: terms below the window are shown as not reached");

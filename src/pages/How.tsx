@@ -163,7 +163,7 @@ export default function How() {
                 {speechEnabled === false &&
                   "Not switched on. It would turn a spoken answer into text. For now, answers are typed."}
                 {speechEnabled === true &&
-                  "Turns a spoken answer into text, only after the speaker agrees. We delete the recording once the words are back and ask AssemblyAI to delete its transcript. Our copy goes when the answer is given, or within two days. On our free plan, AssemblyAI may use recordings to improve its products and train its models, and we cannot switch that off. Typing sends it nothing."}
+                  "Writes down a spoken answer while the person speaks, only after they agree. The voice goes from the browser straight to AssemblyAI's servers in the EU and never reaches us. AssemblyAI says it does not train its models on what those servers receive, but gives no date for deleting it. Typing sends it nothing."}
               </dd>
             </div>
             <div>

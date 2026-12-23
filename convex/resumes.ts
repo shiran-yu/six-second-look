@@ -6,7 +6,7 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { imageSize } from "./imageSize.ts";
 import { enforceLimit } from "./limits.ts";
-import { deleteFile, deleteLook, randomKey } from "./looks.ts";
+import { deleteFile, randomKey } from "./looks.ts";
 import { MOST_TERMS, MOST_TESTED_TERMS, termsOf, uncountFinishedLook } from "./results.ts";
 import { boxValidator, termKindValidator } from "./schema.ts";
 import { demoPages } from "../shared/demo/pages.ts";
@@ -341,7 +341,7 @@ export const clearPage = internalMutation({
       .query("looks")
       .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resumeId))
       .take(LOOK_BATCH);
-    for (const look of looks) await deleteLook(ctx, look._id);
+    for (const look of looks) await ctx.db.delete("looks", look._id);
 
     const films = await ctx.db
       .query("verdicts")
@@ -387,7 +387,7 @@ export const purgeExpired = internalMutation({
 });
 
 /**
- * Deletes uploads that never became a page, a voice note or a film: refused, abandoned or orphaned.
+ * Deletes uploads that never became a page or a film: refused, abandoned or orphaned.
  * Runs every two hours over the last three days, one batch at a time, oldest first.
  */
 export const sweepUploads = internalMutation({
@@ -416,7 +416,6 @@ export const sweepUploads = internalMutation({
   },
 });
 
-// A voice note keeps its file for two minutes at most, so an older recording is never in use.
 async function isUsed(ctx: MutationCtx, storageId: Id<"_storage">): Promise<boolean> {
   const page = await ctx.db
     .query("resumes")

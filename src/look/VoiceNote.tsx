@@ -1,126 +1,101 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "convex/react";
+import { useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { siteUrl } from "../session.ts";
+import { problemSentence } from "../results/problem.ts";
 import { Button } from "../ui/index.ts";
+import { listen } from "./liveWords.ts";
+import type { Listening } from "./liveWords.ts";
 
 const LONGEST_RECORDING_MS = 20_000;
-const LONGEST_WAIT_MS = 25_000;
-// Named, because a browser left to itself may call a recording a video. Safari has only the last.
-const AUDIO_TYPES = ["audio/webm", "audio/mp4"] as const;
-const TERMS = "https://www.assemblyai.com/legal/terms-of-service";
-const TYPE_INSTEAD = "That could not be written down. Type it instead.";
+const DATA_USE = "https://www.assemblyai.com/docs/data-retention-and-model-training";
+const TYPE_INSTEAD = "We could not hear that. Type it instead.";
 
 export interface VoiceNoteProps {
   ticket: string;
+  /** What is in the text field. Spoken words go after it. */
+  typed: string;
+  /** The new content of the field, each time words arrive or change. */
   onWords: (words: string) => void;
-  /** True from the first press until the words arrive or the note has failed. */
+  /** True from the first press until the last word is in or the note has failed. */
   onBusy: (busy: boolean) => void;
 }
 
 type Stage =
   | { name: "idle" }
-  | { name: "asking" } // the notice is shown, and nothing is recorded before a yes
+  | { name: "asking" } // the notice is shown, and nothing is heard before a yes
   | { name: "opening" } // the browser asks for the microphone
-  | { name: "recording" }
-  | { name: "writing" }
+  | { name: "listening" }
+  | { name: "finishing" } // the last words are on their way
   | { name: "done" }
   | { name: "failed"; problem: string };
 
-function switchOff(stream: MediaStream): void {
-  for (const track of stream.getTracks()) track.stop();
-}
-
 /** One spoken answer per look. The words land in the text field, where they can be corrected. */
-export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
+export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
   const [stage, setStage] = useState<Stage>({ name: "idle" });
-  const recorder = useRef<MediaRecorder | null>(null);
+  const listening = useRef<Listening | null>(null);
   const hasLeft = useRef(false);
   const block = useRef<HTMLDivElement>(null);
-  const note = useQuery(api.speech.get, stage.name === "writing" ? { ticket } : "skip");
+  const start = useAction(api.speech.start);
+
+  const isBusy = ["opening", "listening", "finishing"].includes(stage.name);
+  useEffect(() => onBusy(isBusy), [isBusy, onBusy]);
 
   useEffect(() => {
-    onBusy(stage.name === "recording" || stage.name === "writing");
-  }, [stage.name, onBusy]);
-
-  useEffect(() => {
-    if (stage.name !== "writing") return;
-    if (note?.status === "ready") {
-      onWords(note.transcript ?? "");
-      setStage({ name: "done" });
-    } else if (note?.status === "failed") {
-      setStage({ name: "failed", problem: note.error ?? TYPE_INSTEAD });
-    }
-  }, [stage.name, note, onWords]);
-
-  useEffect(() => {
-    if (stage.name !== "recording" && stage.name !== "writing") return;
-    const timer = setTimeout(
-      () => {
-        if (stage.name === "recording") recorder.current?.stop();
-        else setStage({ name: "failed", problem: TYPE_INSTEAD });
-      },
-      stage.name === "recording" ? LONGEST_RECORDING_MS : LONGEST_WAIT_MS,
-    );
+    if (stage.name !== "listening") return;
+    const timer = setTimeout(finish, LONGEST_RECORDING_MS);
     return () => clearTimeout(timer);
   }, [stage.name]);
 
   // The button that was pressed is gone, so focus moves to what replaced it.
   useEffect(() => {
-    const moves = ["asking", "opening", "recording", "writing"];
-    if (moves.includes(stage.name)) block.current?.focus();
+    if (["asking", "opening", "listening", "finishing"].includes(stage.name)) block.current?.focus();
   }, [stage.name]);
 
-  // Leaving the question switches the microphone off and sends nothing.
+  // Leaving the question switches the microphone off.
   useEffect(() => {
     hasLeft.current = false;
     return () => {
       hasLeft.current = true;
-      if (recorder.current === null) return;
-      recorder.current.onstop = null;
-      switchOff(recorder.current.stream);
+      listening.current?.drop();
     };
   }, []);
 
-  const send = async (recording: Blob) => {
-    setStage({ name: "writing" });
-    try {
-      // Only the notice leads to a recording, so the reviewer has agreed.
-      const address = siteUrl(`/api/voice?ticket=${encodeURIComponent(ticket)}&agreed=yes`);
-      const response = await fetch(address, {
-        method: "POST",
-        headers: { "Content-Type": recording.type },
-        body: recording,
-      });
-      if (response.ok) return;
-      const refusal = (await response.json()) as { error?: string };
-      setStage({ name: "failed", problem: refusal.error ?? TYPE_INSTEAD });
-    } catch {
-      setStage({ name: "failed", problem: TYPE_INSTEAD });
-    }
+  const finish = () => {
+    listening.current?.stop();
+    setStage({ name: "finishing" });
   };
 
   const record = async () => {
     setStage({ name: "opening" });
+    let microphone: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (hasLeft.current) {
-        switchOff(stream);
-        return;
-      }
-      const mimeType = AUDIO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-      const started = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
-      const pieces: Blob[] = [];
-      started.ondataavailable = (event) => pieces.push(event.data);
-      started.onstop = () => {
-        switchOff(stream);
-        void send(new Blob(pieces, { type: started.mimeType || AUDIO_TYPES[0] }));
-      };
-      started.start();
-      recorder.current = started;
-      setStage({ name: "recording" });
+      microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setStage({ name: "failed", problem: "The microphone is not available. Type it instead." });
+      return;
+    }
+    const before = typed.trim();
+    let heard = "";
+    try {
+      // Only the notice leads here, so the reviewer has agreed.
+      const { token } = await start({ ticket, agreed: true });
+      if (hasLeft.current) throw new Error("The question is gone");
+      const session = await listen({
+        microphone,
+        token,
+        onWords: (words) => {
+          heard = words;
+          onWords(`${before} ${words}`.trim());
+        },
+        onEnd: () =>
+          setStage(heard === "" ? { name: "failed", problem: TYPE_INSTEAD } : { name: "done" }),
+      });
+      listening.current = session;
+      if (hasLeft.current) session.drop();
+      else setStage({ name: "listening" });
+    } catch (error) {
+      for (const track of microphone.getTracks()) track.stop();
+      setStage({ name: "failed", problem: problemSentence(error, TYPE_INSTEAD) });
     }
   };
 
@@ -132,16 +107,18 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
   if (stage.name === "asking") {
     return (
       <div ref={block} className="notice look-focus stack stack--tight" tabIndex={-1}>
-        <p className="notice__title">Before you record</p>
+        <p className="notice__title">Before you speak</p>
         <p>
-          AssemblyAI turns your recording into text; then we delete our copy and ask them to delete
-          the transcript. <a href={TERMS} target="_blank" rel="noreferrer">Their terms</a> let them
-          use recordings to develop their products and train their AI models, and keep and use data
-          with identities removed as they like. Typing works just as well.
+          Your voice goes straight to AssemblyAI's servers in the EU, which write down your words as
+          you speak. The recording never reaches us. AssemblyAI says it does{" "}
+          <a href={DATA_USE} target="_blank" rel="noreferrer">
+            not train its models
+          </a>{" "}
+          on what those servers receive, but gives no date for deleting it. Typing works just as well.
         </p>
         <div className="cluster">
           <Button variant="quiet" onClick={() => void record()}>
-            Agree and record
+            Agree and speak
           </Button>
           <Button variant="quiet" onClick={typeInstead}>
             Type instead
@@ -158,15 +135,15 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
           Say it instead
         </Button>
       )}
-      {stage.name === "recording" && (
-        <Button variant="quiet" onClick={() => recorder.current?.stop()}>
-          Stop recording
+      {stage.name === "listening" && (
+        <Button variant="quiet" onClick={finish}>
+          Stop
         </Button>
       )}
       <p role="status" className="muted">
         {stage.name === "opening" && "Your browser may ask for the microphone."}
-        {stage.name === "recording" && "Recording, 20 seconds at most."}
-        {stage.name === "writing" && "Writing it down"}
+        {stage.name === "listening" && "Speak now, 20 seconds at most. Your words appear above."}
+        {stage.name === "finishing" && "Writing down the last words"}
         {stage.name === "done" && "Check the words and correct them if you need to."}
         {stage.name === "failed" && stage.problem}
       </p>
