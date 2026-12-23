@@ -355,6 +355,14 @@ export default function New() {
               Try it with a made-up resume
             </Button>
           )}
+          {read === null && isNewVersion && (
+            <p className="muted">
+              Trying it out?{" "}
+              <a href="/made-up-resume-2.pdf" download>
+                Here is a new version of the made-up resume.
+              </a>
+            </p>
+          )}
           {reading && <p role="status">Opening the page.</p>}
           {fileProblem !== null && <Notice tone="problem">{fileProblem}</Notice>}
         </section>

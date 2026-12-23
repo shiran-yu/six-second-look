@@ -14,19 +14,19 @@
 - **A clever guesser scores well.** Two AI readers who never saw the page guessed from the list alone and averaged 62 and 53 out of 100 on 12 invented resumes. The terms of a real page fit together, and the absent ones do not quite. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
 - **Some absent terms are not quite absent.** On the same 12 resumes, 7 of 60 absent terms were hinted at by the page, such as Python beside PySpark. Two AI readers judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
-- **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" for "Notary Public" is shown as named in part and not credited, and "payroll" for "Payroll processing" gets nothing. Answers given before 2026-12-23 are not marked for half names.
+- **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" for "Notary Public" is shown as named in part and not credited, and "payroll" for "Payroll processing" gets nothing. The words of a term count only when they stand together: "management of projects" names "Project management", and "management of several projects" does not. Answers given before 03:00 UTC on 2026-12-23 are not marked for half names.
 - **Covering a page and taking the look both need sight.** The page is a picture, and a screen reader cannot read it.
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
 - **Labels on the two blank sheets are moved a little** so that they do not cover each other. A term stands near its place, not exactly on it.
-- **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. The seconds left there follow the clock of the device.
-- **A photo or a scan gets no automatic covers.** It has no text to search, so the owner places every cover.
+- **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. The seconds left there follow the clock of the device. Use one tab for each example: two tabs with the same example follow each other's look.
+- **A photo or a scan gets no automatic covers and no marks.** It has no text to search, so the owner places every cover, and the results show counts but not where the terms stand.
 - **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.
 
 ## Partner services
 
 - **Firecrawl** has not been called from a running deployment yet. Pasted postings work without it.
-- **AssemblyAI** has only heard a synthetic voice in clear English on the live app. Spelled-out letters are its weak spot: "A C C A and" came back as "CCAN", and "C I M A" as "CIM" ([the records](tests/data/partner-runs.json)). We have not measured accents, noise or other languages. The free account starts five sessions a minute, so at busy times people are asked to type.
+- **AssemblyAI** has only heard a synthetic voice in clear English on the live app. Spelled-out letters are its weak spot: "A C C A and" came back as "a CCAN", and "C I M A" as "CIM" ([the records](tests/data/partner-runs.json)). In a second run of the same clip "Xero" came back as "zero". We have not measured accents, noise or other languages. The free account starts five sessions a minute, so at busy times people are asked to type. After 150 spoken answers in a day, everybody is asked to type until the next day. The app gives one token for each look, but in its 15 seconds one token can open more than one session.
 - **Hedra** is off. The wallet is not funded, and the app has made no film.
 
 ## Not built, on purpose

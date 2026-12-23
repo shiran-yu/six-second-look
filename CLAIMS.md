@@ -6,7 +6,7 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
-| The page is on screen for six seconds | MEASURED, 5.9 to 6.5 s in 34 browser walkthroughs up to 2026-12-23 01:16 UTC. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
+| The page is on screen for six seconds | MEASURED, 5.7 to 6.5 s in 37 browser walkthroughs up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
 | An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
 | Half-named terms are shown apart and not scored | MEASURED on 59 answers typed by an AI for the 3 examples and 12 invented resumes: 43 terms named in full, 32 in part, 3 of those absent terms, which are not shown. The same AI wrote the rule and judged the results. No person took part | `tests/unit/partly-named.test.ts`, `tests/convex/core.test.ts` |
@@ -22,8 +22,8 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 | A browser that opened one of the ten versions before is refused the next one | MEASURED | "someone who saw one of the ten versions before is refused" in `tests/convex/core.test.ts` |
 | The comparison of two versions never returns the picture, key or words of the version before | MEASURED | "the comparison gives places, and not the image, key or words of the version before" in `tests/convex/core.test.ts` |
 | Pasted posting text is not stored | MEASURED | "pasted text becomes terms, and the text itself is not stored" in `tests/convex/partners.test.ts` |
-| AssemblyAI writes down a spoken answer while the person speaks | One recorded streamed run on the live app, 2026-12-23 03:07 UTC, with a synthetic voice: the first words came 1.3 seconds after it began to speak, the last 1.4 seconds after it stopped. All words were right except the spelled-out "A C C A and", which came back as "CCAN". Two earlier records are of uploaded recordings, as the app worked before | `tests/data/partner-runs.json`, `tests/e2e/partners.ts`, `convex/speech.ts` |
-| Without the speaker's agreement no token is asked for, and a look gets one | MEASURED | "without agreement nothing is asked for, and agreeing afterwards still works" in `tests/convex/partners.test.ts` |
+| AssemblyAI writes down a spoken answer while the person speaks | One recorded streamed run on the live app, 2026-12-23 03:07 UTC, with a synthetic voice: the first words came 1.3 seconds after it began to speak, the last 1.4 seconds after it stopped. All words were right except the spelled-out "A C C A and", which came back as "a CCAN". Two earlier records are of uploaded recordings, as the app worked before | `tests/data/partner-runs.json`, `tests/e2e/partners.ts`, `convex/speech.ts` |
+| Without the speaker's agreement no token is asked for, and a look gets one | MEASURED | "without agreement nothing is asked for, and agreeing afterwards still works" and "a closed look gets one token, for the EU servers, and our key stays here" in `tests/convex/partners.test.ts` |
 | Firecrawl and Hedra are called as the code says | Tested against stand-ins, not against the services | `tests/convex/partners.test.ts` |
 | Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
 
