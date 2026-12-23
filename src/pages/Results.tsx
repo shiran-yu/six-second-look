@@ -154,8 +154,8 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
         </p>
         {script !== null && <HearIt script={script} />}
       </div>
-      <LiveReaders ownerKey={ownerKey} />
       {linkComesFirst && reviewLink}
+      <LiveReaders ownerKey={ownerKey} />
       <ResultsView results={results} imageUrl={results.imageUrl} />
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}

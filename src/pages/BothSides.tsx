@@ -96,6 +96,13 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
 
   return (
     <>
+      {/* First, so that it is in view beside the question, and under it on a phone. */}
+      {isAnswering && lit != null && (
+        <section className="stack stack--tight">
+          <h3>What the reader names, live</h3>
+          <LiveSheet page={lit} />
+        </section>
+      )}
       <ol className="both-steps" aria-live="polite">
         {doneSteps(look).map((step) => (
           <li key={step}>{step}</li>
@@ -113,12 +120,6 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
       {ticket !== null && (look?.state === "answered" || (isAnswering && look.remembered !== null)) && (
         <AskAgain ticket={ticket} />
       )}
-      {isAnswering && lit != null && (
-        <section className="stack stack--tight">
-          <h3>What the reader names, live</h3>
-          <LiveSheet page={lit} />
-        </section>
-      )}
       {look?.state === "answered" && (
         <iframe
           className="both-frame"
@@ -134,6 +135,8 @@ function Sides({ slug }: { slug: string }) {
   // After a reload the reader's page goes on with the same look, and so does this side.
   const [ticket, setTicket] = useState<string | null>(() => linkMemory(slug).read());
   const reader = useRef<HTMLIFrameElement>(null);
+  const look = useQuery(api.looks.state, ticket === null ? "skip" : { ticket });
+  const isRemembering = look?.state === "closed" && look.remembered === null;
 
   // The reader's page stores its ticket when the resume has arrived, and this window hears of it.
   useEffect(() => {
@@ -154,7 +157,7 @@ function Sides({ slug }: { slug: string }) {
         <h2>The reader</h2>
         <iframe
           ref={reader}
-          className="both-frame"
+          className={isRemembering ? "both-frame both-frame--first" : "both-frame"}
           title="The reader"
           src={`/look/${encodeURIComponent(slug)}`}
         />

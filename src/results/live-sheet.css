@@ -1,7 +1,7 @@
-/* Small enough that most of the sheet is on the screen while it fills in. */
+/* Small enough that all of the sheet is on the screen while it fills in. */
 .live-sheet {
   width: min(100%, 22rem);
-  width: min(100%, 22rem, max(15rem, calc((100svh - 20rem) * 210 / 297)));
+  width: min(100%, 22rem, max(15rem, calc((100svh - 24rem) * 210 / 297)));
 }
 
 .live-sheet figcaption {

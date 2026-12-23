@@ -69,7 +69,7 @@ export function Questions({
 
   const recall = useMutation(api.looks.recall);
   const light = useMutation(api.live.write);
-  const lastLight = useRef({ at: 0, words: "" });
+  const lastLight = useRef({ at: 0, words: "", isSpeaking: false });
   const answer = useMutation(api.looks.answer);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
@@ -89,14 +89,15 @@ export function Questions({
   // The owner's blank page fills in meanwhile. It is an extra, so a failure is nobody's problem.
   useEffect(() => {
     const words = remembered.trim();
-    if (memoryLocked || words === lastLight.current.words) return;
+    const last = lastLight.current;
+    if (memoryLocked || (words === last.words && voiceBusy === last.isSpeaking)) return;
     const send = () => {
-      lastLight.current = { at: Date.now(), words };
-      light({ ticket, words }).catch(() => {});
+      lastLight.current = { at: Date.now(), words, isSpeaking: voiceBusy };
+      light({ ticket, words, isSpeaking: voiceBusy }).catch(() => {});
     };
-    const timer = setTimeout(send, Math.max(0, lastLight.current.at + LIGHT_EVERY_MS - Date.now()));
+    const timer = setTimeout(send, Math.max(0, last.at + LIGHT_EVERY_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [remembered, memoryLocked, ticket, light]);
+  }, [remembered, voiceBusy, memoryLocked, ticket, light]);
 
   const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
     setTappedTermIds((current) => {

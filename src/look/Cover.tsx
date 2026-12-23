@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { isFramed } from "../router.tsx";
 import { Button, Notice, StopwatchRing } from "../ui/index.ts";
 import { NO_MICROPHONE, VoiceTerms } from "./VoiceNote.tsx";
 
@@ -98,10 +99,12 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
             </div>
           )}
           <div ref={choices} className="stack stack--tight">
-            <p className="look-cover__note look-cover__turn">
-              Turn your phone sideways first. The page is larger that way. Unlock rotation if it
-              does not turn.
-            </p>
+            {!isFramed && (
+              <p className="look-cover__note look-cover__turn">
+                Turn your phone sideways first. The page is larger that way. Unlock rotation if it
+                does not turn.
+              </p>
+            )}
             <p className="visually-hidden">
               The resume is a picture, so a screen reader cannot read it, and the questions cannot be
               answered without seeing it.

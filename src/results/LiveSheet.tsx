@@ -19,6 +19,7 @@ export function LiveSheet({ page }: { page: LitPage }) {
 
   return (
     <figure className="live-sheet stack stack--tight">
+      <figcaption role="status">{words}</figcaption>
       {/* On a photo or a scan no term has a known place, and an empty sheet would say "nothing". */}
       {(placed.length > 0 || names === "") && (
         <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
@@ -30,7 +31,6 @@ export function LiveSheet({ page }: { page: LitPage }) {
           />
         </Sheet>
       )}
-      <figcaption role="status">{words}</figcaption>
     </figure>
   );
 }

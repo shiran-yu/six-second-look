@@ -140,3 +140,14 @@ test("a term without a known place is named, without a box", async () => {
   const [page] = await t.query(api.live.forOwner, { ownerKey: OWNER });
   expect(page?.terms).toMatchObject([{ label: "Python", box: null }]);
 });
+
+test("a term that was heard stays while the person speaks, and the final words decide", async () => {
+  const { t, lit } = await startWithLook();
+  const hear = (words: string, isSpeaking: boolean) =>
+    t.mutation(api.live.write, { ticket: TICKET, words, isSpeaking });
+  await hear("python", true);
+  await hear("pie on and terraform", true);
+  expect(await lit()).toEqual(["Python", "Terraform"]);
+  await hear("pie on and terraform", false);
+  expect(await lit()).toEqual(["Terraform"]);
+});

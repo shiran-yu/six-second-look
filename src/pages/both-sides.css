@@ -9,6 +9,11 @@
   border-width: 1px 0;
 }
 
+/* The first question is short. On a phone the owner's side then shows under it. */
+.both-frame--first {
+  height: min(85svh, 25rem);
+}
+
 /* On a phone the newest line comes first, because the ones below are off the screen. */
 .both-steps {
   display: flex;
@@ -26,7 +31,8 @@
     flex-direction: column;
   }
 
-  .both-frame {
+  .both-frame,
+  .both-frame--first {
     width: 100%;
     height: max(70vh, calc(100vh - 17rem));
     height: max(70svh, calc(100svh - 17rem));

@@ -68,8 +68,8 @@
   }
 }
 
-/* A phone on its side: wide paper with the ring beside the words, so the button stays in view. */
-@media (max-height: 30rem) and (orientation: landscape) {
+/* A phone on its side, or a frame of /both: wide paper with the ring beside the words, so the button stays in view. */
+@media (max-height: 36rem) and (orientation: landscape) {
   .look-paper {
     width: 100%;
     aspect-ratio: auto;

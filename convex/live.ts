@@ -26,12 +26,14 @@ const litPageValidator = v.object({
 
 /** The browser calls this about once a second while the first answer is being written. */
 export const write = mutation({
-  args: { ticket: v.string(), words: v.string() },
+  args: { ticket: v.string(), words: v.string(), isSpeaking: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { ticket, words }) => {
+  handler: async (ctx, { ticket, words, isSpeaking }) => {
     const look = await lookToAnswer(ctx, ticket);
     if (look.remembered !== undefined) return null;
     const lit = await litBy(ctx, look, words.slice(0, MOST_REMEMBERED_CHARACTERS));
+    // Words still being heard change back and forth, so a term goes out only when they are final.
+    if (isSpeaking === true) lit.litTermIds = [...new Set([...(look.litTermIds ?? []), ...lit.litTermIds])];
     const isSame = lit.litTermIds.join() === (look.litTermIds ?? []).join();
     // Every write runs the owner's query again, so one that changes nothing is skipped.
     if (isSame && lit.litAt < (look.litAt ?? 0) + STILL_THERE_EVERY_MS) return null;
