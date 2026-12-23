@@ -4,9 +4,10 @@ import { FEWEST_ANSWERS_FOR_REVEAL } from "../look/words.ts";
 import { GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.ts";
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
 import { BlankPaper } from "./BlankPaper.tsx";
+import { SavePicture } from "./SavePicture.tsx";
 import { Switch } from "./Switch.tsx";
 import type { Results, TermResult } from "./types.ts";
-import { namedExtras, stuckTerms, termReadout } from "./words.ts";
+import { answerers, namedExtras, stuckTerms, termReadout } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -114,6 +115,7 @@ export function MarkedPage({
     .filter((sentence) => sentence !== null)
     .join(" ");
   // Hiding the samples can leave no dots to draw while the switch is still on.
+  const remembered = placed.filter(({ term }) => term.remembered > 0);
   const glancesVisible = isWhole && showGlances && glances.length > 0;
 
   return (
@@ -138,15 +140,13 @@ export function MarkedPage({
         )}
         {image === "ready" && stuck !== null && (
           <BlankPaper
-            terms={placed
-              .filter(({ term }) => term.remembered > 0)
-              .map(({ term, box }) => ({
-                id: term.termId,
-                label: term.label,
-                box,
-                strength: term.remembered / term.shown,
-                note: countOf(term),
-              }))}
+            terms={remembered.map(({ term, box }) => ({
+              id: term.termId,
+              label: term.label,
+              box,
+              strength: term.remembered / term.shown,
+              note: countOf(term),
+            }))}
             pageWidth={results.pageWidth}
             pageHeight={results.pageHeight}
             isOff={isWhole}
@@ -210,6 +210,25 @@ export function MarkedPage({
 
       {stuck !== null && (
         <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+      )}
+      {results.kind === "user" && stuck !== null && remembered.length > 0 && (
+        <div>
+          <SavePicture
+            picture={{
+              heading: `${answerers(results.realCount, "user")} saw a resume for six seconds. This is what stuck.`,
+              foot: "Named or picked after the look.",
+              terms: remembered.map(({ term, box }) => ({
+                id: term.termId,
+                label: term.label,
+                box,
+                strength: term.remembered / term.shown,
+                note: `${term.remembered} of ${term.shown}`,
+              })),
+              pageWidth: results.pageWidth,
+              pageHeight: results.pageHeight,
+            }}
+          />
+        </div>
       )}
       {isWhole && glances.length > 0 && (
         <Switch

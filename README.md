@@ -57,6 +57,8 @@ What this cannot stop: a screenshot, a second phone, or someone asking for anoth
 
 "Six seconds" comes from an eye-tracking study whose methods are disputed. Here it is a short, fixed first look, not a claim about how recruiters read. The "How it works" page links the study and a critique.
 
+The blank page can be saved as a picture to send: the words and counts on it, and never the resume. It is drawn in the browser ([`src/results/picture.ts`](src/results/picture.ts)).
+
 ## A room
 
 `/room` puts one page in front of many people at once ([`convex/rooms.ts`](convex/rooms.ts)). The host's screen shows a code. Phones that open it wait, and one press on the host's screen reaches all of them through the same live query, so they count down together. Each phone then takes an ordinary look with its own ticket. When somebody has sent the first answer, the big screen marks the places of the terms it names. It shows nothing while they write, because a mark would confirm a guess. The words come when everyone is done, or when the host asks for them, because they would prompt whoever is still answering. A room takes 60 people and closes after three hours.

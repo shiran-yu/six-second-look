@@ -3,7 +3,7 @@
 // with the test robot's key, so its answers never appear among those of visitors. The first example is
 // read from this folder, so the site has to show the same version of it.
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import type { Browser, Frame, Page } from "playwright-core";
@@ -141,6 +141,18 @@ async function look(
   return seconds;
 }
 
+/** Presses "Save as a picture" and checks that a whole PNG of the right size arrives. */
+async function savedPicture(page: Page, name: string): Promise<void> {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save as a picture" }).click(),
+  ]);
+  const png = readFileSync(await download.path());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350], "the picture is 1080 by 1350");
+  assert.ok(png.length > 20_000, "something is drawn on it");
+  if (pictures !== undefined) await download.saveAs(`${pictures}/${name}.png`);
+}
+
 /** From the end of the first answer to the last button. */
 async function answerRest(
   page: Page,
@@ -234,6 +246,8 @@ async function demo(): Promise<void> {
   await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
   await noSidewaysScroll(page, "the reveal");
+  await savedPicture(page, "demo-card");
+
   // Below three real answers the reveal gives their number and a link, not the results.
   const answers = page.locator(".results-answers");
   const tooFew = page.getByText("The results show here from 3 answers on.");
@@ -498,6 +512,8 @@ async function room(screen: Page, named: string): Promise<void> {
   await screen.locator(".room-terms li").filter({ hasText: named }).getByText("2 of 2").waitFor();
   await screen.waitForTimeout(1_500);
   await picture(screen, "room-words");
+  await checkLabels(screen, ".room .sheet", "on the big screen");
+  await savedPicture(screen, "room-card");
   await screen.getByRole("switch", { name: "Show the whole page" }).check();
   await screen.waitForTimeout(1_000);
   await picture(screen, "room-whole");

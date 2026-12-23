@@ -1,0 +1,105 @@
+// The blank page with what stuck, as a picture to send. It is drawn in the browser and goes nowhere.
+
+import { labelPlaces } from "./labelPlaces.ts";
+import type { StuckLabel } from "./StuckLabels.tsx";
+
+// The colours of tokens.css. A canvas cannot read them, and a picture has no dark mode.
+const DESK = "#e2e5e9";
+const PAPER = "#ffffff";
+const RIM = "#b3bac2";
+const INK = "#14171a";
+const INK_SOFT = "#474e56";
+const TEXT = '"Atkinson Hyperlegible Next", system-ui, sans-serif';
+
+const WIDTH = 1080;
+const HEIGHT = 1350;
+const MARGIN = 64;
+const HEADING = 60; // px, and the rest follows from it
+const LABEL_SIZE = 0.052; // a share of the paper's width, a little more than on screen
+
+export interface StuckPicture {
+  heading: string;
+  /** The line at the foot, before the address. */
+  foot: string;
+  terms: readonly StuckLabel[];
+  pageWidth: number;
+  pageHeight: number;
+}
+
+/** Words on as many lines as they need. `widthOf` measures a line. */
+export function wrapped(text: string, most: number, widthOf: (line: string) => number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const line = lines.at(-1);
+    if (line !== undefined && widthOf(`${line} ${word}`) <= most) lines[lines.length - 1] = `${line} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+export async function drawPicture(picture: StuckPicture): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const pen = canvas.getContext("2d");
+  if (pen === null) throw new Error("This browser cannot draw a picture.");
+  await document.fonts.load(`700 ${HEADING}px ${TEXT}`);
+
+  pen.fillStyle = DESK;
+  pen.fillRect(0, 0, WIDTH, HEIGHT);
+  pen.textBaseline = "alphabetic";
+  pen.fillStyle = INK;
+  pen.font = `700 ${HEADING}px ${TEXT}`;
+  const lines = wrapped(picture.heading, WIDTH - 2 * MARGIN, (line) => pen.measureText(line).width);
+  lines.forEach((line, index) => pen.fillText(line, MARGIN, MARGIN + HEADING * (0.85 + index * 1.15)));
+
+  const top = MARGIN + HEADING * 1.15 * lines.length + 36;
+  const bottom = HEIGHT - MARGIN - 64;
+  const ratio = picture.pageWidth / picture.pageHeight;
+  const width = Math.min(WIDTH - 2 * MARGIN, (bottom - top) * ratio);
+  const height = width / ratio;
+  const left = (WIDTH - width) / 2;
+  pen.fillStyle = RIM;
+  pen.fillRect(left - 2, top - 2, width + 4, height + 6);
+  pen.fillStyle = PAPER;
+  pen.fillRect(left, top, width, height);
+
+  const size = LABEL_SIZE * width;
+  for (const place of labelPlaces(picture.terms, ratio, LABEL_SIZE)) {
+    const x = left + place.x * width;
+    const y = top + place.y * height;
+    pen.font = `600 ${size}px ${TEXT}`;
+    const written = Math.min(pen.measureText(place.label).width, width * 0.9);
+    if (place.tone === "untested") {
+      pen.fillStyle = INK;
+      pen.fillRect(x, y + size * 1.32, written + size * 0.6, 3);
+    } else {
+      pen.fillStyle = `rgb(255 229 0 / ${Math.min(1, place.strength)})`;
+      pen.fillRect(x, y + size * 0.1, written + size * 0.6, size * 1.25);
+    }
+    pen.fillStyle = INK;
+    pen.fillText(place.label, x + size * 0.3, y + size * 1.06, written);
+
+    if (place.note === undefined) continue;
+    pen.font = `600 ${size * 0.62}px ${TEXT}`;
+    const noteWidth = pen.measureText(place.note).width + size * 0.5;
+    const noteX =
+      place.noteSide === "left" ? x - noteWidth - 8 : place.noteSide === "right" ? x + written + size * 0.6 + 8 : x;
+    const noteY = place.noteSide === "above" ? y - size * 0.8 : y + size * 0.25;
+    pen.fillStyle = INK;
+    pen.fillRect(noteX, noteY, noteWidth, size * 0.9);
+    pen.fillStyle = PAPER;
+    pen.fillText(place.note, noteX + size * 0.25, noteY + size * 0.67);
+  }
+
+  pen.font = `500 30px ${TEXT}`;
+  pen.fillStyle = INK_SOFT;
+  pen.fillText(picture.foot, MARGIN, HEIGHT - MARGIN);
+  pen.fillStyle = INK;
+  pen.textAlign = "right";
+  pen.fillText(window.location.host, WIDTH - MARGIN, HEIGHT - MARGIN);
+
+  return await new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob === null ? reject(new Error("The picture is empty.")) : resolve(blob)), "image/png");
+  });
+}

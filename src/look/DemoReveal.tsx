@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { BlankPaper } from "../results/BlankPaper.tsx";
+import { SavePicture } from "../results/SavePicture.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
@@ -137,6 +138,17 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               <Button variant="quiet" onClick={onAnother}>
                 Look at another one
               </Button>
+            )}
+            {canBlank && stuck.length > 0 && (
+              <SavePicture
+                picture={{
+                  heading: "I saw a resume for six seconds. This is what stuck.",
+                  foot: "The resume is made up.",
+                  terms: stuck,
+                  pageWidth: reveal.pageWidth,
+                  pageHeight: reveal.pageHeight,
+                }}
+              />
             )}
           </div>
           <dl className="look-lists">

@@ -4,6 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { problemSentence } from "../results/problem.ts";
 import { BlankPaper } from "../results/BlankPaper.tsx";
+import { SavePicture } from "../results/SavePicture.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { OpenRoom } from "../room/OpenRoom.tsx";
 import { QrCode } from "../room/QrCode.tsx";
@@ -104,7 +105,22 @@ function RoomPaper({ room, hasWords }: PaperProps) {
           />
         )}
       </Sheet>
-      {hasWords && canBeBlank && <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />}
+      {hasWords && canBeBlank && (
+        <div className="cluster">
+          <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+          {named.length > 0 && (
+            <SavePicture
+              picture={{
+                heading: `${people(total)} saw a resume for six seconds. This is what stuck.`,
+                foot: room.kind === "demo" ? "From memory. The resume is made up." : "Named from memory.",
+                terms: named,
+                pageWidth: room.pageWidth,
+                pageHeight: room.pageHeight,
+              }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
