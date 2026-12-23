@@ -1,6 +1,6 @@
 // Scores one answer, sums up many, and writes the spoken summary.
 
-import { namedTerms } from "./terms.ts";
+import { namedTerms, partlyNamedTerms } from "./terms.ts";
 
 export type Call = "yes" | "maybe" | "no";
 
@@ -75,6 +75,20 @@ export function recalledTerms(
     ),
   );
   return terms.filter((term) => named.has(term.label)).map((term) => term.id);
+}
+
+// Ids of the terms they named only a telling part of. Not scored.
+export function partlyNamed(
+  text: string,
+  terms: readonly { id: string; label: string }[],
+): string[] {
+  const partly = new Set(
+    partlyNamedTerms(
+      terms.map((term) => term.label),
+      text,
+    ),
+  );
+  return terms.filter((term) => partly.has(term.label)).map((term) => term.id);
 }
 
 // Sample answers are shown but never counted.

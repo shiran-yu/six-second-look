@@ -60,8 +60,8 @@ async function noSidewaysScroll(page: Page, where: string): Promise<void> {
   assert.ok(extra <= 0, `${where} scrolls sideways by ${extra} px`);
 }
 
-/** From the press to the last answer. Returns how long the page was on screen. */
-async function look(page: Page, name: string, words: string, chips: number): Promise<number> {
+/** From the press to the last answer. `unpicked` is a term to leave alone. Returns how long the page was on screen. */
+async function look(page: Page, name: string, words: string, chips: number, unpicked?: string): Promise<number> {
   await page.getByRole("button", { name: "Show me the resume" }).click();
   const resume = page.locator("main img").first();
   await resume.waitFor();
@@ -88,7 +88,8 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
   await page.getByRole("button", { name: "Next" }).click();
   const chipButtons = page.locator("button[aria-pressed]");
   await chipButtons.first().waitFor();
-  for (let index = 0; index < chips; index += 1) await chipButtons.nth(index).click();
+  const toPick = unpicked === undefined ? chipButtons : chipButtons.filter({ hasNotText: unpicked });
+  for (let index = 0; index < chips; index += 1) await toPick.nth(index).click();
   await picture(page, `${name}-question-3`);
   await page.getByRole("button", { name: "Next" }).click();
   await page.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
@@ -118,8 +119,10 @@ async function demo(): Promise<void> {
   const labelOf = (kind: string) => demoPages[0]?.terms.find((term) => term.kind === kind)?.label;
   const [tested, untested] = [labelOf("target"), labelOf("extra")];
   assert.ok(tested !== undefined && untested !== undefined, "the first example has both kinds");
-  // One of seven terms typed and four tapped leave at least two that were missed.
-  const seconds = await look(page, "demo", `${tested}, and something with ${untested}`, 4);
+  const halfNamed = "Immediate Life Support";
+  assert.ok(demoPages[0]?.terms.some((term) => term.kind === "target" && term.label === halfNamed));
+  // One of seven terms typed and four tapped leave at least two that were missed or named in part.
+  const seconds = await look(page, "demo", `${tested}, life support, and something with ${untested}`, 4, halfNamed);
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
   await page.getByRole("heading", { name: /You caught/ }).waitFor();
 
@@ -129,6 +132,8 @@ async function demo(): Promise<void> {
   await namedList.getByText(untested, { exact: true }).waitFor();
   const fromMemory = page.locator(".look-lists > div").filter({ hasText: "before you saw the list" });
   await fromMemory.getByText(tested, { exact: true }).waitFor();
+  await page.locator(".look-lists > div").filter({ hasText: "You wrote part of this" }).getByText(halfNamed).waitFor();
+  assert.equal(await page.locator(".look-lists dd").filter({ hasText: halfNamed }).count(), 1, "it is not among the missed ones");
   await page.waitForTimeout(2_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
@@ -247,7 +252,7 @@ async function ownPage(): Promise<void> {
   await picture(friend, "friend-start");
   await noSidewaysScroll(friend, "the friend's start");
   const words = `Something with month-end and ${named}`;
-  await look(friend, "friend", words, 4);
+  await look(friend, "friend", words, 4, "month-end close");
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
   await friend.getByText("named without help:").waitFor();
   await picture(friend, "friend-thanks", true);
@@ -255,6 +260,12 @@ async function ownPage(): Promise<void> {
   // No reload: the answer has to arrive by itself.
   await owner.getByText(words).waitFor();
   await owner.getByRole("heading", { name: "Named without help" }).waitFor();
+  // Half named, so the row says so and the headline does not say that nobody named it.
+  const halfNamedRow = owner.locator(".results-term").filter({ hasText: /month-end close/i });
+  await halfNamedRow.getByText("1 named part of it").waitFor();
+  assert.doesNotMatch((await owner.getByRole("heading", { name: /1 person has looked/ }).textContent()) ?? "", /month-end/i);
+  await halfNamedRow.scrollIntoViewIfNeeded();
+  await picture(owner, "owner-half-named");
   await picture(owner, "owner-results", true);
 
   await friend.goto(reviewLink);

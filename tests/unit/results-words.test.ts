@@ -24,6 +24,7 @@ function target(label: string, shown: number, remembered: number, recalled = 0):
     tapped: remembered - recalled,
     recalled,
     remembered,
+    partly: 0,
     notReached: 0,
     sampleShown: 0,
     sampleTapped: 0,
@@ -39,6 +40,7 @@ function decoy(label: string, shown: number, tapped: number): TermCounts {
     tapped,
     recalled: 0,
     remembered: tapped,
+    partly: 0,
     notReached: 0,
     sampleShown: 0,
     sampleTapped: 0,
@@ -331,4 +333,14 @@ test("the verdict names no least remembered term when every term ties", () => {
   assert.ok(script !== null);
   assert.doesNotMatch(script, /Least noticed/);
   assert.match(script, /They remembered SQL and Python best\./);
+});
+
+test("a term that someone named a part of is not called forgotten", () => {
+  const partly = { ...target("Month-end close", 1, 0), partly: 1 };
+  const words = headline(totals(1, 1, 0, 0.5, [target("Xero", 1, 1), partly, target("ACCA", 1, 0)]));
+  assert.match(words, /They did not name or pick ACCA\.$/);
+  assert.doesNotMatch(headline(totals(1, 1, 0, 0, [partly, target("ACCA", 1, 0)])), /any of the terms|Month-end/);
+  assert.equal(termNote(partly), "1 named part of it");
+  assert.equal(termReadout(partly), "Month-end close: remembered by 0 of 1. 1 named part of it.");
+  assert.equal(termNote({ ...target("Month-end close", 3, 1), partly: 2 }), "2 more named part of it");
 });

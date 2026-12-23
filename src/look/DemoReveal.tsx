@@ -36,8 +36,9 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const remembered = targets.filter(cameUp);
   const fromMemory = remembered.filter((term) => term.recalled);
   const fromList = remembered.filter((term) => !term.recalled);
-  const notReached = targets.filter(isNotReached);
-  const missed = targets.filter((term) => !cameUp(term) && term.reached);
+  const inPart = targets.filter((term) => term.partly);
+  const notReached = targets.filter((term) => isNotReached(term) && !term.partly);
+  const missed = targets.filter((term) => !cameUp(term) && !term.partly && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
   const missedOther = missed.filter((term) => !term.asked);
   const extras = reveal.terms.filter((term) => term.kind === "extra");
@@ -111,6 +112,19 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                       {term.label}
                     </Mark>
                   ))}
+                </dd>
+              </div>
+            )}
+            {inPart.length > 0 && (
+              <div>
+                <dt>
+                  You wrote part of {inPart.length === 1 ? "this" : "these"}. Only the whole term
+                  counts
+                </dt>
+                <dd>
+                  {inPart
+                    .map((term) => (term.asked ? `${term.label} (asked by the posting)` : term.label))
+                    .join(", ")}
                 </dd>
               </div>
             )}
@@ -203,6 +217,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                     hits: reveal.hits,
                     targets: reveal.targets,
                     extras: extras.length,
+                    inPart: inPart.length,
                     notReached: notReached.length,
                   },
                   isWhole,

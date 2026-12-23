@@ -107,6 +107,7 @@ const resultsValidator = v.object({
       tapped: v.number(),
       recalled: v.number(),
       remembered: v.number(), // people who tapped it, named it, or both
+      partly: v.number(), // people who named a part of it and did not pick it
       notReached: v.number(), // people who missed it and never had it on screen
       sampleShown: v.number(),
       sampleTapped: v.number(),
@@ -289,7 +290,10 @@ async function resultsOf(
       tapped: real.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
       recalled: real.filter((answer) => answer.recalledTermIds.includes(term._id)).length,
       remembered: real.filter((answer) => cameUp(term, answer)).length,
-      notReached: real.filter((answer) => !cameUp(term, answer) && !wasReached(term, answer)).length,
+      partly: real.filter((answer) => namedInPart(term, answer)).length,
+      notReached: real.filter(
+        (answer) => !cameUp(term, answer) && !namedInPart(term, answer) && !wasReached(term, answer),
+      ).length,
       sampleShown: samples.length,
       sampleTapped: samples.filter((answer) => answer.tappedTermIds.includes(term._id)).length,
     })),
@@ -297,6 +301,11 @@ async function resultsOf(
     summary: summarise(rows),
     comparison: await comparisonOf(ctx, resume, terms, real),
   };
+}
+
+/** Named in part from memory, and not picked from the list. */
+export function namedInPart(term: Doc<"terms">, answer: Doc<"answers">): boolean {
+  return answer.partlyTermIds?.includes(term._id) === true && !cameUp(term, answer);
 }
 
 // Tapped, named from memory, or both.

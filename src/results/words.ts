@@ -14,7 +14,8 @@ export type TermCounts = {
   tapped: number;
   recalled: number;
   remembered: number; // tapped, named, or both
-  notReached: number; // not remembered, and never on screen
+  partly: number; // named in part, and not tapped
+  notReached: number; // neither of these, and never on screen
   sampleShown: number;
   sampleTapped: number;
 };
@@ -146,7 +147,7 @@ function reachedSentence(
 
   // Terms the posting asks for matter most, so they are named first.
   const forgotten = answered
-    .filter((term) => term.remembered === 0)
+    .filter((term) => term.remembered === 0 && term.partly === 0)
     .sort((first, second) => Number(second.asked) - Number(first.asked));
   const nobody = nobodyRemembered(all, kind);
   const [first, second, ...others] = forgotten;
@@ -299,6 +300,10 @@ export function comparisonGroups(
   ].filter((group) => group.rows.length > 0);
 }
 
+function partlyWords({ partly, remembered }: TermCounts): string {
+  return `${partly} ${remembered > 0 ? "more " : ""}named part of it`;
+}
+
 /** One term's numbers, for the line under the page and for the mark's accessible name. */
 export function termReadout(term: TermCounts): string {
   if (term.shown === 0) return `${term.label}: no answers yet.`;
@@ -307,6 +312,7 @@ export function termReadout(term: TermCounts): string {
   }
   const sentences = [`${term.label}: remembered by ${term.remembered} of ${term.shown}.`];
   if (term.recalled > 0) sentences.push(`${term.recalled} named it before seeing the list.`);
+  if (term.partly > 0) sentences.push(`${partlyWords(term)}.`);
   if (term.notReached > 0) {
     sentences.push(`${term.notReached} of ${term.shown} never scrolled this far.`);
   }
@@ -319,6 +325,7 @@ export function termNote(term: TermCounts): string | undefined {
   if (term.asked) notes.push("the posting asks for this");
   // An extra is listed because it was named, and its meter gives that count.
   if (term.recalled > 0 && term.kind !== "extra") notes.push(`named from memory by ${term.recalled}`);
+  if (term.partly > 0) notes.push(partlyWords(term));
   if (term.notReached > 0) notes.push(`${term.notReached} of ${term.shown} never scrolled this far`);
   return notes.length === 0 ? undefined : notes.join(", ");
 }

@@ -380,6 +380,45 @@ test("a decoy named from memory is one false alarm, tapped as well or not", asyn
   });
 });
 
+test("a term named in part is stored and shown apart, and changes no score", async () => {
+  const t = startBackend();
+  const page = newPage(await storeFile(t, PAGE_BYTES, "image/webp"));
+  const { slug, ownerKey } = await t.mutation(api.resumes.create, {
+    ...page,
+    terms: [
+      ...page.terms,
+      { label: "Month-end close", kind: "target", asked: true, box: { x: 0.1, y: 0.9, width: 0.2, height: 0.02 } },
+      { label: "Balance sheet reconciliations", kind: "decoy", asked: false },
+    ],
+  });
+  const words = "Python, something with month-end and balance sheets";
+  const inPart = async (reviewer: string, labels: string[]) => {
+    const ticket = await seePage(t, slug, reviewer, words);
+    const tapped = await chipIds(t, ticket, labels);
+    await t.mutation(api.looks.answer, { ...answerWith(ticket, tapped), onScreen: { top: 0, bottom: 0.8 } });
+    const reveal = await t.query(api.looks.reveal, { ticket });
+    return { ...reveal, inPart: reveal?.terms.filter((term) => term.partly).map((term) => term.label) };
+  };
+  expect(await inPart("reviewer-who-names-a-part", [])).toMatchObject({
+    inPart: ["Month-end close"],
+    hits: 1,
+    falseAlarms: 0,
+    score: 0.2,
+  });
+  expect(await inPart("reviewer-who-picks-it-too", ["Month-end close"])).toMatchObject({ inPart: [], hits: 2 });
+
+  const countsOf = async (label: string) =>
+    (await t.query(api.results.forOwner, { ownerKey }))?.terms.find((term) => term.label === label);
+  expect(await countsOf("Month-end close")).toMatchObject({ partly: 1, remembered: 1, notReached: 0 });
+  expect(await countsOf("Balance sheet reconciliations")).toMatchObject({ partly: 0, remembered: 0 });
+
+  // Answers from before this field was stored.
+  await t.run(async (ctx) => {
+    for (const { _id } of await ctx.db.query("answers").take(5)) await ctx.db.patch("answers", _id, { partlyTermIds: undefined });
+  });
+  expect(await countsOf("Month-end close")).toMatchObject({ partly: 0, remembered: 1, notReached: 1 });
+});
+
 test("a missed term that was never on screen is not reached, and the score stays the same", async () => {
   const t = startBackend();
   const { slug, ownerKey } = await createUserPage(t);
