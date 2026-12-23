@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Mark } from "../ui/index.ts";
 import type { FractionalBox } from "../ui/index.ts";
-import { labelPlaces } from "./labelPlaces.ts";
+import { fittingSize, labelPlaces } from "./labelPlaces.ts";
 import type { NoteSide } from "./labelPlaces.ts";
 import "./stuck-labels.css";
 
@@ -22,23 +22,25 @@ export interface StuckLabelsProps {
   /** The size of the page, as given to Sheet. */
   pageWidth: number;
   pageHeight: number;
-  /** Size of the letters as a share of the sheet's width. */
+  /** Size of the letters as a share of the sheet's width. Many terms make it smaller. */
   size: number;
   /** Puts the written term into something else, such as a button. */
   renderLabel?: (term: StuckLabel, written: ReactNode) => ReactNode;
 }
 
-function notePlace(side: NoteSide, y: number): CSSProperties {
-  if (side === "right") return { left: "100%", top: "0.1em" };
-  if (side === "left") return { right: "100%", top: "0.1em" };
-  return y < 0.05 ? { left: 0, top: "100%" } : { left: 0, bottom: "100%" };
-}
+const NOTE_PLACES: Record<NoteSide, CSSProperties> = {
+  right: { left: "100%", top: "0.1em" },
+  left: { right: "100%", top: "0.1em" },
+  above: { left: 0, bottom: "100%" },
+};
 
 /** A child of Sheet: the terms written near their places, large enough to read. */
-export function StuckLabels({ terms, pageWidth, pageHeight, size, renderLabel }: StuckLabelsProps) {
+export function StuckLabels({ terms, pageWidth, pageHeight, size: most, renderLabel }: StuckLabelsProps) {
+  const ratio = pageWidth / pageHeight;
+  const size = fittingSize(terms, ratio, most);
   return (
     <>
-      {labelPlaces(terms, pageWidth / pageHeight, size).map(({ x, y, noteSide, ...term }) => {
+      {labelPlaces(terms, ratio, size).map(({ x, y, noteSide, ...term }) => {
         const written = (
           <Mark tone={term.tone ?? "remembered"} strength={term.strength}>
             {term.label}
@@ -52,7 +54,7 @@ export function StuckLabels({ terms, pageWidth, pageHeight, size, renderLabel }:
           >
             {renderLabel === undefined ? written : renderLabel(term, written)}
             {term.note !== undefined && (
-              <span className="highlight__label" style={notePlace(noteSide, y)}>
+              <span className="highlight__label" style={NOTE_PLACES[noteSide]}>
                 {term.note}
               </span>
             )}

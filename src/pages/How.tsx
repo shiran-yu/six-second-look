@@ -117,7 +117,7 @@ export default function How() {
             </li>
             <li>
               A room keeps the random key of each browser in it, how far each one is and which terms
-              its first answer named. The big screen shows counts and no names. That goes when the host closes the
+              its first answer named. The big screen shows counts and no names, and the host can show the page there once everyone has answered or the words are up. That goes when the host closes the
               room, or within an hour after its three hours are over. The answers stay with the page.
             </li>
             <li>

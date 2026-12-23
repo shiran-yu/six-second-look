@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
 import { tooFewAnswersWords } from "../../src/look/words.ts";
-import { labelPlaces } from "../../src/results/labelPlaces.ts";
+import { fittingSize, labelPlaces } from "../../src/results/labelPlaces.ts";
 import { sheetsWords, stuckTerms } from "../../src/results/words.ts";
 import type { FractionalBox } from "../../src/ui/index.ts";
 
@@ -153,6 +153,54 @@ test("a crowd at the foot of the sheet is pushed up together, in the order of th
   assert.equal(labelPlaces([...crowd, apart], A4).find((term) => term.label === "ACCA")?.y, alone?.y);
 });
 
+/** Labels that share a spot with another one, each with the note beside or above it. */
+function covered(placed: ReturnType<typeof labelPlaces>, ratio: number, size: number): string[] {
+  const taken = placed.map(({ label, x, y, width, noteSide }) => ({
+    label,
+    from: noteSide === "left" ? x - 0.22 : x,
+    to: noteSide === "right" ? x + width + 0.22 : x + width,
+    top: noteSide === "above" ? y - size * ratio : y,
+    foot: y + 1.45 * size * ratio,
+  }));
+  return taken.flatMap((one, index) =>
+    one.top < -1e-9 ||
+    one.foot > 1 + 1e-9 ||
+    taken
+      .slice(index + 1)
+      .some(
+        (other) =>
+          one.from < other.to && other.from < one.to && one.top < other.foot - 1e-9 && other.top < one.foot - 1e-9,
+      )
+      ? [one.label]
+      : [],
+  );
+}
+
+test("however many terms stuck, each keeps a line of its own, with its count", () => {
+  for (const { slug, terms } of demoPages) {
+    const all = terms.flatMap(({ label, box }) => (box === undefined ? [] : [{ label, box, note: "10 of 25" }]));
+    assert.ok(all.length > 15);
+    // Portrait, US Letter and landscape, on the screen and in the picture.
+    for (const ratio of [A4, 8.5 / 11, 297 / 210]) {
+      for (const most of [0.042, 0.052]) {
+        const size = fittingSize(all, ratio, most);
+        assert.deepEqual(covered(labelPlaces(all, ratio, size), ratio, size), [], `${slug} at ${ratio}`);
+      }
+    }
+  }
+  assert.equal(fittingSize([{ label: "Excel", note: "1 of 3" }], A4, 0.052), 0.052);
+});
+
+test("the count of a long term covers no word above it", () => {
+  const terms = [
+    { label: "month-end close", box: boxAt(0.1, 0.3), note: "1 of 3" },
+    { label: "balance sheet reconciliations", box: boxAt(0.3, 0.3), note: "2 of 3" },
+  ];
+  const placed = labelPlaces(terms, A4, 0.052);
+  assert.equal(placed[1]?.noteSide, "above");
+  assert.deepEqual(covered(placed, A4, 0.052), []);
+});
+
 test("the count beside a term covers no other term", () => {
   // Three terms on two lines, as on the resume of the browser walkthrough.
   const terms = [
@@ -161,19 +209,8 @@ test("the count beside a term covers no other term", () => {
     { label: "Xero", box: boxAt(0.65, 0.262) },
     { label: "ACCA", box: boxAt(0.07, 0.48) },
   ];
-  const height = 1.45 * 0.042 * A4;
   const placed = labelPlaces(terms.map((term) => ({ ...term, note: "1 of 3" })), A4, 0.042);
-  const taken = placed.map(({ x, y, width, noteSide }) => ({
-    y,
-    from: noteSide === "left" ? x - 0.22 : x,
-    to: noteSide === "right" ? x + width + 0.22 : x + width,
-  }));
-  for (const [index, one] of taken.entries()) {
-    for (const other of taken.slice(index + 1)) {
-      const isBeside = one.to <= other.from || other.to <= one.from;
-      assert.ok(isBeside || Math.abs(one.y - other.y) >= height, "two labels overlap");
-    }
-  }
+  assert.deepEqual(covered(placed, A4, 0.042), []);
   // Without counts they stay closer to their places.
   assert.ok(labelPlaces(terms, A4, 0.042).every(({ y }, index) => y <= (placed[index]?.y ?? 0)));
 });

@@ -586,7 +586,16 @@ async function checkLabels(page: Page, sheetSelector: string, where: string): Pr
     sheets.flatMap((sheet) => {
       const page = sheet.getBoundingClientRect();
       const labels = [...sheet.querySelectorAll(".stuck-label")];
-      const places = labels.map((label) => label.getBoundingClientRect());
+      // A count hangs beside its label and takes room too.
+      const places = labels.map((label) => {
+        const parts = [label, ...label.querySelectorAll(".highlight__label")].map((part) => part.getBoundingClientRect());
+        return {
+          left: Math.min(...parts.map(({ left }) => left)),
+          right: Math.max(...parts.map(({ right }) => right)),
+          top: Math.min(...parts.map(({ top }) => top)),
+          bottom: Math.max(...parts.map(({ bottom }) => bottom)),
+        };
+      });
       return labels.flatMap((label, index) => {
         const one = places[index]!;
         const size = Number.parseFloat(getComputedStyle(label).fontSize);

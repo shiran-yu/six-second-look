@@ -47,7 +47,7 @@ Four Convex components, each with one job:
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back. On `/both`, "Ask for the page again" sends that second request and shows the server's reply.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown which words were right.
+6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 7. The answer is accepted once, within 15 minutes.
 8. The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. That try can be used once, whenever the page is requested.
 
@@ -61,7 +61,7 @@ The blank page can be saved as a picture to send: the words and counts on it, an
 
 ## A room
 
-`/room` puts one page in front of many people at once ([`convex/rooms.ts`](convex/rooms.ts)). The host's screen shows a code. Phones that open it wait, and one press on the host's screen reaches all of them through the same live query, so they count down together. Each phone then takes an ordinary look with its own ticket. When somebody has sent the first answer, the big screen marks the places of the terms it names. It shows nothing while they write, because a mark would confirm a guess. The words come when everyone is done, or when the host asks for them, because they would prompt whoever is still answering. A room takes 60 people and closes after three hours.
+`/room` puts one page in front of many people at once ([`convex/rooms.ts`](convex/rooms.ts)). The host's screen shows a code. Phones that open it wait, and one press on the host's screen reaches all of them through the same live query, so they count down together. Each phone then takes an ordinary look with its own ticket. When somebody has sent the first answer, the big screen marks the places of the terms it names. It shows nothing while they write, because a mark would confirm a guess. The words come when everyone is done, or when the host asks for them, because they would prompt whoever is still answering. From then on the host can show the whole page on the big screen. A photo or a scan appears there by itself once a term was named. A room takes 60 people and closes after three hours.
 
 ## The score
 

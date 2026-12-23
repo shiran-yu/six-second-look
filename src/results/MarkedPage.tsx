@@ -215,7 +215,7 @@ export function MarkedPage({
         <div>
           <SavePicture
             picture={{
-              heading: `${answerers(results.realCount, "user")} saw a resume for six seconds. This is what stuck.`,
+              heading: `${answerers(remembered[0]?.term.shown ?? 0, "user")} saw a resume for six seconds. This is what stuck.`,
               foot: "Named or picked after the look.",
               terms: remembered.map(({ term, box }) => ({
                 id: term.termId,

@@ -34,7 +34,7 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
         </p>
         <p className="muted">
           The owner sees your answers without a name, including anything you wrote or said and
-          how far you scrolled. The page itself stays closed.
+          how far you scrolled. The page itself does not open again for you.
         </p>
       </section>
       <section className="stack">

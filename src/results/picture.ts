@@ -1,6 +1,6 @@
 // The blank page with what stuck, as a picture to send. It is drawn in the browser and goes nowhere.
 
-import { labelPlaces } from "./labelPlaces.ts";
+import { fittingSize, labelPlaces } from "./labelPlaces.ts";
 import type { StuckLabel } from "./StuckLabels.tsx";
 
 // The colours of tokens.css. A canvas cannot read them, and a picture has no dark mode.
@@ -43,7 +43,7 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   canvas.height = HEIGHT;
   const pen = canvas.getContext("2d");
   if (pen === null) throw new Error("This browser cannot draw a picture.");
-  await document.fonts.load(`700 ${HEADING}px ${TEXT}`);
+  await document.fonts.load(`700 ${HEADING}px ${TEXT}`).catch(() => undefined); // another font will do
 
   pen.fillStyle = DESK;
   pen.fillRect(0, 0, WIDTH, HEIGHT);
@@ -64,8 +64,9 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   pen.fillStyle = PAPER;
   pen.fillRect(left, top, width, height);
 
-  const size = LABEL_SIZE * width;
-  for (const place of labelPlaces(picture.terms, ratio, LABEL_SIZE)) {
+  const share = fittingSize(picture.terms, ratio, LABEL_SIZE);
+  const size = share * width;
+  for (const place of labelPlaces(picture.terms, ratio, share)) {
     const x = left + place.x * width;
     const y = top + place.y * height;
     pen.font = `600 ${size}px ${TEXT}`;
@@ -85,7 +86,7 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
     const noteWidth = pen.measureText(place.note).width + size * 0.5;
     const noteX =
       place.noteSide === "left" ? x - noteWidth - 8 : place.noteSide === "right" ? x + written + size * 0.6 + 8 : x;
-    const noteY = place.noteSide === "above" ? y - size * 0.8 : y + size * 0.25;
+    const noteY = place.noteSide === "above" ? y - size * 0.85 : y + size * 0.25;
     pen.fillStyle = INK;
     pen.fillRect(noteX, noteY, noteWidth, size * 0.9);
     pen.fillStyle = PAPER;

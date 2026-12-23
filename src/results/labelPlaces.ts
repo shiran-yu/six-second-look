@@ -7,6 +7,8 @@ export const LABEL_SIZE = 0.058;
 const LINE = 1.45; // times the size, as the line-height in stuck-labels.css
 const MARGIN = 0.02;
 const NOTE_WIDTH = 0.22; // the most that a note such as "1 of 3" takes
+const NOTE_HEIGHT = 1; // times the size
+const STEP = LINE * 1.02; // from one line to the next, times the size
 
 /** Where a label's note goes: beside it, or above one that fills the sheet. */
 export type NoteSide = "right" | "left" | "above";
@@ -37,11 +39,20 @@ function noteSideOf(x: number, width: number): NoteSide {
   return x > NOTE_WIDTH ? "left" : "above";
 }
 
+/** The size asked for, or a smaller one at which every label finds a line of its own. */
+export function fittingSize(terms: readonly { label: string; note?: string }[], ratio: number, most: number): number {
+  const lines = terms.map(({ label, note }) => {
+    const mayBeAbove = note !== undefined && widthOf(label, most) >= 1 - 2 * NOTE_WIDTH;
+    return mayBeAbove ? STEP + NOTE_HEIGHT : STEP;
+  });
+  return Math.min(most, 1 / (lines.reduce((sum, line) => sum + line, 0) * ratio));
+}
+
 /**
  * Each label starts at its box and runs on. It moves left when it would leave the sheet, and down
  * when a label above is in the way. Labels that run past the foot of the sheet are pushed back up
- * together, so labels one above the other keep the order they have on the page. A note beside a label
- * takes up room like the label itself.
+ * together, so labels one above the other keep the order they have on the page. A note takes up room
+ * like the label itself.
  * `ratio` is the page's width over its height, `size` the letters' size as a share of the width.
  */
 export function labelPlaces<Term extends { label: string; box: FractionalBox; note?: string }>(
@@ -50,7 +61,9 @@ export function labelPlaces<Term extends { label: string; box: FractionalBox; no
   size: number = LABEL_SIZE,
 ): (Term & Placed)[] {
   const height = LINE * size * ratio; // a share of the sheet's height
-  const step = height * 1.02;
+  const noteAbove = ({ noteSide, note }: { noteSide: NoteSide; note?: string }) =>
+    note !== undefined && noteSide === "above" ? NOTE_HEIGHT * size * ratio : 0;
+  const stepTo = (lower: Parameters<typeof noteAbove>[0]) => STEP * size * ratio + noteAbove(lower);
   const placed: (Term & Placed)[] = [];
   const reach = ({ x, width, noteSide, note }: Omit<Placed, "y"> & { note?: string }) => ({
     from: note !== undefined && noteSide === "left" ? x - NOTE_WIDTH : x,
@@ -65,16 +78,16 @@ export function labelPlaces<Term extends { label: string; box: FractionalBox; no
   for (const term of downThePage) {
     const width = Math.min(widthOf(term.label, size), 1 - 2 * MARGIN);
     const x = Math.max(MARGIN, Math.min(term.box.x, 1 - MARGIN - width));
-    const wanted = clamp(term.box.y + (term.box.height - height) / 2, 1 - height);
     const label = { ...term, x, width, noteSide: noteSideOf(x, width) };
+    const wanted = Math.max(noteAbove(label), clamp(term.box.y + (term.box.height - height) / 2, 1 - height));
     const above = placed.filter((other) => share(other, label));
-    placed.push({ ...label, y: Math.max(wanted, ...above.map((other) => other.y + step)) });
+    placed.push({ ...label, y: Math.max(wanted, ...above.map((other) => other.y + stepTo(label))) });
   }
 
   // From the foot up. With more lines than the sheet has room for, the first ones meet at the top.
   for (const [index, label] of [...placed.entries()].reverse()) {
     const below = placed.slice(index + 1).filter((other) => share(other, label));
-    label.y = clamp(label.y, Math.min(1 - height, ...below.map((other) => other.y - step)));
+    label.y = clamp(label.y, Math.min(1 - height, ...below.map((other) => other.y - stepTo(other))));
   }
   return placed;
 }
