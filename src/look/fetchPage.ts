@@ -9,6 +9,10 @@ export interface FetchedPage {
   height: number;
 }
 
+export function glimpseAddress(ticket: string): string {
+  return siteUrl(`/api/glimpse?ticket=${encodeURIComponent(ticket)}`);
+}
+
 // AbortSignal.any would be shorter, but Safari has it only from 17.4.
 async function fetchImage(ticket: string, stop: AbortSignal): Promise<Blob> {
   const request = new AbortController();
@@ -16,7 +20,7 @@ async function fetchImage(ticket: string, stop: AbortSignal): Promise<Blob> {
   const timer = setTimeout(abort, LONGEST_WAIT_MS);
   stop.addEventListener("abort", abort);
   try {
-    const response = await fetch(siteUrl(`/api/glimpse?ticket=${encodeURIComponent(ticket)}`), {
+    const response = await fetch(glimpseAddress(ticket), {
       cache: "no-store",
       signal: request.signal,
     });

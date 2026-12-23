@@ -15,9 +15,24 @@ export const historyMemory: LookMemory = {
   write: (ticket) => window.history.replaceState({ ticket }, ""),
 };
 
+/** The name in localStorage under which linkMemory keeps the ticket. */
+export function ticketName(slug: string): string {
+  return `six-second-look:ticket:${slug}`;
+}
+
+/** Makes the next look start fresh. False when storage is blocked, so no ticket can be kept. */
+export function forgetTicket(slug: string): boolean {
+  try {
+    window.localStorage.removeItem(ticketName(slug));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A friend's page is tied to its link: opening the link again returns to the same look. */
 export function linkMemory(slug: string): LookMemory {
-  const name = `six-second-look:ticket:${slug}`;
+  const name = ticketName(slug);
   return {
     read: () => {
       try {

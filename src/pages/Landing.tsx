@@ -26,6 +26,9 @@ export default function Landing() {
           <p className="look-aside">
             <Link to="/new">Test your own resume on real people</Link>
           </p>
+          <p className="look-aside muted">
+            <Link to="/both">See both sides at once</Link>
+          </p>
         </Cover>
       )}
     />

@@ -87,11 +87,13 @@ export function useRouteParam(name: string): string | null {
 export function Link({ to, className, children }: LinkProps) {
   const { pathname } = useLocation();
   const isCurrent = to === pathname;
+  // A frame has no address bar, and the address of a results page must not be lost.
+  const isInFrame = window.parent !== window;
 
   const followInPage = (event: MouseEvent<HTMLAnchorElement>) => {
     const opensElsewhere =
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (event.defaultPrevented || opensElsewhere) return;
+    if (event.defaultPrevented || opensElsewhere || isInFrame) return;
     event.preventDefault();
     // Loading the current page afresh clears what it remembers, such as a finished demo look.
     if (isCurrent) window.location.assign(to);
@@ -101,6 +103,7 @@ export function Link({ to, className, children }: LinkProps) {
   return (
     <a
       href={to}
+      target={isInFrame ? "_top" : undefined}
       className={className}
       aria-current={isCurrent ? "page" : undefined}
       onClick={followInPage}
