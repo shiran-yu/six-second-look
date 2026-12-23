@@ -12,7 +12,7 @@
 }
 
 /* The links under the paper are in view too. */
-@media (min-width: 56rem) {
+@media (min-width: 56rem) and (min-height: 50rem) {
   .look-desk {
     --cover-reserve: 14.5rem;
   }

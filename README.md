@@ -1,35 +1,35 @@
 # Six Second Look
 
-You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and which terms they gave that were never on the page.
+**Show your resume to a real person for six seconds. Then see what stuck.**
 
-**Live app: <https://lovely-lion-470.convex.site>**
+![Somebody presses "Show me the resume" and reads for six seconds. The page is gone, and they write what they remember: waitress, tea rooms, friendly. The page comes back blank except for three terms, and says that she runs the whole restaurant, with a team of 26](docs/look.gif)
 
-![After the look, the page comes back blank except for what the reader remembered](docs/reveal.png)
+*Recorded on the live app, with the six seconds uncut and the questions cut short. The resume is made up and we chose the answers.*
+
+**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 98 seconds](docs/film.mp4) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+
+- **One look, kept by the server.** A review link gives the page out once. Every later request gets `410 Gone`, and a scheduled function closes the look.
+- **You watch it land.** While the reader writes or speaks, each term they name lights up on an empty page in front of you, where it stands on your resume.
+- **People do the measuring.** No language model rates your resume. The reader answers from memory first. Then terms that were never on the page catch careless tapping.
+- **A whole room at once.** Everyone looks at the same moment on their own phone, and the big screen fills in. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
 
 ## For judges
 
-- **Without opening the app:** [a film of 98 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, we chose the answers, and the spoken one is a synthetic voice.
-- **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
-- **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it. While you write or say what you remember, each term you name lights up there on an empty page, where it stands on the resume. The results follow once you have answered.
-- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, open a room, scan the code and press "Start for everyone". Every phone in the room shows the same page at the same moment, and the big screen fills in as the answers arrive.
-- **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window, keep the results page beside it, and watch the terms light up as you name them.
-- **A new version of it:** press "Test a new version" on the results page. For the made-up resume, download [its new version](public/made-up-resume-2.pdf) and choose that file: it adds NetSuite and Power BI, which the posting asks for. Open the new review link in a private window, because a browser that opened the first version is refused.
+- **One minute:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
+- **Both ends, alone:** [/both](https://lovely-lion-470.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
+- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, scan the code, press "Start for everyone".
+- **As the owner:** press "Test your own resume on real people". "Try it with a made-up resume" gives you one, and [a second version of it](public/made-up-resume-2.pdf) shows how two versions are compared. Open review links in a private window.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
-- **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
-The app runs on a cloud development deployment. AssemblyAI is on there, and [real runs](tests/data/partner-runs.json) are recorded. Firecrawl has not been called from a running deployment yet.
-
-## Partners
+## Built with
 
 | Partner | What it does | File |
 |---|---|---|
-| Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
-| Firecrawl | Reads a job posting from its link. What the posting asks for is tested first; other terms from the page fill the rest | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
-| AssemblyAI | Optional. Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
+| Convex | Database, live results, the server clock, page images, rooms, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/rooms.ts`](convex/rooms.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
+| AssemblyAI | Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said. On in the live app, with [recorded runs](tests/data/partner-runs.json) | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
+| Firecrawl | **Built, not yet run on the live app.** Reads a job posting from its link, so that what the posting asks for is tested first. Until then the link field is hidden and visitors paste the text | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 
-Built but not active: Hedra would film a spoken summary of the results ([`convex/verdicts.ts`](convex/verdicts.ts)). Our wallet there is not funded, so it has made no film and we do not count it as a partner.
-
-The app works on Convex alone. Without a Firecrawl key, the link field is hidden and visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and from three answers on a button reads the summary in the device's own voice, where it has an English one.
+Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. The app works on Convex alone.
 
 Four Convex components, each with one job:
 
@@ -39,6 +39,8 @@ Four Convex components, each with one job:
 | `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings, spoken answers and films |
 | `@convex-dev/aggregate` | Counts finished looks per page |
 | `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
+
+The live app runs on a cloud development deployment.
 
 ## How the one-time look works
 
@@ -65,44 +67,20 @@ The blank page can be saved as a picture to send: the words and counts on it, an
 
 ## The score
 
-Each reviewer is shown up to twelve terms. About seven are on the page (targets). The rest are not (decoys). On 12 invented resumes 7 of 60 decoys were hinted at by the page, though none was on it. Each decoy stands in for one target and is of its kind: a tool for a tool, an ability for an ability, an invented employer for an employer. So the kind of a term gives little away. Names the posting asks for come first. The others come from lists for the job's own family ([`shared/jobs.ts`](shared/jobs.ts)). Where the family has no fitting term left, a short general list fills in, and such a term is easier to rule out. A new version keeps the decoys of the one before where they are still absent.
-
 ```
 score = targets remembered / targets shown - decoys tapped or named / decoys shown
 ```
 
-A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and gives 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. A term that someone named only in part, such as "month-end" for "month-end close", is shown as named in part and does not count.
-
-This catches careless tapping, not clever guessing. On 12 invented resumes, two AI readers who never saw the page and guessed from the list alone averaged 62% and 53%. So the results show what each person named from memory, before they saw the list, separately. The resumes, the terms and every verdict are in [`tests/data/absent-terms.json`](tests/data/absent-terms.json).
-
-A target the reviewer never scrolled to counts as not remembered, and the results say so. A true term that was not tested but was named anyway is shown to the owner and not scored. The page's score is the mean over real reviewers, the newest hundred at most.
-
-No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](shared/terms.ts). What a posting asks for is also read from the grammar of its lines ([`shared/phrases.ts`](shared/phrases.ts)), which finds about half of it ([`LIMITS.md`](LIMITS.md)). The measuring is done by people.
-
-With fewer than five answers the page gives counts only. From five on it adds the score out of 100, which is about the tested terms and not the whole page. The comparison of two versions adds percentages of people once both have five.
-
-From the first real answer on, your results page opens blank except for the terms someone remembered, enlarged near their places, and a switch shows the whole page. It stays whole when a remembered term has no known place on it, as on a photo or a scan. After a look at an example, the answers of others are shown under it from three real answers on. Before that there is only a link to them, and that page stays whole.
-
-The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
-
-## Testing a new version
-
-"Test a new version" on the results page starts a second test with the same posting and job title. Up to two terms that were absent before and are on the page now are tested first. The other places go to the same terms as before, wherever the new page still says them. The results show two blank sheets, before and now, with only the tested terms someone remembered, and the counts of both versions side by side. The sheets are left out when a remembered term has no known place on its page. A browser that opened one of the ten versions before it is refused, because its reader would remember the page.
+Each reviewer sees up to twelve terms: about seven from the page (targets), the rest never on it (decoys). Someone who remembers 4 of 7 targets and gives 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. This catches careless tapping, not clever guessing, so what each person named from memory is shown separately, and it says more than the score. No language model is involved. Where the terms come from, what we measured about guessing, and how two versions are compared: [`docs/score.md`](docs/score.md).
 
 ## Privacy
 
-- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
-- Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
-- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the terms that version tested, its counts, the size of its page and where its remembered terms stood, never its picture, its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
-- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and deleted when the answer is given, or within two days if none is given. Which terms were named, in full or in part, is kept.
-- A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
-- Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
-- Firecrawl receives the posting's link and nothing about you.
-- While a reviewer writes or says the first answer, the words go to the server about once a second. It compares them with the terms of the page and stores only which terms were named. That note goes when the answer is in, or within two days.
-- Nothing is heard before the reviewer agrees. Whoever agrees before the look is heard only after the page is gone. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on what those servers receive. It gives no date for deleting it. Typing sends it nothing.
-- A room stores who is in it as the random key of each browser, how far each one is, and which terms they named. The big screen shows counts and no names. All of it is deleted when the host closes the room, or within an hour of its end after three hours. The answers stay with the page, as after any other look.
-- Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
-- Requests are counted by network address to limit misuse. The counts are deleted every day.
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, and the terms with their places.
+- Review links are unlisted, and the results link is a separate secret.
+- Nothing is heard before the reviewer agrees. The sound goes straight to AssemblyAI's servers in the EU and never to us.
+- A page, its picture and its answers go after 30 days, or when you press delete.
+
+Everything that is stored, for how long, and who receives what: [`docs/privacy.md`](docs/privacy.md).
 
 ## Run it
 

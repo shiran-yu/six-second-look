@@ -8,7 +8,7 @@
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://lovely-lion-470.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter, @convex-dev/aggregate, @convex-dev/workpool
-- **Partner stack:** convex, firecrawl, assemblyai
+- **Partner stack:** convex, assemblyai; firecrawl is built and has not run on the live app yet
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
