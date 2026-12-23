@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T10:39:00Z
+- **Last updated:** 2026-12-23T11:37:00Z
 
 ## Partner evidence
 
@@ -152,3 +152,9 @@ counted them. With 60 clients, all had the page within 0.4 s of each other
 The blank page can be saved as a picture, drawn on a canvas in the browser: the
 remembered terms and counts, never the resume (`src/results/picture.ts`). With many
 terms the letters get smaller, so that each keeps a line (`src/results/labelPlaces.ts`).
+
+### 2026-12-23 - c0e0c9d: the result on the first screen
+The start shows an example of what comes back: a page blank except for what stuck
+(`src/look/StuckExample.tsx`). New browsers begin with the resume that hides its best
+fact, and the reveal says what was missed (`src/look/words.ts`). The first question
+stands on the emptied paper. The README opens with the look as a moving picture.
