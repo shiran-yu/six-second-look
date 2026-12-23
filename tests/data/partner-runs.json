@@ -8,5 +8,15 @@
     "error": null,
     "seconds": 3.9,
     "withoutAgreement": 400
+  },
+  {
+    "partner": "AssemblyAI",
+    "site": "https://lovely-lion-470.convex.site",
+    "at": "2026-12-23T00:09:11.209Z",
+    "spoken": "She managed payroll in Sage and closed the month end. I saw a C I M A certificate.",
+    "transcript": "She managed payroll in Sage and closed the month end. I saw a CIM certificate.",
+    "error": null,
+    "seconds": 3.9,
+    "withoutAgreement": 400
   }
 ]
