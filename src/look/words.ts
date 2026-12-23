@@ -43,13 +43,15 @@ export interface PageCounts {
   targets: number;
   /** Terms named without help that were not among the tested ones. */
   extras: number;
-  /** Tested terms that were not remembered and never on screen. */
+  /** Tested terms that were only named in part. */
+  inPart: number;
+  /** Tested terms that were not named even in part and never on screen. */
   notReached: number;
 }
 
 /** The line under the page when it comes back, blank except for what stuck, or whole. */
 export function pageWords(counts: PageCounts, isWhole: boolean): string {
-  const { hits, targets, extras, notReached } = counts;
+  const { hits, targets, extras, inPart, notReached } = counts;
   if (!isWhole) {
     if (hits > 0) {
       const named = extras === 0 ? "" : `, and ${extras} more you named without help, underlined`;
@@ -62,11 +64,13 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   const yellow =
     (hits > 0 ? "Yellow is what you remembered. " : "") +
     (extras > 0 ? "Underlined is what you named and we did not test. " : "");
-  const missed = targets - hits - notReached;
-  if (missed + notReached === 0) return `${yellow}You missed none of the terms.`;
-  if (notReached === 0) return `${yellow}A thin outline is what you missed.`;
-  const outline = missed === 0 ? "" : "what you missed or ";
-  return `${yellow}A thin outline is ${outline}what was never on your screen.`;
+  const outlines = [
+    ...(targets - hits - inPart - notReached > 0 ? ["what you missed"] : []),
+    ...(inPart > 0 ? ["what you wrote part of"] : []),
+    ...(notReached > 0 ? ["what was never on your screen"] : []),
+  ];
+  if (outlines.length === 0) return `${yellow}You missed none of the terms.`;
+  return `${yellow}A thin outline is ${outlines.join(" or ")}.`;
 }
 
 /** What a reviewer named that is on the page and was not tested. */

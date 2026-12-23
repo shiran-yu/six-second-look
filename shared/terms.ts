@@ -29,8 +29,10 @@ import {
   vagueSkills,
   writtenWithCapitals,
 } from "./lexicon.ts";
+import { personNouns } from "./grammar.ts";
 import { alike, americanTitles, anyEarlierJobs, anyEmployers, familyNames, jobFamilies, placeNames, schools } from "./jobs.ts";
 import type { JobFamily } from "./jobs.ts";
+import { isOrdinaryWord } from "./phrases.ts";
 import {
   closeTerms,
   everydayWords,
@@ -110,6 +112,8 @@ export const MOST_EXTRAS = 12;
 const HEADER_LINES = 5; // where a resume gives its contact details
 const LENGTH_CHOICES = 10; // how many fair decoys to choose from when matching a target's length
 const NEARBY_WORDS = 8; // how far apart the words of one idea may stand
+const FEWEST_LETTERS_IN_RUN = 6; // shorter words written together can mean something else
+const MOST_TERMS_OF_TELLING_WORD = 2; // a word of more known terms than this, as "food", tells none of them
 
 // How far the capital-letter rule reaches, by the length of the matched word.
 const GUARD_ALL = Number.POSITIVE_INFINITY;
@@ -1021,12 +1025,51 @@ function keysAcrossCommas(text: string): Set<string> {
   );
 }
 
+// "forecasting" and "forecasts" become one word. "engineering" and "engineer" stay two, as the second is
+// a person, and so do "marketing" and "market", or "training" and "train".
+function withoutIng(word: string): string {
+  const base = word.replace(/^(.{3,})ing$/, "$1");
+  if (base !== word && (/^(?:account|build|counsell?|market|shipp?|train)$/.test(base)|| personNouns.has(base) || personNouns.has(`${base}e`))) {
+    return word;
+  }
+  return base.replace(/^(.{4,})e$/, "$1").replace(/([b-df-hj-np-tv-z])\1$/, "$1");
+}
+
+type Run = Span & {
+  words: string[]; // without the small ones
+  letters: string; // those words together, in one form: "cashflowforecast"
+};
+
+// Every run of one to six words between two breaks.
+function runsIn(tokens: readonly Token[]): Run[] {
+  const runs: Run[] = [];
+  tokens.forEach((first, start) => {
+    if (smallWords.has(first.word)) return;
+    let words: string[] = [];
+    let letters = "";
+    for (let index = start; words.length < MAX_SPAN_TOKENS && tokens[index]?.segment === first.segment; index++) {
+      const { word } = tokens[index]!;
+      if (smallWords.has(word)) continue;
+      words = [...words, word];
+      letters += withoutIng(word);
+      runs.push({ start, length: index - start + 1, words, letters });
+    }
+  });
+  return runs;
+}
+
+function lettersOf(term: string): string {
+  return contentWords(term).map(withoutIng).join("");
+}
+
 // Which of these terms a person named in their own words. Lower case counts, and so does
-// naming every word of a term in another order. What they say was not there is not named.
+// naming every word of a term in another order, or "cashflow forecasts" for "cash flow forecasting".
+// What they say was not there is not named.
 export function namedTerms(terms: readonly string[], text: string): string[] {
   const said = withoutDenied(text, terms);
   const page = readPage(said);
   const rejoined = keysAcrossCommas(said);
+  const runs = new Set(runsIn((page.running ?? page).tokens).map(({ letters }) => letters));
   const phrases = new Map<number, Set<string>>();
   for (const { segment, word } of page.running?.tokens ?? page.tokens) {
     phrases.set(segment, (phrases.get(segment) ?? new Set<string>()).add(word));
@@ -1035,8 +1078,85 @@ export function namedTerms(terms: readonly string[], text: string): string[] {
     const keys = keysOfTerm(term);
     if (pageSays(page, keys, GUARD_SHORT) || keys.some((key) => rejoined.has(key))) return true;
     const words = contentWords(term);
-    if (words.length < 2 || words.some((word) => word.length < 3)) return false;
+    if (words.length < 2) return false;
+    const letters = lettersOf(term);
+    if (letters.length >= FEWEST_LETTERS_IN_RUN && runs.has(letters)) return true;
+    if (words.some((word) => word.length < 3)) return false;
     return [...phrases.values()].some((phrase) => words.every((word) => phrase.has(word)));
+  });
+}
+
+// In how many known terms each word stands.
+const termsPerWord = once(() => {
+  const terms = new Map<string, Set<string>>();
+  for (const key of wordLists().lexicon.keys()) {
+    const term = sameThingKey.get(key) ?? key;
+    for (const word of key.split(" ").map(withoutIng)) terms.set(word, (terms.get(word) ?? new Set<string>()).add(term));
+  }
+  return new Map([...terms].map(([word, { size }]) => [word, size]));
+});
+const wordsThatTellNothing = once(
+  () => new Set([...looseWords, ...everydayWords, ...companyForms, ...organisationWords, ...certificateWords].map(lettersOf)),
+);
+
+function isTelling(word: string): boolean {
+  if (word.length < 3) return false;
+  if (isName(word) && !capitalFirstWords.has(word)) return true;
+  const form = withoutIng(word);
+  if (/\d|ed$/.test(word) || isOrdinaryWord(word) || isOrdinaryWord(form)) return false;
+  return !wordsThatTellNothing().has(form) && (termsPerWord().get(form) ?? 0) <= MOST_TERMS_OF_TELLING_WORD;
+}
+
+// The words that set a term apart: "triage" in "telephone triage", none in "stakeholder management".
+// Beside a name that no list knows, a known word tells little: "parcels" in "Quillmere Parcels".
+function tellingWords(term: string): Set<string> {
+  const telling = contentWords(term).filter(isTelling);
+  const unknown = telling.filter((word) => !termsPerWord().has(withoutIng(word)));
+  return new Set(unknown.length > 0 ? unknown : telling);
+}
+
+// "software" may speak of the whole job and not of "Software Engineer".
+function isJobTitle(term: string): boolean {
+  const known = ownKeys(term).map((key) => wordLists().lexicon.get(key)).find((entry) => entry !== undefined);
+  return known === undefined ? personNouns.has(contentWords(term).at(-1) ?? "") : known.category === "title";
+}
+
+// Which of these terms a person did not name but wrote a telling part of: "month-end" of "month-end
+// close". A part that another of the terms holds too counts for neither. In doubt a term is left out.
+export function partlyNamedTerms(terms: readonly string[], text: string): string[] {
+  const named = new Set(namedTerms(terms, text));
+  const partsOf = terms.map((term) => runsIn(tokenise(term)));
+  // The parts are tested too, so that "no Xero, SQL or month-end" denies all three.
+  const page = readPage(withoutDenied(text, [...terms, ...partsOf.flat().map(({ words }) => words.join(" "))]));
+  const { tokens, spans } = page.running ?? page;
+  const said = runsIn(tokens);
+  const tested = keySet(terms);
+  // "basic life support" is another term, and no part of "Immediate Life Support".
+  const known = [...spans].flatMap(([key, places]) =>
+    wordLists().lexicon.has(key) || tested.has(key)
+      ? places.map(({ start, length }) => ({ start, end: start + length, letters: lettersOf(key) }))
+      : [],
+  );
+  return terms.filter((term, index) => {
+    if (named.has(term) || contentWords(term).length < 2 || isJobTitle(term)) return false;
+    const telling = tellingWords(term);
+    const own = new Set(partsOf[index]!.map(({ letters }) => letters));
+    const ofOthers = new Set(partsOf.flatMap((parts, at) => (at === index ? [] : parts.map(({ letters }) => letters))));
+    return partsOf[index]!.some(({ words, letters }) => {
+      if (letters === lettersOf(term) || ofOthers.has(letters)) return false;
+      // Without a telling word, two words together still tell: "life support", but not "customer service".
+      const tells = telling.size > 0 ? words.some((word) => telling.has(word)) : words.length > 1 && !isVague(words.join(" "));
+      if (!tells) return false;
+      return said.some(
+        (run) =>
+          run.letters === letters &&
+          (words.length > 1 || run.words.length === 1) &&
+          !known.some(
+            ({ start, end, letters: longer }) =>
+              start <= run.start && end >= run.start + run.length && !own.has(longer),
+          ),
+      );
+    });
   });
 }
 

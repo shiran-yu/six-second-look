@@ -4,11 +4,11 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { countFinishedLook, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
+import { countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
 import { ROBOT_REVIEWER_KEY } from "./robot.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
-import { recalledTerms, scoreAnswer } from "../shared/score.ts";
+import { partlyNamed, recalledTerms, scoreAnswer } from "../shared/score.ts";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -225,6 +225,9 @@ export const answer = mutation({
     }));
     const recalled = new Set(remembered === "" ? [] : recalledTerms(remembered, terms));
     const recalledTermIds = terms.filter(({ id }) => recalled.has(id)).map(({ id }) => id);
+    // A part of an absent term is no wrong pick, so it is not kept.
+    const partly = new Set(remembered === "" ? [] : partlyNamed(remembered, terms));
+    const partlyTermIds = terms.filter(({ id, kind }) => kind === "target" && partly.has(id)).map(({ id }) => id);
     const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
 
     const isByRobot = resume.kind === "demo" && look.reviewerKey === ROBOT_REVIEWER_KEY;
@@ -237,6 +240,7 @@ export const answer = mutation({
       // Only an owner may read these words, and only a user page has one.
       ...(remembered === "" || resume.kind === "demo" ? {} : { remembered }),
       recalledTermIds,
+      partlyTermIds,
       tappedTermIds,
       ...(onScreen === undefined ? {} : { onScreen }),
       ...(isByRobot ? { byRobot: true } : {}),
@@ -273,6 +277,7 @@ export const reveal = query({
           box: v.union(boxValidator, v.null()),
           tapped: v.boolean(),
           recalled: v.boolean(),
+          partly: v.boolean(), // named in part, and not picked
           reached: v.boolean(), // false when its place was never on screen
         }),
       ),
@@ -318,6 +323,7 @@ export const reveal = query({
         box: term.box ?? null,
         tapped: tapped.has(term._id),
         recalled: recalled.has(term._id),
+        partly: namedInPart(term, given),
         reached: wasReached(term, given),
       })),
       pageWidth: resume.pageWidth,

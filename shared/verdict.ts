@@ -9,7 +9,8 @@ export type VerdictTerm = {
   shown: number;
   recalled: number;
   remembered: number; // people who tapped it, named it, or both
-  notReached: number; // people who did not remember it and never had it on screen
+  partly: number; // people who only named a part of it
+  notReached: number; // people who did neither and never had it on screen
   sampleShown: number;
   sampleTapped: number;
 };
@@ -42,9 +43,14 @@ export function verdictFor(totals: VerdictTotals): string | null {
     .filter((term) => term.remembered > 0)
     .slice(0, 2)
     .map((term) => term.label);
+  // A term named in part was noticed, so it is not called missed, and neither is a term noticed more.
+  const leastInPart = Math.min(
+    ...answered.filter((term) => term.partly > 0).map((term) => share(term.remembered + term.partly, term.shown)),
+  );
   const topMissed = answered
     .toReversed()
     .filter((term) => rememberedShare(term) < bestShare && !topRemembered.includes(term.label))
+    .filter((term) => term.partly === 0 && rememberedShare(term) <= leastInPart)
     // Nobody missed a term that everyone either remembered or never saw.
     .filter((term) => term.notReached === 0 || term.remembered + term.notReached < term.shown)
     .slice(0, 2)

@@ -57,6 +57,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
   const decoys = rankedDecoys(results.terms);
   const extras = namedExtras(results.terms);
   const someNotReached = targets.some((term) => term.notReached > 0);
+  const someInPart = targets.some((term) => term.partly > 0);
   const page = results.kind === "demo" ? "this page" : "your page";
   const posting = results.posting;
   const postingName =
@@ -99,6 +100,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
           Terms from {page}, most remembered first. A term counts when it was named from memory or
           picked from a list afterwards. Named from memory says more, because a pick can be a good
           guess.
+          {someInPart && " Naming only a part of a term does not count as naming it."}
           {someNotReached &&
             " Some terms were never on someone's screen. The score still counts them as not remembered."}
         </p>

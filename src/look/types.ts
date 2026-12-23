@@ -10,7 +10,7 @@ export function cameUp(term: RevealTerm): boolean {
   return term.tapped || term.recalled;
 }
 
-/** A tested term that did not come up and was never on this person's screen. */
+/** A tested term that did not come up, not even in part, and was never on this person's screen. */
 export function isNotReached(term: RevealTerm): boolean {
-  return term.kind === "target" && !cameUp(term) && !term.reached;
+  return term.kind === "target" && !cameUp(term) && !term.partly && !term.reached;
 }

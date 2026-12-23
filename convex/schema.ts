@@ -90,6 +90,8 @@ export default defineSchema({
     roleChoice: v.number(),
     remembered: v.optional(v.string()), // the reviewer's own words, kept for user pages only
     recalledTermIds: v.array(v.id("terms")), // terms of any kind named in `remembered`
+    // Terms on the page that were only named in part. Not scored. Older answers and samples lack it.
+    partlyTermIds: v.optional(v.array(v.id("terms"))),
     tappedTermIds: v.array(v.id("terms")),
     onScreen: v.optional(stretchValidator), // the part of the page the reviewer had on screen
     byRobot: v.optional(v.boolean()), // the test robot's answer on an example, see robot.ts

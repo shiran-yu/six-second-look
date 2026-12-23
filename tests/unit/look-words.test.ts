@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
+import { isNotReached } from "../../src/look/types.ts";
+import type { RevealTerm } from "../../src/look/types.ts";
 import {
   blankPath,
   extrasWords,
@@ -43,7 +45,7 @@ test("the headline of the reveal is short, and the rest follows it", () => {
 });
 
 test("the line under the page is true for none, some and all of the terms", () => {
-  const counts = { hits: 0, targets: 7, extras: 0, notReached: 0 };
+  const counts = { hits: 0, targets: 7, extras: 0, inPart: 0, notReached: 0 };
   assert.equal(
     pageWords(counts, false),
     "None of the 7 terms we tested stuck, so the page is blank.",
@@ -62,7 +64,7 @@ test("the line under the page is true for none, some and all of the terms", () =
 });
 
 test("the line under the page is true when an untested term was named", () => {
-  const counts = { hits: 0, targets: 7, extras: 1, notReached: 0 };
+  const counts = { hits: 0, targets: 7, extras: 1, inPart: 0, notReached: 0 };
   assert.equal(
     pageWords(counts, false),
     "None of the 7 terms we tested stuck. The page shows only what you named without help.",
@@ -75,7 +77,7 @@ test("the line under the page is true when an untested term was named", () => {
 });
 
 test("a term that was never on screen is not called missed", () => {
-  const counts = { hits: 3, targets: 7, extras: 0, notReached: 1 };
+  const counts = { hits: 3, targets: 7, extras: 0, inPart: 0, notReached: 1 };
   assert.equal(
     pageWords(counts, true),
     "Yellow is what you remembered. A thin outline is what you missed or what was never on your screen.",
@@ -93,6 +95,21 @@ test("a term that was never on screen is not called missed", () => {
     notReachedWords(2),
     "2 tested terms were never on your screen. The score still counts them as not remembered.",
   );
+});
+
+test("a term named in part is not called missed under the page", () => {
+  const counts = { hits: 5, targets: 7, extras: 0, inPart: 2, notReached: 0 };
+  assert.match(pageWords(counts, true), /A thin outline is what you wrote part of\.$/);
+  assert.match(
+    pageWords({ ...counts, hits: 3, notReached: 1 }, true),
+    /outline is what you missed or what you wrote part of or what was never on your screen\.$/,
+  );
+});
+
+test("a term named in part is not among those never on screen", () => {
+  const term = { kind: "target", tapped: false, recalled: false, partly: false, reached: false } as RevealTerm;
+  assert.equal(isNotReached(term), true);
+  assert.equal(isNotReached({ ...term, partly: true }), false);
 });
 
 test("untested terms are listed as not part of the score", () => {
