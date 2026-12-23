@@ -37,6 +37,9 @@ test("isSameJob knows two names of one job from two jobs", () => {
   assert.ok(!isSameJob("Management Accountant", "Payroll Manager"));
 });
 
+// The count stays on one line. What follows it may go on the next.
+const counted = (count: number, all: number) => `${count}\u00a0of\u00a0${all}`;
+
 test("the comparison gives counts side by side, the biggest gain first", () => {
   const terms = pairTerms(
     [target("Excel", 3), target("ACCA", 1), target("Xero", 2), target("Sage", 3), decoy("SAP", 1), decoy("Oracle", 3), decoy("NetSuite", 2)],
@@ -47,35 +50,35 @@ test("the comparison gives counts side by side, the biggest gain first", () => {
       heading: "The whole page",
       rows: [
         { label: "People who answered", before: "4", now: "5" },
-        { label: "Picked the right job", before: "1 of 4", now: "3 of 5" },
-        { label: "Would call", before: "1 of 4", now: "3 of 5" },
+        { label: "Picked the right job", before: counted(1, 4), now: counted(3, 5) },
+        { label: "Would call", before: counted(1, 4), now: counted(3, 5) },
       ],
     },
     {
       heading: "Added since the version before",
-      rows: [{ label: "NetSuite", before: "2 of 4 picked it", now: "4 of 5" }],
+      rows: [{ label: "NetSuite", before: `${counted(2, 4)} picked it`, now: counted(4, 5) }],
     },
     {
       heading: "Remembered, on both pages",
       rows: [
-        { label: "ACCA", before: "1 of 4", now: "3 of 5" },
-        { label: "Excel", before: "3 of 4", now: "3 of 5" },
+        { label: "ACCA", before: counted(1, 4), now: counted(3, 5) },
+        { label: "Excel", before: counted(3, 4), now: counted(3, 5) },
       ],
     },
     {
       heading: "Taken off since the version before",
-      rows: [{ label: "Sage", before: "3 of 4", now: "1 of 5 picked it" }],
+      rows: [{ label: "Sage", before: counted(3, 4), now: `${counted(1, 5)} picked it` }],
     },
     {
       heading: "Picked, though on neither page. Fewer is better",
       rows: [
-        { label: "Oracle", before: "3 of 4", now: "0 of 5" },
-        { label: "SAP", before: "1 of 4", now: "2 of 5" },
+        { label: "Oracle", before: counted(3, 4), now: counted(0, 5) },
+        { label: "SAP", before: counted(1, 4), now: counted(2, 5) },
       ],
     },
     {
       heading: "Tested in one version only",
-      rows: [{ label: "Xero", before: "2 of 4", now: "not tested" }],
+      rows: [{ label: "Xero", before: counted(2, 4), now: "not tested" }],
     },
   ]);
 });
@@ -84,7 +87,7 @@ test("everyone who answered is counted, also when only the newest answers are co
   const [page] = comparisonGroups(people(100, 40, 130), people(6, 3), []);
   assert.deepEqual(page?.rows.slice(0, 2), [
     { label: "People who answered", before: "130, newest 100 counted", now: "6" },
-    { label: "Picked the right job", before: "40 of 100 (40%)", now: "3 of 6 (50%)" },
+    { label: "Picked the right job", before: `${counted(40, 100)} (40%)`, now: `${counted(3, 6)} (50%)` },
   ]);
 });
 
@@ -92,9 +95,9 @@ test("percentages appear only when both versions have five answers", () => {
   const terms = pairTerms([target("Excel", 2)], [target("Excel", 4)]);
   const excel = (before: number, now: number) =>
     comparisonGroups(people(before, 0), people(now, 0), terms)[1]?.rows[0];
-  assert.deepEqual(excel(5, 6), { label: "Excel", before: "2 of 5 (40%)", now: "4 of 6 (67%)" });
-  assert.deepEqual(excel(4, 6), { label: "Excel", before: "2 of 4", now: "4 of 6" });
-  assert.deepEqual(excel(6, 4), { label: "Excel", before: "2 of 6", now: "4 of 4" });
+  assert.deepEqual(excel(5, 6), { label: "Excel", before: `${counted(2, 5)} (40%)`, now: `${counted(4, 6)} (67%)` });
+  assert.deepEqual(excel(4, 6), { label: "Excel", before: counted(2, 4), now: counted(4, 6) });
+  assert.deepEqual(excel(6, 4), { label: "Excel", before: counted(2, 6), now: counted(4, 4) });
 });
 
 test("without answers on both sides the comparison says what it waits for", () => {

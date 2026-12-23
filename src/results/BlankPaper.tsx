@@ -1,24 +1,24 @@
-import { blankPath } from "../look/words.ts";
-import type { FractionalBox } from "../ui/index.ts";
+import { StuckLabels } from "./StuckLabels.tsx";
+import type { StuckLabelsProps } from "./StuckLabels.tsx";
 import "./blank.css";
 
-export interface BlankPaperProps {
-  /** What stays in view. */
-  boxes: readonly FractionalBox[];
+// 12 px on the narrowest phone, 20 px on a sheet that fills a laptop's screen.
+const SIZE_ON_BLANK = 0.042;
+
+export interface BlankPaperProps extends Omit<StuckLabelsProps, "size"> {
   /** The whole page shows through. */
   isOff: boolean;
 }
 
-/** A child of Sheet, under the marks: white paper over the page but for a hole around each box. */
-export function BlankPaper({ boxes, isOff }: BlankPaperProps) {
+/** A child of Sheet, over the page and its marks: white paper with only the remembered terms. */
+export function BlankPaper({ isOff, ...labels }: BlankPaperProps) {
   return (
-    <svg
+    <div
       className={isOff ? "results-blank results-blank--off" : "results-blank"}
-      viewBox="0 0 1 1"
-      preserveAspectRatio="none"
-      aria-hidden="true"
+      role="group"
+      aria-label="The page, blank except for the terms that were remembered"
     >
-      <path d={blankPath(boxes)} fillRule="evenodd" />
-    </svg>
+      <StuckLabels {...labels} size={SIZE_ON_BLANK} />
+    </div>
   );
 }

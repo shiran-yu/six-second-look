@@ -1,6 +1,7 @@
-import { Mark, Sheet } from "../ui/index.ts";
+import { Sheet } from "../ui/index.ts";
 import type { FractionalBox } from "../ui/index.ts";
-import { LABEL_SIZE, labelPlaces } from "./labelPlaces.ts";
+import { StuckLabels } from "./StuckLabels.tsx";
+import { LABEL_SIZE } from "./labelPlaces.ts";
 import type { Results } from "./types.ts";
 import { comparisonGroups, longDate, nothingToCompare, sheetsWords, stuckTerms } from "./words.ts";
 import type { ComparisonGroup } from "./words.ts";
@@ -97,17 +98,17 @@ function StuckSheet({ name, page, terms }: StuckSheetProps) {
         {terms.length === 0 && ": no tested term was remembered"}
       </p>
       <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
-        {labelPlaces(terms, page.pageWidth / page.pageHeight).map(({ label, remembered, x, y }) => (
-          <span
-            key={label}
-            className="results-sheets__label"
-            style={{ left: `${x * 100}%`, top: `${y * 100}%`, fontSize: `${LABEL_SIZE * 100}cqw` }}
-          >
-            <Mark tone="remembered" strength={remembered / page.realCount}>
-              {label}
-            </Mark>
-          </span>
-        ))}
+        <StuckLabels
+          terms={terms.map(({ label, remembered, box }) => ({
+            id: label,
+            label,
+            box,
+            strength: remembered / page.realCount,
+          }))}
+          pageWidth={page.pageWidth}
+          pageHeight={page.pageHeight}
+          size={LABEL_SIZE}
+        />
       </Sheet>
     </div>
   );

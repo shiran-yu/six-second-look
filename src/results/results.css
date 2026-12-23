@@ -49,6 +49,21 @@
   outline-offset: 1px;
 }
 
+/* A term written on the blank page. */
+.results-label {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.results-label.is-linked .mark {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
 /* Lists of terms */
 
 .results-terms {
@@ -155,15 +170,6 @@
   max-width: 15rem;
 }
 
-.results-sheets__label {
-  position: absolute;
-  max-width: 96%;
-  overflow: hidden;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .results-by-term > * + * {
   margin-top: var(--space-2);
 }
@@ -177,6 +183,7 @@
 /* Two versions side by side. Terms are written as on the page, and every cell may wrap on a phone. */
 .results-comparison td {
   white-space: normal;
+  overflow-wrap: normal; /* a count never breaks */
 }
 
 .results-comparison th[scope="row"] {
