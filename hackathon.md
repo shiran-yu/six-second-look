@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T05:26:00Z
+- **Last updated:** 2026-12-23T10:19:00Z
 
 ## Partner evidence
 
@@ -139,7 +139,7 @@ the microphone before the look, so it opens by itself when the page is gone
 (`shared/terms.ts`). The words on the blank page are large enough for a phone
 (`src/results/StuckLabels.tsx`).
 
-### 2026-12-23 - SHA: a whole room looks at once
+### 2026-12-23 - 533307d: a whole room looks at once
 `/room` opens a room for an example or for one's own page (`convex/rooms.ts`,
 `src/pages/Room.tsx`). Phones wait at `/r/<code>` (`src/pages/Seat.tsx`), and one
 press by the host reaches all of them through the same live query. The big screen
