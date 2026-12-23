@@ -16,7 +16,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
-The app runs on a cloud development deployment. AssemblyAI is on there, and [two real runs](tests/data/partner-runs.json) are recorded. Firecrawl has not been called from a running deployment yet.
+The app runs on a cloud development deployment. AssemblyAI is on there, and [real runs](tests/data/partner-runs.json) are recorded. Firecrawl has not been called from a running deployment yet.
 
 ## Partners
 

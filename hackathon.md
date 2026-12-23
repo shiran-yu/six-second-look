@@ -14,13 +14,13 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T00:08:31Z
+- **Last updated:** 2026-12-23T03:10:00Z
 
 ## Partner evidence
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with two recorded runs from before the words were streamed (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 - **Hedra, not active:** it would film a spoken summary, and reads the balance before anything that costs money (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
 
 ## How it works
@@ -170,5 +170,5 @@ screens say they are waiting (`src/ui/SlowNote.tsx`).
 browser streams to AssemblyAI's EU servers with a token from `speech.start`
 (`convex/speech.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
 of two versions open blank except for what stuck (`src/results/MarkedPage.tsx`,
-`src/results/Comparison.tsx`). "month-end" for "month-end close" is no longer
-called not named (`shared/terms.ts`). The film is in `docs/`.
+`src/results/Comparison.tsx`). Half-named terms
+are shown as such (`shared/terms.ts`).

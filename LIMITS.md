@@ -26,7 +26,7 @@
 ## Partner services
 
 - **Firecrawl** has not been called from a running deployment yet. Pasted postings work without it.
-- **AssemblyAI** has transcribed three recordings on the live deployment, all spoken by a synthetic voice in clear English and uploaded whole, before the words were streamed. It split "food hygiene" with a comma in one of them and heard "CIM" for "CIMA" in another ([two of the three records](tests/data/partner-runs.json)). We have not measured accents, noise or other languages.
+- **AssemblyAI** has only heard a synthetic voice in clear English on the live app. Spelled-out letters are its weak spot: "A C C A and" came back as "CCAN", and "C I M A" as "CIM" ([the records](tests/data/partner-runs.json)). We have not measured accents, noise or other languages. The free account starts five sessions a minute, so at busy times people are asked to type.
 - **Hedra** is off. The wallet is not funded, and the app has made no film.
 
 ## Not built, on purpose
