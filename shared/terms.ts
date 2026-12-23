@@ -1065,16 +1065,26 @@ function lettersOf(term: string): string {
   return contentWords(term).map(withoutIng).join("");
 }
 
-// "care of wounds" for "wound care". A "personal statement and a driving licence" is no "Personal Licence".
-const BETWEEN_PARTS = new Set(["of", "for", "in", "on", "at", "by", "to", "with", "and", "the", "a", "an"]);
+// Words that may stand between the parts of a term: "care of wounds", "a hospital called Wexcombe General".
+const BETWEEN_PARTS = new Set(
+  "of for in on at by to with and or the a an called named some several many various".split(" "),
+);
+
+// Whether all these words belong to one thing. A pair may share a word, so "accounts payable and
+// receivable" names both. A "personal statement and a driving licence" is no "Personal Licence".
 function standTogether(tokens: readonly Token[], words: readonly string[]): boolean {
   return tokens.some((first, start) => {
+    if (!words.includes(first.word)) return false;
     const missing = new Set(words);
+    let others = 0;
+    let isPair = false;
     for (let index = start; tokens[index]?.segment === first.segment; index++) {
       const { word } = tokens[index]!;
-      if (!words.includes(word) && !(index > start && BETWEEN_PARTS.has(word))) return false;
       missing.delete(word);
-      if (missing.size === 0) return true;
+      if (missing.size === 0) return others === 0 || (others === 1 && isPair);
+      if (word === "and" || word === "or") isPair = true;
+      if (!words.includes(word) && !BETWEEN_PARTS.has(word)) others++;
+      if (others > 1) return false;
     }
     return false;
   });

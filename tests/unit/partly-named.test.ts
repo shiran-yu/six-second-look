@@ -160,6 +160,21 @@ test("words of a term that belong to different things name nothing", () => {
   assert.deepEqual(said(["Harbour Street Infirmary"], "the infirmary on harbour street").full, ["Harbour Street Infirmary"]);
 });
 
+test("a pair that shares a word names both terms", () => {
+  const cases: [string[], string][] = [
+    [["Accounts payable", "Accounts receivable"], "accounts payable and receivable"],
+    [["Stock control", "Credit control"], "she did stock and credit control"],
+    [["Google Ads", "Google Analytics"], "google ads and analytics"],
+    [["Project management", "People management"], "project and people management"],
+    [["Wound care", "Palliative care"], "wound and palliative care"],
+    [["Bank reconciliation"], "bank and supplier reconciliations"],
+    [["Wexcombe General Hospital"], "a hospital called Wexcombe General"],
+    [["The Lantern Yard Hotel"], "some hotel called lantern yard"],
+    [["Project management"], "management of several projects"],
+  ];
+  for (const [labels, words] of cases) assert.deepEqual(said(labels, words).full, labels, words);
+});
+
 test("a list of what was not there may word the later terms in another way", () => {
   assert.deepEqual(said(["Xero", "Rota planning"], "no Xero or rota plans").full, []);
   assert.deepEqual(said(["Xero", "Cash flow forecasting"], "neither Xero nor cashflow forecasts").full, []);

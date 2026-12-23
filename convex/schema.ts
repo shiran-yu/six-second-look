@@ -78,6 +78,7 @@ export default defineSchema({
     // The first answer, until the rest is in. It is set once, and only then are the terms sent.
     remembered: v.optional(v.string()),
     litTermIds: v.optional(v.array(v.id("terms"))), // named so far in the first answer, see live.ts
+    litAt: v.optional(v.number()), // when that was last looked at
     spoken: v.optional(v.boolean()), // a token for the one spoken answer has been given
   })
     .index("by_ticket", ["ticket"])

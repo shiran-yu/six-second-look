@@ -56,6 +56,7 @@ export default function Look() {
           problem={problem}
           onStart={start}
           canSpeak={canSpeak}
+          ownerReads={!isDemo}
         />
       )}
     />

@@ -7,3 +7,12 @@
 .live-sheet figcaption {
   min-height: 3em;
 }
+
+/* Two readers fit side by side on a phone. */
+.live-sheets {
+  align-items: start;
+}
+
+.live-sheets > .live-sheet:not(:only-child) {
+  width: min(calc(50% - var(--space-3)), 16rem);
+}

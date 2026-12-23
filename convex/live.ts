@@ -5,19 +5,23 @@ import { v } from "convex/values";
 import type { Infer } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import type { QueryCtx } from "./_generated/server";
-import { MOST_REMEMBERED_CHARACTERS, lookByTicket, lookToAnswer } from "./looks.ts";
+import { MOST_REMEMBERED_CHARACTERS, litBy, lookByTicket, lookToAnswer } from "./looks.ts";
 import { termsOf } from "./results.ts";
 import { boxValidator } from "./schema.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
-import { recalledTerms } from "../shared/score.ts";
+
+const MOST_READERS = 6; // shown at once
+const STILL_THERE_EVERY_MS = 20_000;
 
 const litPageValidator = v.object({
+  lookId: v.id("looks"),
   pageWidth: v.number(),
   pageHeight: v.number(),
   isLocked: v.boolean(), // the first answer is in, so nothing more lights up
-  since: v.number(), // when the look closed
-  terms: v.array(v.object({ termId: v.id("terms"), label: v.string(), box: boxValidator })),
+  activeAt: v.number(), // when the look closed, or the reader last wrote
+  terms: v.array(
+    v.object({ termId: v.id("terms"), label: v.string(), box: v.union(boxValidator, v.null()) }),
+  ),
 });
 
 /** The browser calls this about once a second while the first answer is being written. */
@@ -27,32 +31,35 @@ export const write = mutation({
   handler: async (ctx, { ticket, words }) => {
     const look = await lookToAnswer(ctx, ticket);
     if (look.remembered !== undefined) return null;
-    const terms = (await termsOf(ctx, look.resumeId)).map(({ _id, label }) => ({ id: _id, label }));
-    const named = new Set(recalledTerms(words.slice(0, MOST_REMEMBERED_CHARACTERS), terms));
-    const litTermIds = terms.filter(({ id }) => named.has(id)).map(({ id }) => id);
-    if (litTermIds.join() !== (look.litTermIds ?? []).join()) {
-      await ctx.db.patch("looks", look._id, { litTermIds });
-    }
+    const lit = await litBy(ctx, look, words.slice(0, MOST_REMEMBERED_CHARACTERS));
+    const isSame = lit.litTermIds.join() === (look.litTermIds ?? []).join();
+    // Every write runs the owner's query again, so one that changes nothing is skipped.
+    if (isSame && lit.litAt < (look.litAt ?? 0) + STILL_THERE_EVERY_MS) return null;
+    await ctx.db.patch("looks", look._id, lit);
     return null;
   },
 });
 
-/** For the owner: the newest reader who is answering right now. */
+/** For the owner: everyone whose look is over and whose answer is not in yet, first come first. */
 export const forOwner = query({
   args: { ownerKey: v.string() },
-  returns: v.union(v.null(), litPageValidator),
+  returns: v.array(litPageValidator),
   handler: async (ctx, { ownerKey }) => {
     const resume = await ctx.db
       .query("resumes")
       .withIndex("by_ownerKey", (q) => q.eq("ownerKey", ownerKey))
       .unique();
-    if (resume === null) return null;
-    const look = await ctx.db
+    if (resume === null) return [];
+    const looks = await ctx.db
       .query("looks")
       .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "closed"))
       .order("desc")
-      .first();
-    return look === null || look.reviewerKey === ROBOT_REVIEWER_KEY ? null : await litPage(ctx, resume, look);
+      .take(MOST_READERS);
+    const terms = await termsOf(ctx, resume._id);
+    return looks
+      .filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY)
+      .reverse()
+      .map((look) => litPage(resume, terms, look));
   },
 });
 
@@ -64,23 +71,24 @@ export const forExample = query({
     const look = await lookByTicket(ctx, ticket);
     if (look?.state !== "closed") return null;
     const resume = await ctx.db.get("resumes", look.resumeId);
-    return resume?.kind === "demo" ? await litPage(ctx, resume, look) : null;
+    return resume?.kind === "demo" ? litPage(resume, await termsOf(ctx, resume._id), look) : null;
   },
 });
 
-async function litPage(
-  ctx: QueryCtx,
+function litPage(
   resume: Doc<"resumes">,
+  terms: readonly Doc<"terms">[],
   look: Doc<"looks">,
-): Promise<Infer<typeof litPageValidator>> {
+): Infer<typeof litPageValidator> {
   const lit = new Set(look.litTermIds);
   return {
+    lookId: look._id,
     pageWidth: resume.pageWidth,
     pageHeight: resume.pageHeight,
     isLocked: look.remembered !== undefined,
-    since: look.closesAt ?? look._creationTime,
-    terms: (await termsOf(ctx, resume._id)).flatMap(({ _id, label, box }) =>
-      box !== undefined && lit.has(_id) ? [{ termId: _id, label, box }] : [],
-    ),
+    activeAt: look.litAt ?? look.closesAt ?? look._creationTime,
+    terms: terms
+      .filter(({ _id, kind }) => kind !== "decoy" && lit.has(_id))
+      .map(({ _id, label, box }) => ({ termId: _id, label, box: box ?? null })),
   };
 }

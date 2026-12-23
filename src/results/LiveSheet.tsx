@@ -4,26 +4,32 @@ import { Sheet } from "../ui/index.ts";
 import { StuckLabels } from "./StuckLabels.tsx";
 import "./live-sheet.css";
 
-export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forOwner>>;
+export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forExample>>;
 
 const LABEL_SIZE = 0.05; // a share of the sheet's width
 
 /** An empty sheet on which each term appears near its place as a reader names it. */
 export function LiveSheet({ page }: { page: LitPage }) {
   const names = page.terms.map(({ label }) => label).join(", ");
+  const placed = page.terms.flatMap(({ termId, label, box }) =>
+    box === null ? [] : [{ id: termId, label, box, strength: 1 }],
+  );
   let words = names === "" ? "Nothing from the page yet." : `Named so far: ${names}.`;
   if (page.isLocked) words = names === "" ? "They named none of the terms in full." : `Named from memory: ${names}.`;
 
   return (
     <figure className="live-sheet stack stack--tight">
-      <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
-        <StuckLabels
-          terms={page.terms.map(({ termId, label, box }) => ({ id: termId, label, box, strength: 1 }))}
-          pageWidth={page.pageWidth}
-          pageHeight={page.pageHeight}
-          size={LABEL_SIZE}
-        />
-      </Sheet>
+      {/* On a photo or a scan no term has a known place, and an empty sheet would say "nothing". */}
+      {(placed.length > 0 || names === "") && (
+        <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
+          <StuckLabels
+            terms={placed}
+            pageWidth={page.pageWidth}
+            pageHeight={page.pageHeight}
+            size={LABEL_SIZE}
+          />
+        </Sheet>
+      )}
       <figcaption role="status">{words}</figcaption>
     </figure>
   );

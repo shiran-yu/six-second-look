@@ -13,12 +13,14 @@ export interface CoverProps {
   /** `speaks` means that the reader has agreed to say the first answer. */
   onStart: (speaks: boolean) => void;
   canSpeak: boolean;
+  /** True on a real person's page, whose owner reads the answer. */
+  ownerReads?: boolean;
   /** What lies on the desk below the paper. */
   children?: ReactNode;
 }
 
 /** The blank paper before the look. The resume appears on the same spot. */
-export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, children }: CoverProps) {
+export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, ownerReads = false, children }: CoverProps) {
   const [voice, setVoice] = useState<"idle" | "asking" | "opening" | "refused">("idle");
   const voiceHeading = useRef<HTMLHeadingElement>(null);
 
@@ -58,6 +60,12 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, chil
                 The microphone stays off while you look. It opens when the page is gone, for 20
                 seconds at most.
               </p>
+              {ownerReads && (
+                <p>
+                  The owner of this resume reads your words, and sees terms from the page appear as
+                  you say them.
+                </p>
+              )}
             </div>
           ) : (
             <div className="stack stack--tight">

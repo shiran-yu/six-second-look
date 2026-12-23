@@ -60,7 +60,7 @@ export const recall = mutation({
     if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
       throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
     }
-    await ctx.db.patch("looks", look._id, { remembered });
+    await ctx.db.patch("looks", look._id, { remembered, ...(await litBy(ctx, look, remembered)) });
     return null;
   },
 });
@@ -242,7 +242,7 @@ export const answer = mutation({
       call: args.call,
       score,
     });
-    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined, litTermIds: undefined });
+    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined, litTermIds: undefined, litAt: undefined });
     await countFinishedLook(ctx, answerId);
     return null;
   },
@@ -347,7 +347,7 @@ export const clearAbandoned = internalMutation({
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
       if (hasSeenPage(look) && resume?.kind === "user") {
-        await ctx.db.patch("looks", look._id, { remembered: undefined, litTermIds: undefined });
+        await ctx.db.patch("looks", look._id, { remembered: undefined, litTermIds: undefined, litAt: undefined });
       } else {
         await ctx.db.delete("looks", look._id);
       }
@@ -368,6 +368,13 @@ const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bit
 export function randomKey(length: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
   return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
+}
+
+/** What the owner sees of the first answer while it is being given: see live.ts. */
+export async function litBy(ctx: QueryCtx, look: Doc<"looks">, words: string) {
+  const terms = (await termsOf(ctx, look.resumeId)).map(({ _id, label }) => ({ id: _id, label }));
+  const named = new Set(words === "" ? [] : recalledTerms(words, terms));
+  return { litTermIds: terms.filter(({ id }) => named.has(id)).map(({ id }) => id), litAt: Date.now() };
 }
 
 /** Storage refuses to delete a file that is already gone. */

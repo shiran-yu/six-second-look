@@ -5,7 +5,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, env, internalMutation, query } from "./_generated/server";
-import { enforceLimit } from "./limits.ts";
+import { enforceLimit, giveBackVoice } from "./limits.ts";
 import { ANSWER_WINDOW_MS } from "./looks.ts";
 
 // AssemblyAI does not train its models on what its EU servers receive.
@@ -84,6 +84,7 @@ export const giveBack = internalMutation({
       .withIndex("by_ticket", (range) => range.eq("ticket", ticket))
       .unique();
     if (look !== null) await ctx.db.patch("looks", look._id, { spoken: undefined });
+    await giveBackVoice(ctx);
     return null;
   },
 });

@@ -11,7 +11,6 @@ import ResultsView from "../results/ResultsView.tsx";
 import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
-import { ANSWER_WINDOW_MS } from "./serverSteps.ts";
 import { siteUrl } from "../session.ts";
 import { isFramed } from "../router.tsx";
 import { Button, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
@@ -86,20 +85,34 @@ function DemoResults({ slug }: { slug: string }) {
   );
 }
 
-/** The newest reader, while they write or say their first answer. */
-function LiveReader({ ownerKey }: { ownerKey: string }) {
-  const page = useQuery(api.live.forOwner, { ownerKey });
-  // A reader who closed the tab stays "answering" on the server until their time is over.
-  if (page == null || Date.now() > page.since + ANSWER_WINDOW_MS) return null;
+const READER_LEFT_AFTER_MS = 2 * 60_000; // nothing written for so long, and the sheet goes away
+
+/** One sheet for each person who is giving their first answer right now. */
+function LiveReaders({ ownerKey }: { ownerKey: string }) {
+  const pages = useQuery(api.live.forOwner, { ownerKey }) ?? [];
+  const [now, setNow] = useState(() => Date.now());
+  const isWatching = pages.length > 0;
+
+  // Nobody tells us when a reader closes the tab.
+  useEffect(() => {
+    if (!isWatching) return;
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, [isWatching]);
+
+  const here = pages.filter((page) => now <= page.activeAt + READER_LEFT_AFTER_MS);
+  if (here.length === 0) return null;
   return (
     <section className="stack">
-      <h2>{page.isLocked ? "Someone has answered from memory" : "Someone is remembering your page"}</h2>
-      <p>
-        {page.isLocked
-          ? "They are at the other questions now. The results below count them when they finish."
-          : "Terms from your page appear here as they name them, before they see any list."}
-      </p>
-      <LiveSheet page={page} />
+      <h2>
+        {here.length === 1 ? "Someone is" : `${here.length} people are`} remembering your page
+      </h2>
+      <p>Terms from your page appear here as they name them, before they see any list.</p>
+      <div className="cluster live-sheets">
+        {here.map((page) => (
+          <LiveSheet key={page.lookId} page={page} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -127,7 +140,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
         </p>
         {script !== null && <HearIt script={script} />}
       </div>
-      <LiveReader ownerKey={ownerKey} />
+      <LiveReaders ownerKey={ownerKey} />
       {linkComesFirst && reviewLink}
       <ResultsView results={results} imageUrl={results.imageUrl} />
       {script !== null && <HedraFilm ownerKey={ownerKey} />}

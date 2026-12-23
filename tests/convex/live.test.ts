@@ -47,7 +47,7 @@ async function startWithLook(options: { kind?: "user" | "demo"; state?: State; r
   });
   const write = (words: string) => t.mutation(api.live.write, { ticket: TICKET, words });
   const lit = async () =>
-    (await t.query(api.live.forOwner, { ownerKey: OWNER }))?.terms.map(({ label }) => label);
+    (await t.query(api.live.forOwner, { ownerKey: OWNER }))[0]?.terms.map(({ label }) => label);
   return { t, write, lit };
 }
 
@@ -68,7 +68,7 @@ test("terms light up as they are named, and go out when the words are taken back
   expect(JSON.stringify(looks)).not.toContain("something");
 });
 
-test("an absent term does not light up, because it has no place on the page", async () => {
+test("an absent term does not light up", async () => {
   const { write, lit } = await startWithLook();
   await write("kotlin");
   expect(await lit()).toEqual([]);
@@ -80,7 +80,7 @@ test("nothing changes after the first answer is in", async () => {
   await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "python" });
   await write("python and terraform");
   expect(await lit()).toEqual(["Python"]);
-  expect((await t.query(api.live.forOwner, { ownerKey: OWNER }))?.isLocked).toBe(true);
+  expect((await t.query(api.live.forOwner, { ownerKey: OWNER }))[0]?.isLocked).toBe(true);
 });
 
 test("a reader of a real page is not told which words are right, a reader of an example is", async () => {
@@ -104,5 +104,39 @@ test("the owner sees no test robot, and nothing with a wrong key", async () => {
   const { t, write, lit } = await startWithLook({ reviewerKey: ROBOT_REVIEWER_KEY });
   await write("python");
   expect(await lit()).toBeUndefined();
-  expect(await t.query(api.live.forOwner, { ownerKey: "wrong" })).toBeNull();
+  expect(await t.query(api.live.forOwner, { ownerKey: "wrong" })).toEqual([]);
+});
+
+test("the locked sheet shows the answer that was sent, not the last words on the way to it", async () => {
+  const late = await startWithLook();
+  await late.write("p");
+  await late.t.mutation(api.looks.recall, { ticket: TICKET, remembered: "python and terraform" });
+  await late.write("python and terraform");
+  expect(await late.lit()).toEqual(["Python", "Terraform"]);
+  const emptied = await startWithLook();
+  await emptied.write("python");
+  await emptied.t.mutation(api.looks.recall, { ticket: TICKET, remembered: "" });
+  expect(await emptied.lit()).toEqual([]);
+});
+
+test("each reader has a sheet, and nobody hides another", async () => {
+  const { t, write } = await startWithLook();
+  await t.run(async (ctx) => {
+    const { _id, _creationTime, ...look } = (await ctx.db.query("looks").first())!;
+    await ctx.db.insert("looks", { ...look, ticket: "second", reviewerKey: "second" });
+  });
+  await write("python");
+  await t.mutation(api.live.write, { ticket: "second", words: "terraform" });
+  const pages = await t.query(api.live.forOwner, { ownerKey: OWNER });
+  expect(pages.map(({ terms }) => terms.map(({ label }) => label))).toEqual([["Python"], ["Terraform"]]);
+});
+
+test("a term without a known place is named, without a box", async () => {
+  const { t, write } = await startWithLook();
+  await t.run(async (ctx) => {
+    for (const term of await ctx.db.query("terms").collect()) await ctx.db.patch(term._id, { box: undefined });
+  });
+  await write("python");
+  const [page] = await t.query(api.live.forOwner, { ownerKey: OWNER });
+  expect(page?.terms).toMatchObject([{ label: "Python", box: null }]);
 });

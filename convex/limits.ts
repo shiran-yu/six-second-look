@@ -82,6 +82,11 @@ export async function enforceLimit(
   }
 }
 
+/** For a token that never came, so an outage does not use up the day. */
+export async function giveBackVoice(ctx: MutationCtx): Promise<void> {
+  await rateLimiter.credit(ctx, "recordVoiceToday", { count: 1 });
+}
+
 // One home gets a whole IPv6 network, so only its first four groups count. IPv4 stays as it is.
 function networkOf(ip: string): string {
   if (!ip.includes(":") || ip.includes(".")) return ip;
