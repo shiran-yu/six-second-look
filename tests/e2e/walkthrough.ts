@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Frame, Page } from "playwright-core";
 import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 
@@ -38,7 +38,10 @@ const problems: string[] = [];
 function watch(page: Page, name: string): void {
   page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`${name}: ${message.text()}`);
+    // "/both" asks for a page a second time on purpose, and the browser logs the 410 as an error.
+    const isRefusal =
+      message.location().url.includes("/api/glimpse?") && message.text().includes("410");
+    if (message.type() === "error" && !isRefusal) problems.push(`${name}: ${message.text()}`);
   });
 }
 
@@ -61,9 +64,15 @@ async function noSidewaysScroll(page: Page, where: string): Promise<void> {
 }
 
 /** From the press to the last answer. Returns how long the page was on screen. */
-async function look(page: Page, name: string, words: string, chips: number): Promise<number> {
-  await page.getByRole("button", { name: "Show me the resume" }).click();
-  const resume = page.locator("main img").first();
+async function look(
+  page: Page,
+  name: string,
+  words: string,
+  chips: number,
+  reader: Page | Frame = page,
+): Promise<number> {
+  await reader.getByRole("button", { name: "Show me the resume" }).click();
+  const resume = reader.locator("main img").first();
   await resume.waitFor();
   const shownAt = Date.now();
   await page.waitForTimeout(1_500);
@@ -71,31 +80,31 @@ async function look(page: Page, name: string, words: string, chips: number): Pro
   await resume.waitFor({ state: "detached" });
   const seconds = (Date.now() - shownAt) / 1000;
 
-  await page.getByLabel("What do you remember?").fill(words);
+  await reader.getByLabel("What do you remember?").fill(words);
   await picture(page, `${name}-question-1`);
   // Only where spoken answers are switched on. The notice comes first, and typing goes on after it.
-  const sayIt = page.getByRole("button", { name: "Say it instead" });
+  const sayIt = reader.getByRole("button", { name: "Say it instead" });
   if (await sayIt.isVisible()) {
     await sayIt.click();
-    await page.getByRole("button", { name: "Agree and record" }).waitFor();
+    await reader.getByRole("button", { name: "Agree and record" }).waitFor();
     await picture(page, `${name}-voice-notice`);
-    await page.getByRole("button", { name: "Type instead" }).click();
-    assert.equal(await page.getByLabel("What do you remember?").inputValue(), words);
+    await reader.getByRole("button", { name: "Type instead" }).click();
+    assert.equal(await reader.getByLabel("What do you remember?").inputValue(), words);
   }
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("radio").first().check();
+  await reader.getByRole("button", { name: "Next" }).click();
+  await reader.getByRole("radio").first().check();
   await picture(page, `${name}-question-2`);
-  await page.getByRole("button", { name: "Next" }).click();
-  const chipButtons = page.locator("button[aria-pressed]");
+  await reader.getByRole("button", { name: "Next" }).click();
+  const chipButtons = reader.locator("button[aria-pressed]");
   await chipButtons.first().waitFor();
   for (let index = 0; index < chips; index += 1) await chipButtons.nth(index).click();
   await picture(page, `${name}-question-3`);
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
+  await reader.getByRole("button", { name: "Next" }).click();
+  await reader.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
   await picture(page, `${name}-question-4`);
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("radio", { name: "Maybe" }).check();
-  await page.getByRole("button", { name: "Finish" }).click();
+  await reader.getByRole("button", { name: "Next" }).click();
+  await reader.getByRole("radio", { name: "Maybe" }).check();
+  await reader.getByRole("button", { name: "Finish" }).click();
   return seconds;
 }
 
@@ -114,6 +123,11 @@ async function demo(): Promise<void> {
   await page.goto(site as string);
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await picture(page, "demo-start");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await picture(page, "demo-start-small");
+  const button = await page.getByRole("button", { name: "Show me the resume" }).boundingBox();
+  assert.ok(button !== null && button.y + button.height <= 640, "the button is on a small screen");
+  await page.setViewportSize({ width: 1440, height: 900 });
   // A new browser starts with the first example. Typed from memory: a tested term and an untested one.
   const labelOf = (kind: string) => demoPages[0]?.terms.find((term) => term.kind === kind)?.label;
   const [tested, untested] = [labelOf("target"), labelOf("extra")];
@@ -163,6 +177,59 @@ async function demo(): Promise<void> {
   await page.getByText(/tested terms? (was|were) never on your screen/).waitFor();
   await picture(page, "demo-low-reveal", true);
   console.log("demo: terms below the window are shown as not reached");
+}
+
+/** One visitor sees the look and, beside it, what the server does and then the owner's results. */
+async function bothSides(): Promise<void> {
+  const page = await open(browser, "both");
+  await page.addInitScript(
+    (key) => window.localStorage.setItem("six-second-look:reviewer", key),
+    ROBOT_REVIEWER_KEY,
+  );
+  await page.goto(site as string);
+  await page.getByRole("link", { name: "See both sides at once" }).click();
+  const readerFrame = page.locator('iframe[title="The reader"]');
+  const reader = await (await readerFrame.elementHandle())?.contentFrame();
+  assert.ok(reader != null, "the reader's page is in a frame");
+  await reader.getByRole("button", { name: "Show me the resume" }).waitFor();
+  await page.getByText("Waiting for the reader to ask for the page.").waitFor();
+  await picture(page, "both-start");
+
+  const results = page.locator('iframe[title="The owner\'s results"]');
+  const askAgain = page.getByRole("button", { name: "Ask for the page again" });
+  const watchServer = async () => {
+    await page.getByText("The server handed the page out, once.").waitFor();
+    await page.getByText(/^The server closes this look by itself\./).waitFor();
+    assert.equal(await askAgain.count(), 0, "nothing to ask for while the look is open");
+    await picture(page, "both-open");
+    await page.getByText("The server closed the look on its own clock.").waitFor();
+    assert.equal(await results.count(), 0, "no results before the answer");
+  };
+  await Promise.all([look(page, "both", "Not much", 2, reader), watchServer()]);
+
+  await page.getByText("The answer is in.").waitFor();
+  await page.getByText("The first answer is locked.").waitFor();
+  await askAgain.click();
+  await page.getByText('The server answered 410: "This look is over."').waitFor();
+  await reader.getByRole("heading", { name: /You caught/ }).waitFor();
+  const owner = page.frameLocator('iframe[title="The owner\'s results"]');
+  await owner.getByRole("heading", { name: /^Example results/ }).waitFor();
+  await page.waitForTimeout(1_500);
+  await picture(page, "both-answered");
+  await noSidewaysScroll(page, "both sides");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await picture(page, "both-answered-phone", true);
+  await noSidewaysScroll(page, "both sides at 320 px");
+
+  // The ticket of the last visit is forgotten, also when the same example comes round again.
+  await page.evaluate(() => window.localStorage.removeItem("six-second-look:last-demo"));
+  await page.reload();
+  await page
+    .frameLocator('iframe[title="The reader"]')
+    .getByRole("button", { name: "Show me the resume" })
+    .waitFor();
+  await page.getByText("Waiting for the reader to ask for the page.").waitFor();
+  console.log("both sides: the server's steps appeared live, the used ticket got 410, results shown");
 }
 
 async function ownPage(): Promise<void> {
@@ -340,6 +407,7 @@ async function otherScreens(): Promise<void> {
     ["start", "/"],
     ["new", "/new"],
     ["how", "/how"],
+    ["both", "/both"],
     ["example", "/results/demo/demo-1"],
     ["not-found", "/nothing/here"],
   ] as const) {
@@ -351,7 +419,12 @@ async function otherScreens(): Promise<void> {
   console.log("other screens: no sideways scrolling at 360 px");
 }
 
-const outcomes = await Promise.allSettled([demo(), ownPage(), otherScreens()]);
+// One after the other: both use the robot's key, and a new look replaces an unanswered one.
+const outcomes = await Promise.allSettled([
+  demo().finally(bothSides),
+  ownPage(),
+  otherScreens(),
+]);
 await browser.close();
 for (const outcome of outcomes) if (outcome.status === "rejected") console.error(outcome.reason);
 if (problems.length > 0) console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}`);
