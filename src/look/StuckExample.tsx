@@ -1,6 +1,6 @@
 import { StuckLabels } from "../results/StuckLabels.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
-import { Sheet } from "../ui/index.ts";
+import { Link, Sheet } from "../ui/index.ts";
 
 const A4 = { pageWidth: 595, pageHeight: 842 };
 
@@ -14,13 +14,16 @@ const TERMS: readonly StuckLabel[] = [
 /** What the visitor will get: a page that is blank except for what stuck. */
 export function StuckExample() {
   return (
-    <figure className="look-example stack stack--tight">
+    <figure className="look-example stack">
       <Sheet {...A4}>
         <StuckLabels {...A4} terms={TERMS} size={0.072} />
       </Sheet>
-      <figcaption className="muted">
+      <figcaption>
         What you get back: the page, blank except for what stuck. This one is an example.
       </figcaption>
+      <p>
+        <Link to="/both">Watch what the owner sees</Link>
+      </p>
     </figure>
   );
 }

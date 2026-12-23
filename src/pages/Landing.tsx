@@ -29,9 +29,8 @@ export default function Landing() {
           <p className="look-aside">
             <Link to="/new">Test your own resume on real people</Link>
           </p>
-          <p className="look-aside muted">
-            <Link to="/both">Watch what the owner sees</Link> or{" "}
-            <Link to="/room">look together in a room</Link>
+          <p className="look-aside">
+            <Link to="/room">Look together in a room</Link>
           </p>
         </Cover>
       )}

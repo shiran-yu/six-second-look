@@ -2,13 +2,25 @@
 
 .look-desk {
   --cover-reserve: 11rem;
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  --paper-width: max(16rem, calc((100vh - var(--cover-reserve)) * 210 / 297));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  width: min(100%, max(16rem, calc((100vh - var(--cover-reserve)) * 210 / 297)));
-  width: min(100%, max(16rem, calc((100dvh - var(--cover-reserve)) * 210 / 297)));
+  width: min(100%, var(--paper-width));
   margin-inline: auto;
+}
+
+@supports (height: 100dvh) {
+  .look-desk {
+    --paper-width: max(16rem, calc((100dvh - var(--cover-reserve)) * 210 / 297));
+  }
+}
+
+.look-desk__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-5);
 }
 
 /* The links under the paper are in view too. */
@@ -24,12 +36,20 @@
   font-size: var(--size-small);
 }
 
-/* Wide enough for the example to lie beside the paper. */
-@media (min-width: 72rem) and (min-height: 36.01rem) {
+/* Wide enough for two papers of one size: the look, and what comes back. */
+@media (min-width: 56rem) and (min-height: 36.01rem) {
+  .look-desk:has(.look-example) {
+    grid-template-columns: repeat(2, minmax(0, var(--paper-width)));
+    justify-content: center;
+    gap: var(--space-6);
+    width: 100%;
+  }
+
   .look-example {
-    position: absolute;
-    top: 0;
-    left: calc(100% + var(--space-6));
+    align-self: start;
+    width: 100%;
+    font-size: inherit;
+    text-align: center;
   }
 }
 

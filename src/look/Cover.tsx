@@ -70,72 +70,74 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
     <div className="stack">
       {problem !== null && <Notice tone="problem">{problem}</Notice>}
       <div className="look-desk">
-        <div className="look-paper on-paper">
-        <div className="look-cover">
-          <StopwatchRing deadline={null} size="small" />
-          {isAsking ? (
-            <div className="stack stack--tight">
-              <h1 ref={voiceHeading} className="title look-focus" tabIndex={-1}>
-                Say what you saw
-              </h1>
-              <VoiceTerms />
-              <p>
-                The microphone stays off while you look. It opens when the page is gone, for 20
-                seconds at most.
-              </p>
-              {ownerReads && (
-                <p>
-                  The owner of this resume reads your words, and sees terms from the page appear as
-                  you say them.
-                </p>
+        <div className="look-desk__main">
+          <div className="look-paper on-paper">
+            <div className="look-cover">
+              <StopwatchRing deadline={null} size="small" />
+              {isAsking ? (
+                <div className="stack stack--tight">
+                  <h1 ref={voiceHeading} className="title look-focus" tabIndex={-1}>
+                    Say what you saw
+                  </h1>
+                  <VoiceTerms />
+                  <p>
+                    The microphone stays off while you look. It opens when the page is gone, for 20
+                    seconds at most.
+                  </p>
+                  {ownerReads && (
+                    <p>
+                      The owner of this resume reads your words, and sees terms from the page appear as
+                      you say them.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="stack stack--tight">
+                  {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
+                  <h1 className="look-cover__line">
+                    You are the recruiter. <span>You have six seconds.</span>
+                  </h1>
+                </div>
               )}
-            </div>
-          ) : (
-            <div className="stack stack--tight">
-              {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
-              <h1 className="look-cover__line">
-                You are the recruiter. <span>You have six seconds.</span>
-              </h1>
-            </div>
-          )}
-          <div ref={choices} className="stack stack--tight">
-            {!isFramed && (
-              <p className="look-cover__note look-cover__turn">
-                Turn your phone sideways first. The page is larger that way. Unlock rotation if it
-                does not turn.
-              </p>
-            )}
-            <p className="visually-hidden">
-              The resume is a picture, so a screen reader cannot read it, and the questions cannot be
-              answered without seeing it.
-            </p>
-            {isAsking ? (
-              <div className="cluster">
-                <Button size="large" busy={voice === "opening"} onClick={() => void allowAndStart()}>
-                  Agree and start
-                </Button>
-                <Button variant="quiet" onClick={typeInstead}>
-                  I would rather type
-                </Button>
-              </div>
-            ) : (
-              <>
-                <Button size="large" onClick={() => onStart(false)}>
-                  Show me the resume
-                </Button>
-                {voice === "refused" && <p role="alert">{NO_MICROPHONE}</p>}
-                <p className="muted look-cover__note">{note}</p>
-                {canSpeak && voice === "idle" && (
-                  <button type="button" className="look-cover__speak" onClick={() => setVoice("asking")}>
-                    Answer the first question by voice
-                  </button>
+              <div ref={choices} className="stack stack--tight">
+                {!isFramed && (
+                  <p className="look-cover__note look-cover__turn">
+                    Turn your phone sideways first. The page is larger that way. Unlock rotation if it
+                    does not turn.
+                  </p>
                 )}
-              </>
-            )}
+                <p className="visually-hidden">
+                  The resume is a picture, so a screen reader cannot read it, and the questions cannot be
+                  answered without seeing it.
+                </p>
+                {isAsking ? (
+                  <div className="cluster">
+                    <Button size="large" busy={voice === "opening"} onClick={() => void allowAndStart()}>
+                      Agree and start
+                    </Button>
+                    <Button variant="quiet" onClick={typeInstead}>
+                      I would rather type
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <Button size="large" onClick={() => onStart(false)}>
+                      Show me the resume
+                    </Button>
+                    {voice === "refused" && <p role="alert">{NO_MICROPHONE}</p>}
+                    <p className="muted look-cover__note">{note}</p>
+                    {canSpeak && voice === "idle" && (
+                      <button type="button" className="look-cover__speak" onClick={() => setVoice("asking")}>
+                        Answer the first question by voice
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
           </div>
+          {children}
         </div>
-      </div>
-        {children}
         {beside}
       </div>
     </div>

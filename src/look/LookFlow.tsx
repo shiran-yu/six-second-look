@@ -190,7 +190,11 @@ export function LookFlow({
   const startsOver = isTooOld || look === null || look?.state === "ready";
   if (phase.name === "opening" || startsOver) {
     const problem = phase.name === "opening" ? phase.problem : isTooOld ? TOO_OLD : null;
-    return <Page title={title} tagline={tagline}>{opening((speaks) => void start(speaks), problem, speechEnabled)}</Page>;
+    return (
+      <Page title={title} tagline={tagline} width={tagline === undefined ? "text" : "wide"}>
+        {opening((speaks) => void start(speaks), problem, speechEnabled)}
+      </Page>
+    );
   }
 
   if (look?.state === "closed" && ticket !== null) {
