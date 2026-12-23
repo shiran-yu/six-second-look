@@ -18,6 +18,27 @@ function Failure() {
   );
 }
 
+// After a new deployment, a tab that was open asks for page files that are gone. Vite tells us here.
+let isPageFileMissing = false;
+window.addEventListener("vite:preloadError", () => {
+  isPageFileMissing = true;
+});
+
+const LAST_RELOAD = "six-second-look:last-reload";
+const RELOAD_PAUSE_MS = 10_000;
+
+/** False soon after the last automatic reload, or when that cannot be known, so it cannot loop. */
+function mayReload(): boolean {
+  try {
+    const last = Number(window.sessionStorage.getItem(LAST_RELOAD));
+    if (Date.now() - last <= RELOAD_PAUSE_MS) return false;
+    window.sessionStorage.setItem(LAST_RELOAD, String(Date.now()));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
@@ -27,6 +48,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error(error, info.componentStack);
+    if (isPageFileMissing && mayReload()) window.location.reload();
   }
 
   render(): ReactNode {

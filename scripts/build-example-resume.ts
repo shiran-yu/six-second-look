@@ -1,4 +1,5 @@
-// Draws the made-up resume that visitors can try on /new, as a PDF with real text.
+// Draws the made-up resume that visitors can try on /new, as a PDF with real text, and a second one
+// to try "Test a new version" with: the same page after its owner added two tools the posting asks for.
 // Run after changing it: node scripts/build-example-resume.ts
 // The person, the employers, the school and the towns are invented. The matching posting is in
 // src/new/example.ts, and tests/unit/new-example.test.ts checks the two together.
@@ -7,7 +8,20 @@ import { writeFileSync } from "node:fs";
 import { column } from "./demo/layout.ts";
 import type { Layout, Style } from "./demo/layout.ts";
 
-function accountant(): Layout {
+type Wording = { profile: string; monthEnd: string }; // what differs between the two
+
+const first: Wording = {
+  profile:
+    "Accountant with ten years in food and retail companies. I like a ledger that explains itself, and I am the one who asks why a number moved.",
+  monthEnd: "Own the month-end close for four companies, now done in five days instead of nine.",
+};
+const second: Wording = {
+  profile:
+    "Accountant with ten years in food and retail companies. I build the Power BI reports that show the directors why a number moved.",
+  monthEnd: "Own the month-end close for four companies in NetSuite, in five days instead of nine.",
+};
+
+function accountant({ profile, monthEnd }: Wording): Layout {
   const layout: Layout = {
     face: "sans",
     width: 595,
@@ -42,14 +56,11 @@ function accountant(): Layout {
   );
 
   heading("Profile");
-  page.text(
-    "Accountant with ten years in food and retail companies. I like a ledger that explains itself, and I am the one who asks why a number moved.",
-    body,
-  );
+  page.text(profile, body);
 
   heading("Experience");
   job("Accountant", "2021 \u2013 now", "Bright Hollow Foods, Tarnley", [
-    "Own the month-end close for four companies, now done in five days instead of nine.",
+    monthEnd,
     "Prepare balance sheet reconciliations and clear old items every quarter.",
     "Built the cash flow forecasting in Excel that the directors read each Monday.",
     "Moved the bookkeeping of two companies from spreadsheets to Xero.",
@@ -140,8 +151,12 @@ function pdfOf(layout: Layout): string {
   return file;
 }
 
-const target = new URL("../public/made-up-resume.pdf", import.meta.url);
-const file = pdfOf(accountant());
-// Every character is one byte, so the lengths and places above are right.
-writeFileSync(target, file, "latin1");
-console.log(`public/made-up-resume.pdf: ${file.length} bytes`);
+for (const [name, wording] of [
+  ["made-up-resume.pdf", first],
+  ["made-up-resume-2.pdf", second],
+] as const) {
+  const file = pdfOf(accountant(wording));
+  // Every character is one byte, so the lengths and places above are right.
+  writeFileSync(new URL(`../public/${name}`, import.meta.url), file, "latin1");
+  console.log(`public/${name}: ${file.length} bytes`);
+}

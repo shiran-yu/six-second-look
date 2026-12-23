@@ -117,8 +117,9 @@ export default function How() {
             </li>
             <li>
               A page you add and its answers are deleted after 30 days, or when you press delete on
-              your results page. A new version is stored with a link to the ones before it, and its
-              results show the counts of the last one.
+              your results page. A new version is stored with a link to the ones before it. Its
+              results show the terms and counts of the last one and where its remembered terms stood,
+              never its picture or anyone's words.
             </li>
             <li>
               Answers to the made-up resumes are kept until we change that resume, but not the words. Those are compared with the
