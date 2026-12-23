@@ -69,7 +69,7 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
     // Never send the page's terms as key terms: the model would then hear words nobody said.
   });
   const socket = new WebSocket(`${SOCKET}?${query}`);
-  const early: Int16Array[] = []; // said before the connection was open
+  const early: Int16Array<ArrayBuffer>[] = []; // said before the connection was open
   const turns = new Map<number, string>();
   let hasEnded = false;
   let isStopped = false;
@@ -89,7 +89,7 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
     else early.push(data);
   };
   socket.onopen = () => {
-    for (const piece of early) socket.send(piece as Int16Array<ArrayBuffer>);
+    for (const piece of early) socket.send(piece);
     if (isStopped) sayGoodbye();
   };
   socket.onmessage = ({ data }: MessageEvent<string>) => {

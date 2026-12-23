@@ -3,6 +3,7 @@ import { useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { problemSentence } from "../results/problem.ts";
 import { Button } from "../ui/index.ts";
+import { inTime } from "./inTime.ts";
 import { listen } from "./liveWords.ts";
 import type { Listening } from "./liveWords.ts";
 
@@ -78,7 +79,7 @@ export function VoiceNote({ ticket, typed, onWords, onBusy }: VoiceNoteProps) {
     let heard = "";
     try {
       // Only the notice leads here, so the reviewer has agreed.
-      const { token } = await start({ ticket, agreed: true });
+      const { token } = await inTime(start({ ticket, agreed: true }));
       if (hasLeft.current) throw new Error("The question is gone");
       const session = await listen({
         microphone,

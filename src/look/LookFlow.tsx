@@ -7,9 +7,10 @@ import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
 import { Button, Page, Skeleton, SlowNote } from "../ui/index.ts";
 import { DemoReveal } from "./DemoReveal.tsx";
-import { LONGEST_WAIT_MS, fetchPage } from "./fetchPage.ts";
+import { fetchPage } from "./fetchPage.ts";
 import type { FetchedPage } from "./fetchPage.ts";
 import { Glimpse } from "./Glimpse.tsx";
+import { inTime } from "./inTime.ts";
 import type { LookMemory } from "./memory.ts";
 import type { Stretch } from "./onScreen.ts";
 import { Questions } from "./Questions.tsx";
@@ -22,19 +23,6 @@ const ANSWER_WINDOW_MS = 15 * 60_000;
 // "Now", because the server gives a real person's page again for about a minute only.
 const NO_PAGE = "The page did not arrive, so nothing was counted. Try again now.";
 const TOO_OLD = "You saw this page more than 15 minutes ago, so the look starts over.";
-
-/** Gives up after a while. Offline, a Convex call waits for the connection without an end. */
-async function inTime<Value>(answer: Promise<Value>): Promise<Value> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooLate = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("The server did not answer")), LONGEST_WAIT_MS);
-  });
-  try {
-    return await Promise.race([answer, tooLate]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 type Phase =
   | { name: "opening"; problem: string | null }
