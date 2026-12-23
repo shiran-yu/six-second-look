@@ -52,8 +52,7 @@ Wrote the backend: a page image that is served once per ticket, a server clock
 that opens the questions, live results, deletion after 30 days, and rate limits.
 Added the Firecrawl reader, the optional AssemblyAI recording and the Hedra film,
 which is off. Wrote the look, upload and results screens. Added three invented
-example resumes whose marked terms are checked against the page, with labelled
-sample answers that are never counted. Nothing has been deployed. Convex
+example resumes with labelled sample answers that are never counted. Convex
 features: queries, mutations, actions, HTTP actions, scheduled functions, crons,
 file storage (`convex/looks.ts`, `convex/http.ts`, `convex/resumes.ts`,
 `convex/postings.ts`, `convex/seed.ts`, `scripts/build-demo-pages.ts`).
@@ -170,5 +169,5 @@ screens say they are waiting (`src/ui/SlowNote.tsx`).
 browser streams to AssemblyAI's EU servers with a token from `speech.start`
 (`convex/speech.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
 of two versions open blank except for what stuck (`src/results/MarkedPage.tsx`,
-`src/results/Comparison.tsx`). Half-named terms
-are shown as such (`shared/terms.ts`).
+`src/results/Comparison.tsx`). Half-named
+terms are shown as such (`shared/terms.ts`).

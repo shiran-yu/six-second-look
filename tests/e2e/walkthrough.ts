@@ -429,6 +429,7 @@ async function blankResults(owner: Page): Promise<void> {
 
   await owner.emulateMedia({ colorScheme: "dark" });
   await owner.setViewportSize({ width: 320, height: 640 });
+  await owner.waitForTimeout(1_000);
   await picture(owner, "owner-results-dark-phone", true);
   await noSidewaysScroll(owner, "the blank results at 320 px");
   await owner.emulateMedia({ colorScheme: null });
@@ -516,6 +517,8 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
     .evaluateAll((sheets) => sheets.map((sheet) => sheet.getBoundingClientRect().left));
   assert.ok(before !== undefined && now !== undefined && before < now, "the sheets are side by side");
   await owner.locator(".results-sheets").scrollIntoViewIfNeeded();
+  // The page beside them takes 1.6 s to turn blank.
+  await owner.waitForTimeout(1_700);
   await picture(owner, "version-sheets");
   await owner.getByText("Every tested term, before and now").click();
   await owner.getByRole("row", { name: /^Power BI (?:\d of 1 picked it|not tested) 1 of 1$/ }).waitFor();
