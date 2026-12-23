@@ -51,17 +51,25 @@ You see the answer arrive. Nobody reloads.
 Change the page, test again. Before, and now.
 
 14
-00:01:16,716 --> 00:01:22,095
-Or see both sides at once, on your own.
+00:01:16,733 --> 00:01:21,233
+Or a whole room looks at the same moment.
 
 15
-00:01:22,095 --> 00:01:26,480
-The server hands the page out once, then refuses.
+00:01:21,233 --> 00:01:25,367
+Each answer marks the big screen. No words yet.
 
 16
-00:01:26,480 --> 00:01:28,180
-What would they remember of yours?
+00:01:25,367 --> 00:01:29,467
+Then the room sees what stuck.
 
 17
-00:01:28,180 --> 00:01:30,980
+00:01:29,462 --> 00:01:33,847
+The server hands the page out once, then refuses.
+
+18
+00:01:33,847 --> 00:01:35,547
+What would they remember of yours?
+
+19
+00:01:35,547 --> 00:01:38,347
 lovely-lion-470.convex.site
