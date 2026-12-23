@@ -11,7 +11,7 @@
 
 /* The first question is short. On a phone the owner's side then shows under it. */
 .both-frame--first {
-  height: min(85svh, 25rem);
+  height: min(85svh, 31rem);
 }
 
 /* On a phone the newest line comes first, because the ones below are off the screen. */

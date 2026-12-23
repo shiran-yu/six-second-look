@@ -135,9 +135,9 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
           </div>
         </div>
       </div>
+        {children}
         {beside}
       </div>
-      {children}
     </div>
   );
 }

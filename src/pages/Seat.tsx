@@ -78,35 +78,37 @@ function Waiting({ kind, hasStarted, problem, onStart }: WaitingProps) {
   return (
     <div className="stack">
       {problem !== null && <Notice tone="problem">{problem}</Notice>}
-      <div className="look-paper on-paper">
-        <div className="look-cover">
-          <StopwatchRing deadline={null} size="small" />
-          <div className="stack stack--tight">
-            <p className="eyebrow">{kind === "demo" ? "A made-up resume" : "Someone's resume"}</p>
-            <h1 className="look-cover__line" aria-live="polite">
-              {isCounting ? `Ready? ${Math.max(1, left)}` : hasStarted ? "The room has started." : "You are in."}
-            </h1>
-          </div>
-          <div className="stack stack--tight">
-            <p className="look-cover__note look-cover__turn">
-              Turn your phone sideways first. The page is larger that way.
-            </p>
-            {startsByItself ? (
-              <p>
-                {isCounting
-                  ? "Look here, not at the big screen."
-                  : "Keep this page open. When the host starts, a resume appears here for six seconds."}
+      <div className="look-desk">
+        <div className="look-paper on-paper">
+          <div className="look-cover">
+            <StopwatchRing deadline={null} size="small" />
+            <div className="stack stack--tight">
+              <p className="eyebrow">{kind === "demo" ? "A made-up resume" : "Someone's resume"}</p>
+              <h1 className="look-cover__line" aria-live="polite">
+                {isCounting ? `Ready? ${Math.max(1, left)}` : hasStarted ? "The room has started." : "You are in."}
+              </h1>
+            </div>
+            <div className="stack stack--tight">
+              <p className="look-cover__note look-cover__turn">
+                Turn your phone sideways first. The page is larger that way.
               </p>
-            ) : (
-              <Button size="large" onClick={onStart}>
-                Show me the resume
-              </Button>
-            )}
-            <p className="muted look-cover__note">
-              Then five short questions follow. The big screen shows what the room remembered, and
-              no names.
-              {kind === "user" && " The owner of the resume can read your words."}
-            </p>
+              {startsByItself ? (
+                <p>
+                  {isCounting
+                    ? "Look here, not at the big screen."
+                    : "Keep this page open. When the host starts, a resume appears here for six seconds."}
+                </p>
+              ) : (
+                <Button size="large" onClick={onStart}>
+                  Show me the resume
+                </Button>
+              )}
+              <p className="muted look-cover__note">
+                Then five short questions follow. The big screen shows what the room remembered, and
+                no names.
+                {kind === "user" && " The owner of the resume can read your words."}
+              </p>
+            </div>
           </div>
         </div>
       </div>

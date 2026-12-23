@@ -2,13 +2,13 @@
 
 **Show your resume to a real person for six seconds. Then see what stuck.**
 
-![Somebody presses "Show me the resume" and reads for six seconds. The page is gone, and they write what they remember: waitress, tea rooms, friendly. The page comes back blank except for three terms, and says that she runs the whole restaurant, with a team of 26](docs/look.gif)
+![Somebody presses "Show me the resume" and reads for six seconds. The page is gone, and they write what they remember: waitress, tea rooms, friendly. The page comes back blank except for Waitress, which they wrote, and two terms they picked from a list, and says that she runs the whole restaurant, with a team of 26](docs/look.gif)
 
-*Recorded on the live app, with the six seconds uncut and the questions cut short. The resume is made up and we chose the answers.*
+*Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 98 seconds](docs/film.mp4) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 98 seconds, no sound](docs/film.mp4) ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
-- **One look, kept by the server.** A review link gives the page out once. Every later request gets `410 Gone`, and a scheduled function closes the look.
+- **One look, kept by the server.** Each reader gets the page once. Every later request with their ticket gets `410 Gone`, and a scheduled function closes the look.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on an empty page in front of you, where it stands on your resume.
 - **People do the measuring.** No language model rates your resume. The reader answers from memory first. Then terms that were never on the page catch careless tapping.
 - **A whole room at once.** Everyone looks at the same moment on their own phone, and the big screen fills in. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
@@ -17,8 +17,8 @@
 
 - **One minute:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends, alone:** [/both](https://lovely-lion-470.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
-- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, scan the code, press "Start for everyone".
-- **As the owner:** press "Test your own resume on real people". "Try it with a made-up resume" gives you one, and [a second version of it](public/made-up-resume-2.pdf) shows how two versions are compared. Open review links in a private window.
+- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
+- **As the owner:** press "Test your own resume on real people". "Try it with a made-up resume" gives you one. Open its review link in a second window and answer. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 
 ## Built with
@@ -75,10 +75,10 @@ Each reviewer sees up to twelve terms: about seven from the page (targets), the 
 
 ## Privacy
 
-- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, and the terms with their places.
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the terms with their places, and what the posting asks for that the page does not say.
 - Review links are unlisted, and the results link is a separate secret.
 - Nothing is heard before the reviewer agrees. The sound goes straight to AssemblyAI's servers in the EU and never to us.
-- A page, its picture and its answers go after 30 days, or when you press delete.
+- A page you add, its picture and its answers go after 30 days, or when you press delete. Answers on the example resumes stay until that example changes.
 
 Everything that is stored, for how long, and who receives what: [`docs/privacy.md`](docs/privacy.md).
 

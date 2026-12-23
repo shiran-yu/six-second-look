@@ -333,7 +333,7 @@ async function bothSides(): Promise<void> {
   await noSidewaysScroll(page, "both sides at 320 px");
 
   // The ticket of the last visit is forgotten, also when the same example comes round again.
-  await page.evaluate(() => window.localStorage.setItem("six-second-look:last-demo", "demo-3"));
+  await page.evaluate(() => window.localStorage.removeItem("six-second-look:last-demo"));
   await page.reload();
   await page
     .frameLocator('iframe[title="The reader"]')
@@ -487,6 +487,12 @@ async function room(screen: Page, named: string): Promise<void> {
   await screen.getByText("2 people in the room.").waitFor();
   await picture(screen, "room-open");
   await picture(phones[0]!, "room-phone-waiting");
+  // On a laptop the whole waiting paper is in view, with its button for those who come late.
+  const seat = phones[0]!;
+  await seat.setViewportSize({ width: 1280, height: 720 });
+  const paper = await seat.locator(".look-paper").boundingBox();
+  assert.ok(paper !== null && paper.y + paper.height <= 720, "the waiting paper fits a laptop");
+  await seat.setViewportSize({ width: 390, height: 844 });
 
   await screen.getByRole("button", { name: "Start for everyone" }).click();
   const shownAt = await Promise.all(
