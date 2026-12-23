@@ -7,6 +7,8 @@ test("the words wait for everybody who began", () => {
   assert.equal(isEveryoneDone(["waiting"]), false);
   assert.equal(isEveryoneDone(["done", "locked"]), false);
   assert.equal(isEveryoneDone(["done", "waiting", "done"]), true);
+  assert.equal(isEveryoneDone(["done", "away"]), true);
+  assert.equal(isEveryoneDone(["away", "away"]), false); // nothing to show
 });
 
 test("the headline follows the ones who are furthest behind", () => {
@@ -15,6 +17,7 @@ test("the headline follows the ones who are furthest behind", () => {
   assert.equal(roomHeadline(["writing", "locked"]), "The page is gone. What do you remember?");
   assert.equal(roomHeadline(["done", "locked"]), "A few more questions.");
   assert.equal(roomHeadline(["done"]), "This is what stuck.");
+  assert.equal(roomHeadline(["away", "waiting"]), "Nobody has answered yet.");
 });
 
 test("the counts name only what somebody is doing", () => {

@@ -173,7 +173,7 @@ export const stopWaiting = internalMutation({
   handler: async (ctx, { lookId }) => {
     const look = await ctx.db.get("looks", lookId);
     if (look === null || look.state === "answered") return null;
-    await noteInRoom(ctx, look, { stage: look.remembered === undefined ? "waiting" : "done" });
+    await noteInRoom(ctx, look, { stage: look.remembered === undefined ? "away" : "done" });
     return null;
   },
 });

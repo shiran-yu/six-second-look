@@ -145,6 +145,10 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
   // Decided once, so the link does not move away while the owner is copying it.
   const [linkComesFirst] = useState(nobodyAnswered);
   const page = useRef<HTMLDivElement>(null);
+  const showPage = () => {
+    page.current?.focus({ preventScroll: true });
+    page.current?.scrollIntoView({ block: "start" });
+  };
   const script = verdictFor(results);
   const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} ownerKey={ownerKey} />;
 
@@ -159,7 +163,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
         {script !== null && <HearIt script={script} />}
         {linkComesFirst && !nobodyAnswered && (
           <div>
-            <Button variant="quiet" onClick={() => page.current?.focus()}>
+            <Button variant="quiet" onClick={showPage}>
               {answerers(results.realCount, "user")} answered. See what stuck
             </Button>
           </div>

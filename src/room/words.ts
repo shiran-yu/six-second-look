@@ -1,6 +1,6 @@
 // What the big screen says. No React, no Convex.
 
-export type Stage = "waiting" | "looking" | "writing" | "locked" | "done";
+export type Stage = "waiting" | "looking" | "writing" | "locked" | "away" | "done";
 
 export const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
 
@@ -9,10 +9,13 @@ export function answeredFirst(stages: readonly Stage[]): number {
   return stages.filter((stage) => stage === "locked" || stage === "done").length;
 }
 
-/** Whether nobody can be prompted by the words any more. Someone who never began does not hold it up. */
+/**
+ * Whether the words may be shown: somebody has answered, and nobody who began is still at it.
+ * Someone who never began, or has gone away, does not hold it up.
+ */
 export function isEveryoneDone(stages: readonly Stage[]): boolean {
-  const began = stages.filter((stage) => stage !== "waiting");
-  return began.length > 0 && began.every((stage) => stage === "done");
+  const present = stages.filter((stage) => stage !== "waiting" && stage !== "away");
+  return present.length > 0 && present.every((stage) => stage === "done");
 }
 
 /** One line for the room on what is going on, by the ones who are furthest behind. */
@@ -22,6 +25,7 @@ export function roomHeadline(stages: readonly Stage[]): string {
   if (has("writing")) return "The page is gone. What do you remember?";
   if (has("locked")) return "A few more questions.";
   if (has("done")) return "This is what stuck.";
+  if (has("away")) return "Nobody has answered yet.";
   return "Here it comes.";
 }
 
@@ -32,6 +36,7 @@ export function roomCounts(stages: readonly Stage[]): string {
     [count("looking"), "looking"],
     [count("writing"), "remembering"],
     [count("locked"), "at the other questions"],
+    [count("away"), "away"],
     [count("done"), "done"],
   ] as const;
   return parts

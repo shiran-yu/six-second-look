@@ -155,6 +155,11 @@ test("rangeBox spans runs and takes the whole of a turned run", () => {
   assert.deepEqual(rangeBox(turnedLine, 2, 4), turned.box);
 });
 
+test("termBox gives the highest of several places, in whatever order the file lists them", () => {
+  const lines = linesFromRuns([run("Terraform", 200, 600, 80, true), run("Terraform", 20, 90, 80, true)]);
+  assert.equal(termBox("Terraform", lines)?.y, 90);
+});
+
 test("termBox finds whole words only", () => {
   const lines = layOut("JavaScript and Java\nASP.NET, .NET and C++");
   const java = termBox("Java", lines);

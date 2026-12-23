@@ -151,26 +151,22 @@ test("a phone that has left does not hold the words back", async () => {
   await t.mutation(api.looks.recall, { ticket: ann.ticket, remembered: "python" });
   vi.advanceTimersByTime(3 * 60_000 + 1_000);
   await t.finishInProgressScheduledFunctions();
-  expect((await host()).stages).toEqual(["done", "waiting"]);
+  expect((await host()).stages).toEqual(["done", "away"]);
   // Somebody slow is still heard.
   await t.mutation(api.looks.recall, { ticket: ben.ticket, remembered: "python" });
-  expect((await host()).stages).toEqual(["done", "locked"]);
+  expect((await host()).stages).toEqual(["done", "done"]);
+  expect((await host()).terms.find(({ label }) => label === "Python")?.named).toBe(2);
 });
 
 test("the first look from a seat waits for no counter, the next one is counted", async () => {
   const { t, join, begin, start } = await withRoom("demo");
-  await t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann" }); // tried the example before
+  const outside = () => t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann" });
+  for (let count = 0; count < 120; count++) await outside(); // all that one caller may begin
+  await expect(outside()).rejects.toThrow("a lot of tries");
   await join("ann");
   await start();
-  const isCounted = async () => await t.run(async (ctx) => (await ctx.db.query("seats").first())?.hasBegun ?? false);
-  expect(await isCounted()).toBe(false);
   await begin("ann");
-  expect(await isCounted()).toBe(true);
-  for (let count = 0; count < 130; count++) {
-    const refused = await begin("ann").then(() => false, () => true);
-    if (refused) return;
-  }
-  throw new Error("nothing stops a seat from beginning for ever");
+  await expect(begin("ann")).rejects.toThrow("a lot of tries");
 });
 
 test("the review link of a real page opens no room", async () => {
@@ -228,12 +224,24 @@ test("a closed room, an old one and one of a deleted page leave nothing, and a l
   await old.join("ann");
   vi.advanceTimersByTime(3 * 60 * 60_000 + 1);
   await expect(old.join("ben")).rejects.toThrow("This room is closed.");
-  await old.t.mutation(internal.rooms.clearOld, {});
+  await old.t.finishInProgressScheduledFunctions();
   expect(await left(old.t)).toEqual([0, 0]);
+
+  const swept = await withRoom();
+  await swept.join("ann");
+  await swept.t.run(async (ctx) => {
+    const room = await ctx.db.query("rooms").first();
+    await ctx.db.patch("rooms", room!._id, { expiresAt: Date.now() });
+  });
+  await swept.t.mutation(internal.rooms.clearOld, {});
+  expect(await left(swept.t)).toEqual([0, 0]);
 
   const deleted = await withRoom();
   await deleted.join("ann");
   await deleted.t.mutation(api.resumes.remove, { ownerKey: OWNER });
-  await deleted.t.finishAllScheduledFunctions(vi.runAllTimers);
+  for (let step = 0; step < 5; step++) {
+    vi.advanceTimersByTime(1_000); // not to the end of the room
+    await deleted.t.finishInProgressScheduledFunctions();
+  }
   expect(await left(deleted.t)).toEqual([0, 0]);
 });

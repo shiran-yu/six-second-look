@@ -128,6 +128,8 @@ export function LookFlow({
   /** The start again, so that nobody's six seconds begin before they are ready. */
   const startOver = () => {
     window.scrollTo(0, 0);
+    window.history.replaceState(null, ""); // a reload stays at the start
+    document.querySelector("main")?.focus({ preventScroll: true }); // the pressed button goes
     setPhase({ name: "opening", problem: null });
   };
 

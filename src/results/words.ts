@@ -339,6 +339,11 @@ export function termReadout(term: TermCounts): string {
   return sentences.join(" ");
 }
 
+/** The same for a term that so far only the made-up sample answers remember. */
+export function sampleReadout(term: TermCounts): string {
+  return `${term.label}: remembered in ${term.sampleTapped} of ${term.sampleShown} made-up sample answers.`;
+}
+
 /** The small text beside a term in the lists. */
 export function termNote(term: TermCounts): string | undefined {
   const notes: string[] = [];

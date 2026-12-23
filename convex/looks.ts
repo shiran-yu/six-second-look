@@ -71,7 +71,9 @@ export const recall = mutation({
     }
     const lit = await litBy(ctx, look, remembered);
     await ctx.db.patch("looks", look._id, { remembered, ...lit });
-    await noteInRoom(ctx, look, { stage: "locked", termIds: lit.litTermIds });
+    // After the time the room waits, the other questions of this phone hold nobody up.
+    const isLate = look.closesAt !== undefined && Date.now() > look.closesAt + ROOM_WAITS_MS;
+    await noteInRoom(ctx, look, { stage: isLate ? "done" : "locked", termIds: lit.litTermIds });
     return null;
   },
 });

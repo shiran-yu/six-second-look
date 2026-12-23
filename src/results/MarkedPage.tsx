@@ -7,7 +7,7 @@ import { BlankPaper } from "./BlankPaper.tsx";
 import { SavePicture } from "./SavePicture.tsx";
 import { Switch } from "./Switch.tsx";
 import type { Results, TermResult } from "./types.ts";
-import { answerers, namedExtras, stuckTerms, termReadout } from "./words.ts";
+import { answerers, namedExtras, sampleReadout, stuckTerms, termReadout } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -49,12 +49,17 @@ export function MarkedPage({
 
   // One or two answers do not blank an example. An owner sees what stuck from the first one on.
   const fewestToBlank = results.kind === "demo" ? FEWEST_ANSWERS_FOR_REVEAL : 1;
-  const counted = blanksSamples
-    ? results.terms.map((term) => ({ ...term, remembered: term.sampleTapped, shown: term.sampleShown }))
-    : results.terms;
+  // What a real person remembered stays yellow among the grey samples.
+  const isFromSamples = (term: TermResult) => blanksSamples && term.remembered === 0 && term.sampleTapped > 0;
+  const counted = results.terms.map((term) =>
+    isFromSamples(term) ? { ...term, remembered: term.sampleTapped, shown: term.sampleShown } : term,
+  );
   const stuck =
     (results.realCount < fewestToBlank && !blanksSamples) || image === "failed" ? null : stuckTerms(counted);
   const isWhole = showsWhole || stuck === null;
+  const samplesOnly = new Set(results.terms.filter(isFromSamples).map(({ termId }) => termId));
+  const readout = (term: TermResult) =>
+    !isWhole && samplesOnly.has(term.termId) ? sampleReadout(term) : termReadout(term);
   const isWritten = ({ term }: { term: TermResult }) =>
     stuck !== null && stuck.some(({ termId }) => termId === term.termId);
   const inView = isWhole ? placed : placed.filter(isWritten);
@@ -82,7 +87,7 @@ export function MarkedPage({
         if (focusedTermId.current === term.termId) button?.focus({ preventScroll: true });
       }}
       className={term.termId === linkedTermId ? `${className} is-linked` : className}
-      aria-label={termReadout(term)}
+      aria-label={readout(term)}
       onPointerEnter={() => onLink(term.termId)}
       onPointerLeave={() => onLink(null)}
       onFocus={() => {
@@ -153,7 +158,7 @@ export function MarkedPage({
               label: term.label,
               box: term.box,
               strength: term.remembered / term.shown,
-              tone: blanksSamples ? "sample" : "remembered",
+              tone: samplesOnly.has(term.termId) ? "sample" : "remembered",
               note: term.termId === linkedTermId ? `${term.remembered} of ${term.shown}` : undefined,
             }))}
             pageWidth={results.pageWidth}
@@ -182,13 +187,13 @@ export function MarkedPage({
       <figcaption className="results-caption stack stack--tight">
         {linkedTerm !== undefined ? (
           <p>
-            {termReadout(linkedTerm)}
+            {readout(linkedTerm)}
             {linkedBlanks.length > 0 && " The outline shows where it is on the page."}
           </p>
         ) : blanksSamples && !isWhole ? (
           <p>
             This is what you get back: the page, blank except for what was remembered. Grey is what the
-            made-up sample answers remember. Real answers are yellow.
+            made-up sample answers remember. Yellow is what real people remember.
           </p>
         ) : results.realCount === 0 ? (
           <p>

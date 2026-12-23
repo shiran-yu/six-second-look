@@ -49,7 +49,7 @@ The live app runs on a cloud development deployment.
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back. On `/both`, "Ask for the page again" sends that second request and shows the server's reply.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
+6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then, on a real page and on `/both`, the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 7. The answer is accepted once, within 15 minutes.
 8. The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. That try can be used once, whenever the page is requested.
 

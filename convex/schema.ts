@@ -32,6 +32,7 @@ export const seatStageValidator = v.union(
   v.literal("looking"),
   v.literal("writing"),
   v.literal("locked"), // the first answer is in
+  v.literal("away"), // nothing written for a while after the look, see rooms.stopWaiting
   v.literal("done"),
 );
 

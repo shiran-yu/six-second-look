@@ -208,15 +208,17 @@ function isWholeWord(text: string, start: number, end: number): boolean {
   return !WORD_CHARACTER.test(text.charAt(start - 1)) && !WORD_CHARACTER.test(text.charAt(end));
 }
 
-/** Where the page first writes this term as a whole word, or null when it does not. */
+/** The highest place where the page writes this term as a whole word, or null when it does not. */
 export function termBox(label: string, lines: readonly TextLine[]): Box | null {
   if (label === "") return null;
+  let highest: Box | null = null;
   for (const line of lines) {
     for (let at = line.text.indexOf(label); at !== -1; at = line.text.indexOf(label, at + 1)) {
       if (!isWholeWord(line.text, at, at + label.length)) continue;
       const box = rangeBox(line, at, at + label.length);
-      if (box !== null) return box;
+      // A reader who did not scroll as far as the highest one has seen none of them.
+      if (box !== null && (highest === null || box.y < highest.y)) highest = box;
     }
   }
-  return null;
+  return highest;
 }
