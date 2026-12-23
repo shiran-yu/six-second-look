@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T17:13:43Z
+- **Last updated:** 2026-12-23T18:04:42Z
 
 ## Partner evidence
 
@@ -90,7 +90,14 @@ jobs (tested against stand-ins). The results name
 the posting first (`src/results/TermLists.tsx`). High contrast, print and long terms repaired.
 
 ### 2026-12-23 - 87640fa: the live moment stands where the owner looks
-While somebody answers from memory, the owner's page puts that beside the review link and no longer
-below it. The sheet there is the owner's own page: it loses its print, and each term lights up on
+While somebody answers from memory, the owner's page now shows that above the results. On a wide
+screen it stands beside the review link when the page was opened before the first answer. The sheet there is the owner's own page: it loses its print, and each term lights up on
 the trace (`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`). On `/both` it stays an empty
 sheet, because the reader sits at the same screen.
+
+### 2026-12-23 - 3c398a8: what to do with the answer
+`/before-and-after` shows a page tested, changed and tested again, with made-up answers and labelled
+so (`src/pages/BeforeAndAfter.tsx`). `/both` ends with the whole answer on both sides. With the
+made-up resume, one person can be owner and reader (`src/new/LinksStep.tsx`). Two faults fixed:
+the first term named waited for the sweep over the page, and a link read more than seven days ago
+was refused when no page could be read that day. Its old reading is used now (`convex/postings.ts`).
