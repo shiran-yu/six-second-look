@@ -69,7 +69,7 @@ export function Questions({
 
   const recall = useMutation(api.looks.recall);
   const light = useMutation(api.live.write);
-  const lastLight = useRef({ at: 0, words: "", isSpeaking: false });
+  const lastLight = useRef<{ at: number; words: string | null; isSpeaking: boolean }>({ at: 0, words: null, isSpeaking: false });
   const answer = useMutation(api.looks.answer);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
