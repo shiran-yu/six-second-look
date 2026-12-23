@@ -314,6 +314,16 @@ export function comparisonGroups(
   ].filter((group) => group.rows.length > 0);
 }
 
+/** The line that opens the terms that were never on the page. */
+export function wrongPicksWords(decoys: readonly TermCounts[], realCount: number, kind: PageKind): string {
+  const one = decoys.length === 1;
+  const said = `${decoys.length} ${one ? "term" : "terms"} on the list ${one ? "was" : "were"} never on the page`;
+  if (realCount === 0) return said;
+  const picks = decoys.reduce((sum, term) => sum + term.remembered, 0);
+  const amount = picks === 0 ? "no wrong picks" : picks === 1 ? "1 wrong pick" : `${picks} wrong picks`;
+  return `${said}: ${amount} from ${answerers(realCount, kind)}`;
+}
+
 function partlyWords({ partly, remembered }: TermCounts): string {
   return `${partly} ${remembered > 0 ? "more " : ""}named part of it`;
 }
@@ -347,7 +357,8 @@ export function sampleReadout(term: TermCounts): string {
 /** The small text beside a term in the lists. */
 export function termNote(term: TermCounts): string | undefined {
   const notes: string[] = [];
-  if (term.asked) notes.push("the posting asks for this");
+  // Tested terms stand under a heading that says it.
+  if (term.asked && term.kind !== "target") notes.push("the posting asks for this");
   // An extra is listed because it was named, and its meter gives that count.
   if (term.recalled > 0 && term.kind !== "extra") notes.push(`named from memory by ${term.recalled}`);
   if (term.partly > 0) notes.push(partlyWords(term));

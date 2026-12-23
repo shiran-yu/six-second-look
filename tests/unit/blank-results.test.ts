@@ -100,7 +100,7 @@ test("no label covers another or leaves the sheet, on the examples and in a crow
     );
     assert.ok(targets.length > 0);
     assert.deepEqual(misplaced(targets, A4), [], slug);
-    assert.deepEqual(misplaced(targets, A4, 0.042), [], slug);
+    assert.deepEqual(misplaced(targets, A4, 0.056), [], slug);
   }
   // Twelve terms at the foot of the page find room above.
   const crowd = Array.from({ length: 12 }, (_, index) => ({
@@ -182,13 +182,13 @@ test("however many terms stuck, each keeps a line of its own, with its count", (
     assert.ok(all.length > 15);
     // Portrait, US Letter and landscape, on the screen and in the picture.
     for (const ratio of [A4, 8.5 / 11, 297 / 210]) {
-      for (const most of [0.042, 0.052]) {
+      for (const most of [0.056, 0.06]) {
         const size = fittingSize(all, ratio, most);
         assert.deepEqual(covered(labelPlaces(all, ratio, size), ratio, size), [], `${slug} at ${ratio}`);
       }
     }
   }
-  assert.equal(fittingSize([{ label: "Excel", note: "1 of 3" }], A4, 0.052), 0.052);
+  assert.equal(fittingSize([{ label: "Excel", note: "1 of 3" }], A4, 0.06), 0.06);
 });
 
 test("the count of a long term covers no word above it", () => {
@@ -196,9 +196,9 @@ test("the count of a long term covers no word above it", () => {
     { label: "month-end close", box: boxAt(0.1, 0.3), note: "1 of 3" },
     { label: "balance sheet reconciliations", box: boxAt(0.3, 0.3), note: "2 of 3" },
   ];
-  const placed = labelPlaces(terms, A4, 0.052);
+  const placed = labelPlaces(terms, A4, 0.06);
   assert.equal(placed[1]?.noteSide, "above");
-  assert.deepEqual(covered(placed, A4, 0.052), []);
+  assert.deepEqual(covered(placed, A4, 0.06), []);
 });
 
 test("the count beside a term covers no other term", () => {
@@ -209,8 +209,8 @@ test("the count beside a term covers no other term", () => {
     { label: "Xero", box: boxAt(0.65, 0.262) },
     { label: "ACCA", box: boxAt(0.07, 0.48) },
   ];
-  const placed = labelPlaces(terms.map((term) => ({ ...term, note: "1 of 3" })), A4, 0.042);
-  assert.deepEqual(covered(placed, A4, 0.042), []);
+  const placed = labelPlaces(terms.map((term) => ({ ...term, note: "1 of 3" })), A4, 0.056);
+  assert.deepEqual(covered(placed, A4, 0.056), []);
   // Without counts they stay closer to their places.
-  assert.ok(labelPlaces(terms, A4, 0.042).every(({ y }, index) => y <= (placed[index]?.y ?? 0)));
+  assert.ok(labelPlaces(terms, A4, 0.056).every(({ y }, index) => y <= (placed[index]?.y ?? 0)));
 });

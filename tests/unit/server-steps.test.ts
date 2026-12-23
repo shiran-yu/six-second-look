@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
-import { doneSteps, endOfLook, nextStep, secondsLeft } from "../../src/pages/serverSteps.ts";
+import { STEPS, doneSteps, endOfLook, secondsLeft } from "../../src/pages/serverSteps.ts";
 import type { LookState } from "../../src/pages/serverSteps.ts";
 
 const opened = { kind: "demo" as const, closesAt: 7_500, remembered: null, hasSpoken: false };
@@ -27,23 +27,10 @@ test("a first answer left empty is locked too", () => {
   assert.equal(doneSteps({ ...opened, state: "closed", remembered: "" }).length, 3);
 });
 
-test("something is still to come until the answer is in", () => {
-  assert.deepEqual(inOrder.map((look) => nextStep(look) === null), [
-    false,
-    false,
-    false,
-    false,
-    false,
-    true,
-  ]);
-});
-
-test("the lines name no term of an example, and not what the reader wrote", () => {
-  const lines = inOrder.flatMap((look) => [...doneSteps(look), nextStep(look) ?? ""]).join(" ");
+test("the steps name no term of an example", () => {
   for (const { label } of demoPages.flatMap((page) => page.terms)) {
-    assert.ok(!lines.includes(label), label);
+    assert.ok(!STEPS.join(" ").includes(label), label);
   }
-  assert.ok(!lines.includes("Excel"));
 });
 
 test("the time left is shown only when this device's clock makes sense", () => {

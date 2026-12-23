@@ -1,5 +1,7 @@
 // Sentences and positions for the reviewer. No React, no Convex.
 
+export const NOT_SCORED = "The name and other words you wrote are not scored.";
+
 export interface Point {
   x: number;
   y: number;
@@ -27,13 +29,10 @@ function wrongPickWords(hits: number, falseAlarms: number): string {
   return `${claimed} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
 }
 
-/** The same in two parts: a headline short enough for one line, and the rest. */
-export function verdictWords({ hits, targets, falseAlarms }: OwnNumbers): { headline: string; rest: string } {
+/** The same as a headline short enough for one line. */
+export function verdictWords({ hits, targets }: Omit<OwnNumbers, "falseAlarms">): string {
   const caught = hits === 0 ? `none of ${targets}` : hits === targets ? `all ${targets}` : `${hits} of ${targets}`;
-  return {
-    headline: `You caught ${caught}.`,
-    rest: `We tested ${targets} terms from the page. ${wrongPickWords(hits, falseAlarms)}`,
-  };
+  return `You caught ${caught}.`;
 }
 
 /** What the job asks for and this person did not catch, or else what stands further down than they got. */
@@ -67,8 +66,8 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   const { hits, targets, extras, inPart, notReached } = counts;
   if (!isWhole) {
     if (hits > 0) {
-      const named = extras === 0 ? "" : `, and ${extras} more you named without help, underlined`;
-      return `What stuck: ${amountOf(hits, targets)} terms we tested${named}. Each is enlarged, near its place.`;
+      const named = extras === 0 ? "" : " Underlined: you named it, and we did not test it.";
+      return `What stuck, enlarged near its place.${named}`;
     }
     const none = `None of the ${targets} terms we tested stuck`;
     if (extras === 0) return `${none}, so the page is blank.`;

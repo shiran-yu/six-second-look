@@ -58,7 +58,7 @@
   aspect-ratio: 210 / 297;
   border: 1px solid var(--paper-rim);
   background: var(--paper);
-  box-shadow: 0 2px 0 var(--paper-rim);
+  box-shadow: var(--paper-shadow);
   container-type: inline-size;
 }
 
@@ -68,6 +68,16 @@
   justify-content: space-between;
   gap: var(--space-5);
   padding: clamp(1rem, 8cqw, 3rem);
+}
+
+@container (min-width: 28rem) {
+  .look-cover > .stopwatch {
+    width: 6rem;
+  }
+
+  .look-cover > .stopwatch .stopwatch__seconds {
+    font-size: 2.25rem;
+  }
 }
 
 .look-cover__line {
@@ -83,7 +93,7 @@
 }
 
 .look-cover__note {
-  font-size: var(--size-small);
+  font-size: 0.9375rem;
 }
 
 /* Looks like a link, so that the one large button stays the way to start. */
@@ -95,7 +105,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--size-small);
+  font-size: 0.9375rem;
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -137,6 +147,11 @@
 
   .look-cover > .stopwatch {
     grid-row: span 2;
+    width: 4rem;
+  }
+
+  .look-cover > .stopwatch .stopwatch__seconds {
+    font-size: 1.5rem;
   }
 
   .look-cover__line {
@@ -226,21 +241,57 @@
 }
 
 .look-questions {
-  --sheet-reserve: 19rem;
+  --sheet-reserve: 21rem;
+}
+
+@media (min-width: 56rem) {
+  .look-questions {
+    --sheet-reserve: 25.5rem;
+  }
 }
 
 /* The paper the resume was on, now empty. */
 .look-emptied {
+  display: flex;
+  flex-direction: column;
   padding: clamp(1rem, 4vw, 3rem);
   border: 1px solid var(--paper-rim);
   background: var(--paper);
-  box-shadow: 0 2px 0 var(--paper-rim);
+  box-shadow: var(--paper-shadow);
 }
 
 @media (min-width: 56rem) and (min-height: 40rem) {
   .look-emptied {
     min-height: 62vh;
   }
+}
+
+/* The way on is at the foot of the paper, at one place for most questions. */
+.look-emptied > .look-questions__moves {
+  margin-top: auto;
+  padding-top: var(--space-5);
+}
+
+/* The jobs are lines on the paper. */
+.look-emptied .choice--stack .choice__options {
+  gap: 0;
+}
+
+.look-emptied .choice--stack .choice__face {
+  min-height: 3.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.look-emptied .choice--stack .choice__input:checked + .choice__face {
+  box-shadow: inset 4px 0 0 var(--ink);
+}
+
+/* White paper on white paper. */
+.look-emptied .sheet {
+  border-color: var(--paper-edge);
+  box-shadow: none;
 }
 
 .look-questions__after {
@@ -318,6 +369,28 @@
   .look-result__caption {
     min-height: 3em;
   }
+}
+
+.look-result__controls {
+  gap: var(--space-3) var(--space-5);
+}
+
+/* The sheet, the switch and the caption share one left edge. */
+@media (min-width: 56rem) {
+  .look-result__page .sheet {
+    margin-inline: 0;
+  }
+}
+
+.look-tally h2 {
+  font-size: var(--size-lede);
+}
+
+/* The sign of a missed term on the whole page. */
+.look-tally__open {
+  padding: 0.05em 0.3em;
+  outline: 1px solid var(--paper-edge);
+  font-weight: 600;
 }
 
 .look-lists {

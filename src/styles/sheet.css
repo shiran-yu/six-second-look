@@ -8,7 +8,7 @@
   overflow: hidden;
   border: 1px solid var(--paper-rim);
   background: var(--paper);
-  box-shadow: 0 2px 0 var(--paper-rim);
+  box-shadow: var(--paper-shadow);
   container-type: inline-size;
   isolation: isolate;
   -webkit-user-select: none;

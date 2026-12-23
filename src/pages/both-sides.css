@@ -14,11 +14,60 @@
   height: min(85svh, 31rem);
 }
 
-/* On a phone the newest line comes first, because the ones below are off the screen. */
+/* The sheet, and then the steps: under it on a phone, beside it with more room. */
+.both-owner {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
 .both-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.both-steps li {
   display: flex;
-  flex-direction: column-reverse;
   gap: var(--space-2);
+  line-height: 1.5rem;
+  color: var(--ink-soft);
+}
+
+.both-steps .figure {
+  display: block;
+  font-weight: 400;
+}
+
+.both-steps li.is-near {
+  font-weight: 680;
+  color: var(--ink);
+}
+
+.both-sign {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+
+.both-sign.is-now {
+  stroke: var(--ink);
+}
+
+.both-sign.is-done {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.both-sign path {
+  stroke: var(--desk);
+  stroke-width: 2.5;
 }
 
 /* Keeps its line, so that what follows does not jump when the answer comes. */
@@ -27,15 +76,20 @@
 }
 
 @media (min-width: 56rem) {
+  .both-owner {
+    /* The sheet's own width, as in live-sheet.css. */
+    grid-template-columns: min(22rem, max(15rem, calc((100svh - 24rem) * 210 / 297))) minmax(8rem, 1fr);
+  }
+
   .both-steps {
-    flex-direction: column;
+    grid-template-columns: 1fr;
   }
 
   .both-frame,
   .both-frame--first {
     width: 100%;
-    height: max(70vh, calc(100vh - 17rem));
-    height: max(70svh, calc(100svh - 17rem));
+    height: max(70vh, calc(100vh - 15.5rem));
+    height: max(70svh, calc(100svh - 15.5rem));
     margin-inline: 0;
     border-width: 1px;
   }

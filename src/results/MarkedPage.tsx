@@ -192,8 +192,8 @@ export function MarkedPage({
           </p>
         ) : blanksSamples && !isWhole ? (
           <p>
-            This is what you get back: the page, blank except for what was remembered. Grey is what the
-            made-up sample answers remember. Yellow is what real people remember.
+            What you get back: the page, blank except for what stuck. Grey is from the samples, yellow
+            from real answers.
           </p>
         ) : results.realCount === 0 ? (
           <p>

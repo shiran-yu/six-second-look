@@ -218,18 +218,18 @@ async function demo(): Promise<void> {
 
   const missed = page.locator(".look-result .highlight--unmarked");
   await page.locator(".look-result .results-blank").waitFor();
-  const namedList = page.locator(".look-lists > div").filter({ hasText: "Named without help" });
-  await namedList.getByText(untested, { exact: true }).waitFor();
-  const fromMemory = page.locator(".look-lists > div").filter({ hasText: "before you saw the list" });
-  await fromMemory.getByText(tested, { exact: true }).waitFor();
-  await page.locator(".look-lists > div").filter({ hasText: "You wrote part of this" }).getByText(halfNamed).waitFor();
-  assert.equal(await page.locator(".look-lists dd").filter({ hasText: halfNamed }).count(), 1, "it is not among the missed ones");
-  await page.waitForTimeout(2_000);
+  const tally = page.locator(".look-tally");
+  await tally.locator("div").filter({ hasText: "Named, not tested" }).getByText(untested, { exact: true }).waitFor();
+  const rowOf = (term: string) => tally.locator("li").filter({ has: page.getByText(term, { exact: true }) });
+  await rowOf(tested).getByText("you named it").waitFor();
+  await rowOf(halfNamed).getByText("you wrote part of it").waitFor();
+  assert.equal(await tally.locator("li").count(), 7, "each tested term has one line");
+  await page.waitForTimeout(3_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
   assert.deepEqual(
     (await page.locator(".look-result .stuck-label").allTextContents()).sort(),
-    (await page.locator(".look-lists mark").allTextContents()).sort(),
+    (await page.locator(".look-tally mark").allTextContents()).sort(),
     "every term that came up is written on the page, the untested one too",
   );
   await checkLabels(page, ".look-result .sheet", "on the reveal at 1440 px");
@@ -288,19 +288,21 @@ async function bothSides(): Promise<void> {
   const reader = await (await readerFrame.elementHandle())?.contentFrame();
   assert.ok(reader != null, "the reader's page is in a frame");
   await reader.getByRole("button", { name: "Show me the resume" }).waitFor();
-  await page.getByText("Waiting for the reader to ask for the page.").waitFor();
+  await page.getByText("Blank until you name something.").waitFor();
   const focused = await page.evaluate(() => document.activeElement?.tagName);
   assert.notEqual(focused, "IFRAME", "the frame leaves focus alone when it loads");
   await picture(page, "both-start");
 
-  const results = page.locator('iframe[title="The owner\'s results"]');
+  const results = page.getByRole("link", { name: "See the results of this page" });
+  const step = (state: "Done" | "Now", label: string) =>
+    page.locator(".both-steps li").filter({ hasText: `${state}: ${label}` }).waitFor();
   const askAgain = page.getByRole("button", { name: "Ask for the page again" });
   const watchServer = async () => {
-    await page.getByText("The server handed the page out, once.").waitFor();
-    await page.getByText(/^The server closes this look by itself,/).waitFor();
+    await step("Done", "Page handed out, once");
+    await step("Now", "Look closed by the server");
     assert.equal(await askAgain.count(), 0, "nothing to ask for while the look is open");
     await picture(page, "both-open");
-    await page.getByText("The server closed the look on its own clock.").waitFor();
+    await step("Done", "Look closed by the server");
     assert.equal(await results.count(), 0, "no results before the answer");
   };
   // The term lights up on the owner's side before the answer is sent.
@@ -316,15 +318,14 @@ async function bothSides(): Promise<void> {
   };
   await Promise.all([look(page, "both", `Not much, ${placed}`, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
 
-  await page.getByText("The answer is in.").waitFor();
-  await page.getByText("The first answer is locked.").waitFor();
+  await step("Done", "Answer in");
+  await step("Done", "First answer locked");
   await askAgain.click();
   await page.getByText('The server answered 410: "This look is over."').waitFor();
   await reader.getByRole("heading", { name: /You caught/ }).waitFor();
   const wayOut = reader.locator('main a[href="/new"]').first();
   assert.equal(await wayOut.getAttribute("target"), "_top", "links leave the frame");
-  const owner = page.frameLocator('iframe[title="The owner\'s results"]');
-  await owner.getByRole("heading", { name: /^Example results/ }).waitFor();
+  await results.waitFor();
   await page.waitForTimeout(1_500);
   await picture(page, "both-answered");
   await noSidewaysScroll(page, "both sides");
@@ -339,8 +340,8 @@ async function bothSides(): Promise<void> {
     .frameLocator('iframe[title="The reader"]')
     .getByRole("button", { name: "Show me the resume" })
     .waitFor();
-  await page.getByText("Waiting for the reader to ask for the page.").waitFor();
-  console.log("both sides: the server's steps appeared live, the used ticket got 410, results shown");
+  await page.getByText("Blank until you name something.").waitFor();
+  console.log("both sides: the server's steps appeared live, the used ticket got 410, the way to the results appeared");
 }
 
 async function ownPage(): Promise<void> {
@@ -517,7 +518,7 @@ async function room(screen: Page, named: string): Promise<void> {
   await answerRest(phones[1]!, "room-two", 2);
   await screen.getByRole("heading", { name: "This is what stuck." }).waitFor();
   await screen.locator(".room-terms li").filter({ hasText: named }).getByText("2 of 2").waitFor();
-  await screen.waitForTimeout(1_500);
+  await screen.waitForTimeout(3_000);
   await picture(screen, "room-words");
   await checkLabels(screen, ".room .sheet", "on the big screen");
   await savedPicture(screen, "room-card");
@@ -546,7 +547,7 @@ async function blankResults(owner: Page): Promise<void> {
   const missed = owner.locator(".results-page .highlight--unmarked");
   const spots = owner.locator(".results-page .results-spot");
   await owner.locator(".results-page .results-blank").waitFor();
-  await owner.waitForTimeout(2_000);
+  await owner.waitForTimeout(3_000);
   await picture(owner, "owner-results", true);
   assert.equal(await missed.count(), 0, "the blank page shows no forgotten term");
   assert.ok((await written.count()) > 0, "what the friend named is written on it");

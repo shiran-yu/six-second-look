@@ -111,7 +111,7 @@ a:hover {
 
 .eyebrow {
   font-family: var(--font-figure);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -269,7 +269,7 @@ a:hover {
 
 .table th {
   font-family: var(--font-figure);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;

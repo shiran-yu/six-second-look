@@ -6,7 +6,7 @@ import "./live-sheet.css";
 
 export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forExample>>;
 
-const LABEL_SIZE = 0.05; // a share of the sheet's width
+const LABEL_SIZE = 0.066; // a share of the sheet's width
 
 /** An empty sheet on which each term appears near its place as a reader names it. */
 export function LiveSheet({ page }: { page: LitPage }) {

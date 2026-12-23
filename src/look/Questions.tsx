@@ -181,101 +181,103 @@ export function Questions({
         )}
       </div>
 
-      {step === "remember" && (
-        <div className="look-emptied on-paper stack">
-          <TextArea
-            label="What do you remember?"
-            value={remembered}
-            onChange={setRemembered}
-            rows={3}
-            maxLength={LONGEST_MEMORY}
-            disabled={memoryLocked || voiceBusy || sending}
-            autoFocus={typesAtOnce}
-            hint={memoryHint}
-          />
-          {speechEnabled && !spokeBefore && !memoryLocked && (
-            <VoiceNote
-              ticket={ticket}
-              typed={remembered}
-              onWords={(words) => setRemembered(words.slice(0, LONGEST_MEMORY))}
-              onBusy={setVoiceBusy}
-              startsAtOnce={speaksFirst}
-              hasSpoken={hasSpoken}
+      <div className="look-emptied on-paper stack">
+        {step === "remember" && (
+          <>
+            <TextArea
+              label="What do you remember?"
+              value={remembered}
+              onChange={setRemembered}
+              rows={3}
+              maxLength={LONGEST_MEMORY}
+              disabled={memoryLocked || voiceBusy || sending}
+              autoFocus={typesAtOnce}
+              hint={memoryHint}
             />
-          )}
-        </div>
-      )}
-
-      {step !== "remember" && questions === null && <Skeleton lines={4} />}
-
-      {step === "job" && questions !== null && (
-        <>
-          <Choice
-            legend="Which job is this person going for?"
-            options={questions.roleOptions.map((label, index) => ({ value: String(index), label }))}
-            value={roleChoice}
-            onChange={setRoleChoice}
-          />
-          <p className="muted">Guess if you are not sure.</p>
-        </>
-      )}
-
-      {step === "seen" && questions !== null && (
-        <fieldset className="stack">
-          <legend className="look-legend">Tap what you saw on the page</legend>
-          <p className="muted">Some of these were never there.</p>
-          <div className="cluster">
-            {questions.chips.map(({ termId, label }) => (
-              <Chip
-                key={termId}
-                pressed={tappedTermIds.has(termId)}
-                onToggle={(pressed) => toggleTerm(termId, pressed)}
-              >
-                {label}
-              </Chip>
-            ))}
-          </div>
-        </fieldset>
-      )}
-
-      {step === "glance" && questions !== null && (
-        <>
-          <h2 className="look-legend">Tap where your eye went first</h2>
-          <p className="muted">
-            The page is blurred on purpose. A guess is fine.{" "}
-            <span className="look-keys">On a keyboard, press Tab and then the arrow keys.</span>
-          </p>
-          <GlancePicker
-            blurDataUrl={questions.blurDataUrl}
-            pageWidth={questions.pageWidth}
-            pageHeight={questions.pageHeight}
-            marker={glance}
-            onChange={setGlance}
-          />
-        </>
-      )}
-
-      {step === "call" && (
-        <Choice
-          legend="Would you call this person?"
-          options={callOptions}
-          value={call}
-          onChange={setCall}
-          layout="row"
-        />
-      )}
-
-      {problem !== null && <Notice tone="problem">{problem}</Notice>}
-
-      <div className="look-questions__moves">
-        {stepIndex > 0 && (
-          <Button variant="quiet" disabled={sending} onClick={() => setStepIndex(stepIndex - 1)}>
-            Back
-          </Button>
+            {speechEnabled && !spokeBefore && !memoryLocked && (
+              <VoiceNote
+                ticket={ticket}
+                typed={remembered}
+                onWords={(words) => setRemembered(words.slice(0, LONGEST_MEMORY))}
+                onBusy={setVoiceBusy}
+                startsAtOnce={speaksFirst}
+                hasSpoken={hasSpoken}
+              />
+            )}
+          </>
         )}
-        <Button type="submit" disabled={isMissing} busy={sending || voiceBusy}>
-          {nextLabel}
-        </Button>
+
+        {step !== "remember" && questions === null && <Skeleton lines={4} />}
+
+        {step === "job" && questions !== null && (
+          <>
+            <Choice
+              legend="Which job is this person going for?"
+              options={questions.roleOptions.map((label, index) => ({ value: String(index), label }))}
+              value={roleChoice}
+              onChange={setRoleChoice}
+            />
+            <p className="muted">Guess if you are not sure.</p>
+          </>
+        )}
+
+        {step === "seen" && questions !== null && (
+          <fieldset className="stack">
+            <legend className="look-legend">Tap what you saw on the page</legend>
+            <p className="muted">Some of these were never there.</p>
+            <div className="cluster">
+              {questions.chips.map(({ termId, label }) => (
+                <Chip
+                  key={termId}
+                  pressed={tappedTermIds.has(termId)}
+                  onToggle={(pressed) => toggleTerm(termId, pressed)}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {step === "glance" && questions !== null && (
+          <>
+            <h2 className="look-legend">Tap where your eye went first</h2>
+            <p className="muted">
+              The page is blurred on purpose. A guess is fine.{" "}
+              <span className="look-keys">On a keyboard, press Tab and then the arrow keys.</span>
+            </p>
+            <GlancePicker
+              blurDataUrl={questions.blurDataUrl}
+              pageWidth={questions.pageWidth}
+              pageHeight={questions.pageHeight}
+              marker={glance}
+              onChange={setGlance}
+            />
+          </>
+        )}
+
+        {step === "call" && (
+          <Choice
+            legend="Would you call this person?"
+            options={callOptions}
+            value={call}
+            onChange={setCall}
+            layout="row"
+          />
+        )}
+
+        {problem !== null && <Notice tone="problem">{problem}</Notice>}
+
+        <div className="look-questions__moves">
+          {stepIndex > 0 && (
+            <Button variant="quiet" disabled={sending} onClick={() => setStepIndex(stepIndex - 1)}>
+              Back
+            </Button>
+          )}
+          <Button type="submit" disabled={isMissing} busy={sending || voiceBusy}>
+            {nextLabel}
+          </Button>
+        </div>
       </div>
       {sending && <SlowNote />}
     </form>

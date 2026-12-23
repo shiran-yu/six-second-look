@@ -1,6 +1,6 @@
 /* Its own file, because the reveal blanks the page before the results view is loaded. */
 
-/* White paper with the remembered terms. The page is there for a moment, then this fades in over it. */
+/* White paper with the remembered terms. The page is there for a moment, then this comes down over it. */
 .results-blank {
   position: absolute;
   inset: 0;
@@ -8,7 +8,7 @@
   transition:
     opacity 700ms ease-in-out,
     visibility 700ms;
-  animation: results-appear 1100ms ease-in-out 500ms backwards;
+  animation: results-sweep 1000ms linear 700ms backwards;
 }
 
 .results-blank--off {
@@ -17,8 +17,44 @@
   pointer-events: none;
 }
 
-@keyframes results-appear {
+/* The edge where the page has no print any more. */
+.results-blank::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--paper-ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: results-line 1000ms linear 700ms backwards;
+}
+
+/* On the first sweep each word waits for the line. A term that comes later does not. */
+.results-blank--first .stuck-label {
+  animation-delay: calc(700ms + var(--y) * 1000ms);
+}
+
+@keyframes results-sweep {
   from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes results-line {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  1%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 3px);
     opacity: 0;
   }
 }

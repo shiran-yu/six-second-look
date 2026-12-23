@@ -77,13 +77,10 @@ test("the words count the tested terms only, and the absent terms tapped or name
   );
 });
 
-test("the headline of the reveal is short, and the rest follows it", () => {
-  assert.deepEqual(verdictWords({ hits: 3, targets: 7, falseAlarms: 2 }), {
-    headline: "You caught 3 of 7.",
-    rest: "We tested 7 terms from the page. You also named or tapped 2 that were never there.",
-  });
-  assert.equal(verdictWords({ hits: 0, targets: 7, falseAlarms: 0 }).headline, "You caught none of 7.");
-  assert.equal(verdictWords({ hits: 7, targets: 7, falseAlarms: 0 }).headline, "You caught all 7.");
+test("the headline of the reveal is short", () => {
+  assert.equal(verdictWords({ hits: 3, targets: 7 }), "You caught 3 of 7.");
+  assert.equal(verdictWords({ hits: 0, targets: 7 }), "You caught none of 7.");
+  assert.equal(verdictWords({ hits: 7, targets: 7 }), "You caught all 7.");
 });
 
 test("the line under the page is true for none, some and all of the terms", () => {
@@ -94,11 +91,11 @@ test("the line under the page is true for none, some and all of the terms", () =
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck: 3 of the 7 terms we tested. Each is enlarged, near its place.",
+    "What stuck, enlarged near its place.",
   );
   assert.equal(
     pageWords({ ...counts, hits: 7 }, false),
-    "What stuck: all 7 terms we tested. Each is enlarged, near its place.",
+    "What stuck, enlarged near its place.",
   );
   assert.doesNotMatch(pageWords(counts, true), /[Yy]ellow/);
   assert.match(pageWords({ ...counts, hits: 3 }, true), /Yellow.*thin outline/);
@@ -113,7 +110,7 @@ test("the line under the page is true when an untested term was named", () => {
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck: 3 of the 7 terms we tested, and 1 more you named without help, underlined. Each is enlarged, near its place.",
+    "What stuck, enlarged near its place. Underlined: you named it, and we did not test it.",
   );
   assert.match(pageWords(counts, true), /^Underlined/);
 });

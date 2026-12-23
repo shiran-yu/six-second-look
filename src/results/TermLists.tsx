@@ -1,6 +1,7 @@
 import { Meter } from "../ui/index.ts";
 import type { Results } from "./types.ts";
-import { namedExtras, rankedDecoys, rankedTargets, termNote } from "./words.ts";
+import { namedExtras, rankedDecoys, rankedTargets, termNote, wrongPicksWords } from "./words.ts";
+import type { TermCounts } from "./words.ts";
 
 interface TermMetersProps {
   label: string;
@@ -11,6 +12,7 @@ interface TermMetersProps {
   sampleCount: number;
   sampleTotal: number;
   showSamples: boolean;
+  isPreview: boolean;
 }
 
 // Real answers and samples get a strip each, so the two counts are never added together.
@@ -23,18 +25,19 @@ function TermMeters({
   sampleCount,
   sampleTotal,
   showSamples,
+  isPreview,
 }: TermMetersProps) {
   const sampleVisible = showSamples && sampleTotal > 0;
+  // An example with one or two answers would show a row of zeros.
+  const realVisible = total > 0 && (count > 0 || !isPreview || !sampleVisible);
   return (
     <>
-      {total > 0 && <Meter label={label} count={count} total={total} tone={tone} note={note} />}
+      {realVisible && <Meter label={label} count={count} total={total} tone={tone} note={note} />}
       {sampleVisible && (
         <Meter label={label} count={sampleCount} total={sampleTotal} tone="sample" note="sample" />
       )}
       {total === 0 && !sampleVisible && (
-        <p className="results-term__waiting">
-          {label} <span className="muted">no answers yet</span>
-        </p>
+        <p className="results-term__waiting">{label}</p>
       )}
     </>
   );
@@ -48,11 +51,13 @@ function webAddress(url: string | null | undefined): string | null {
 export interface TermListsProps {
   results: Results;
   showSamples: boolean;
+  /** An example that is there to show what results look like. */
+  isPreview: boolean;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
 }
 
-export function TermLists({ results, showSamples, linkedTermId, onLink }: TermListsProps) {
+export function TermLists({ results, showSamples, isPreview, linkedTermId, onLink }: TermListsProps) {
   const targets = rankedTargets(results.terms);
   const decoys = rankedDecoys(results.terms);
   const extras = namedExtras(results.terms);
@@ -63,6 +68,26 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
   const postingName =
     posting === null ? "" : [posting.title, posting.employer].filter(Boolean).join(", ");
   const postingAddress = posting === null ? null : webAddress(posting.url);
+
+  const groups = [
+    { heading: "The job asks for these", terms: targets.filter((term) => term.asked) },
+    { heading: `Also on ${page === "this page" ? "the page" : page}`, terms: targets.filter((term) => !term.asked) },
+  ].filter(({ terms }) => terms.length > 0);
+  const linkedRow = (termId: string) => ({
+    className: termId === linkedTermId ? "results-term is-linked" : "results-term",
+    onPointerEnter: () => onLink(termId),
+    onPointerLeave: () => onLink(null),
+  });
+  const meterOf = (term: TermCounts) => ({
+    label: term.label,
+    count: term.remembered,
+    total: term.shown,
+    note: termNote(term),
+    sampleCount: term.sampleTapped,
+    sampleTotal: term.sampleShown,
+    showSamples,
+    isPreview,
+  });
 
   // Before the first answer this is all the owner can learn here.
   const missingComesFirst = results.kind === "user" && results.realCount === 0;
@@ -94,67 +119,52 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
     <>
       {missingComesFirst && missing}
 
-      <section className="stack">
+      <section className="tally on-paper stack">
         <h3>What was remembered</h3>
-        <p className="muted">
-          Most remembered first. A term named from memory says more than one picked from the list,
-          which can be a good guess.
-          {someInPart && " A term named only in part does not count."}
-          {someNotReached &&
-            " Some terms were never on someone's screen. The score still counts them as not remembered."}
-        </p>
-        <ol className="results-terms" role="list">
-          {targets.map((term) => (
-            <li
-              key={term.termId}
-              className={term.termId === linkedTermId ? "results-term is-linked" : "results-term"}
-              onPointerEnter={() => onLink(term.termId)}
-              onPointerLeave={() => onLink(null)}
-            >
-              <TermMeters
-                label={term.label}
-                tone="remembered"
-                count={term.remembered}
-                total={term.shown}
-                note={termNote(term)}
-                sampleCount={term.sampleTapped}
-                sampleTotal={term.sampleShown}
-                showSamples={showSamples}
-              />
-            </li>
-          ))}
-        </ol>
+        {results.realCount === 0 && !(showSamples && results.sampleCount > 0) ? (
+          <p>No answers yet.</p>
+        ) : (
+          <p className="tally__fate">
+            Most remembered first. A pick from the list can be a good guess.
+            {someInPart && " A term named only in part does not count."}
+            {someNotReached &&
+              " Some terms were never on someone's screen. The score still counts them as not remembered."}
+            {isPreview &&
+              showSamples &&
+              results.realCount > 0 &&
+              " A yellow strip is a term that a real answer remembered. Where there is none, no real answer did."}
+          </p>
+        )}
+        {groups.map(({ heading, terms }) => (
+          <div key={heading}>
+            <h4 className="tally__group">{heading}</h4>
+            <ol className="results-terms" role="list">
+              {terms.map((term) => (
+                <li key={term.termId} {...linkedRow(term.termId)}>
+                  <TermMeters {...meterOf(term)} tone="remembered" />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+        {extras.length > 0 && (
+          <div>
+            <h4 className="tally__group">Named without help</h4>
+            <p className="tally__fate">Not tested, so not in the score.</p>
+            <ul className="results-terms" role="list">
+              {extras.map((term) => (
+                <li key={term.termId} {...linkedRow(term.termId)}>
+                  <Meter label={term.label} count={term.recalled} total={term.shown} note={termNote(term)} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
-      {extras.length > 0 && (
-        <section className="stack">
-          <h3>Named without help</h3>
-          <p className="muted">
-            Also on {page}, from memory. We did not test these, so they are not in the score.
-          </p>
-          <ul className="results-terms" role="list">
-            {extras.map((term) => (
-              <li
-                key={term.termId}
-                className={term.termId === linkedTermId ? "results-term is-linked" : "results-term"}
-                onPointerEnter={() => onLink(term.termId)}
-                onPointerLeave={() => onLink(null)}
-              >
-                <Meter
-                  label={term.label}
-                  count={term.recalled}
-                  total={term.shown}
-                  note={termNote(term)}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {decoys.length > 0 && (
-        <section className="stack">
-          <h3>Never on the page</h3>
+        <details className="results-by-term">
+          <summary>{wrongPicksWords(decoys, results.realCount, results.kind)}</summary>
           <p className="muted">
             We mixed these into the list, and {page} does not say them. Few picks here rule out
             careless tapping, not clever guessing.
@@ -162,20 +172,11 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
           <ul className="results-terms" role="list">
             {decoys.map((term) => (
               <li key={term.termId} className="results-term">
-                <TermMeters
-                  label={term.label}
-                  tone="decoy"
-                  count={term.remembered}
-                  total={term.shown}
-                  note={termNote(term)}
-                  sampleCount={term.sampleTapped}
-                  sampleTotal={term.sampleShown}
-                  showSamples={showSamples}
-                />
+                <TermMeters {...meterOf(term)} tone="decoy" />
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
       {!missingComesFirst && missing}

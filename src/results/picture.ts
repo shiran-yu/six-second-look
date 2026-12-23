@@ -4,18 +4,18 @@ import { fittingSize, labelPlaces } from "./labelPlaces.ts";
 import type { StuckLabel } from "./StuckLabels.tsx";
 
 // The colours of tokens.css. A canvas cannot read them, and a picture has no dark mode.
-const DESK = "#e2e5e9";
+const DESK = "#1c5041";
+const DESK_INK = "#f3f6f4";
+const DESK_INK_SOFT = "#c9dad2";
 const PAPER = "#ffffff";
-const RIM = "#b3bac2";
 const INK = "#14171a";
-const INK_SOFT = "#474e56";
 const TEXT = '"Atkinson Hyperlegible Next", system-ui, sans-serif';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const MARGIN = 64;
 const HEADING = 60; // px, and the rest follows from it
-const LABEL_SIZE = 0.052; // a share of the paper's width, a little more than on screen
+const LABEL_SIZE = 0.06; // a share of the paper's width, a little more than on screen
 
 export interface StuckPicture {
   heading: string;
@@ -48,7 +48,7 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   pen.fillStyle = DESK;
   pen.fillRect(0, 0, WIDTH, HEIGHT);
   pen.textBaseline = "alphabetic";
-  pen.fillStyle = INK;
+  pen.fillStyle = DESK_INK;
   pen.font = `700 ${HEADING}px ${TEXT}`;
   const lines = wrapped(picture.heading, WIDTH - 2 * MARGIN, (line) => pen.measureText(line).width);
   lines.forEach((line, index) => pen.fillText(line, MARGIN, MARGIN + HEADING * (0.85 + index * 1.15)));
@@ -59,8 +59,6 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   const width = Math.min(WIDTH - 2 * MARGIN, (bottom - top) * ratio);
   const height = width / ratio;
   const left = (WIDTH - width) / 2;
-  pen.fillStyle = RIM;
-  pen.fillRect(left - 2, top - 2, width + 4, height + 6);
   pen.fillStyle = PAPER;
   pen.fillRect(left, top, width, height);
 
@@ -76,7 +74,13 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
       pen.fillRect(x, y + size * 1.32, written + size * 0.6, 3);
     } else {
       pen.fillStyle = `rgb(255 229 0 / ${Math.min(1, place.strength)})`;
-      pen.fillRect(x, y + size * 0.1, written + size * 0.6, size * 1.25);
+      const [right, high, tip] = [x + written + size * 0.6, size * 1.25, size * 0.28]; // as .mark--remembered
+      pen.beginPath();
+      pen.moveTo(x + tip, y + size * 0.1);
+      pen.lineTo(right, y + size * 0.1 + high * 0.07);
+      pen.lineTo(right - tip, y + size * 0.1 + high);
+      pen.lineTo(x, y + size * 0.1 + high * 0.93);
+      pen.fill();
     }
     pen.fillStyle = INK;
     pen.fillText(place.label, x + size * 0.3, y + size * 1.06, written);
@@ -94,9 +98,9 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   }
 
   pen.font = `500 30px ${TEXT}`;
-  pen.fillStyle = INK_SOFT;
+  pen.fillStyle = DESK_INK_SOFT;
   pen.fillText(picture.foot, MARGIN, HEIGHT - MARGIN);
-  pen.fillStyle = INK;
+  pen.fillStyle = DESK_INK;
   pen.textAlign = "right";
   pen.fillText(window.location.host, WIDTH - MARGIN, HEIGHT - MARGIN);
 

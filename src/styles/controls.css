@@ -310,10 +310,22 @@ textarea.field__control {
   white-space: nowrap;
 }
 
+/* The stroke is cut like the tip of a marker. It lies behind, so that an outline is not cut with it. */
 .mark--remembered {
+  position: relative;
+  isolation: isolate;
+  background: none; /* browsers paint a mark yellow themselves */
+  color: var(--paper-ink);
+}
+
+.mark--remembered::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   background: var(--highlight);
   background: color-mix(in srgb, var(--highlight) calc(var(--strength) * 100%), var(--paper));
-  color: var(--paper-ink);
+  clip-path: polygon(0.28em 0, 100% 7%, calc(100% - 0.28em) 100%, 0 93%);
 }
 
 /* What a made-up sample answer remembers. */

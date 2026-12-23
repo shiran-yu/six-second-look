@@ -12,6 +12,7 @@ import {
   scoreSentence,
   termNote,
   termReadout,
+  wrongPicksWords,
 } from "../../src/results/words.ts";
 import type { TermCounts, Totals } from "../../src/results/words.ts";
 
@@ -167,8 +168,18 @@ test("people who never scrolled to a term are counted beside it", () => {
     termReadout(term),
     "ACCA: remembered by 1 of 5. 2 of 5 never scrolled this far.",
   );
-  assert.equal(termNote(term), "the posting asks for this, 2 of 5 never scrolled this far");
+  assert.equal(termNote(term), "2 of 5 never scrolled this far");
   assert.equal(termNote(target("SQL", 5, 1)), undefined);
+});
+
+test("the closed list of absent terms gives its picks in the line that opens it", () => {
+  const absent = (remembered: number): TermCounts => ({ ...target("Sage", 4, remembered), kind: "decoy" });
+  const five = [absent(0), absent(0), absent(0), absent(0), absent(0)];
+  const said = "5 terms on the list were never on the page";
+  assert.equal(wrongPicksWords(five, 0, "user"), said);
+  assert.equal(wrongPicksWords(five, 4, "user"), `${said}: no wrong picks from 4 people`);
+  assert.equal(wrongPicksWords([absent(1), ...five.slice(1)], 1, "user"), `${said}: 1 wrong pick from 1 person`);
+  assert.equal(wrongPicksWords([absent(1), absent(2)], 4, "demo"), "2 terms on the list were never on the page: 3 wrong picks from 4 answers");
 });
 
 test("an untested term says that the posting asks for it, and not twice who named it", () => {

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { Notice } from "../ui/index.ts";
 import { AnswersTable } from "./AnswersTable.tsx";
 import { Comparison } from "./Comparison.tsx";
 import { MarkedPage } from "./MarkedPage.tsx";
@@ -75,16 +74,12 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
               : `${answerers(realCount, results.kind)}${results.kind === "demo" ? "" : " answered"}${isPreview ? " so far" : ""}`}
           </p>
           <h2 className="title">
-            {isPreview
-              ? `This is what your results would look like.${showSamples ? " The grey answers are samples." : ""}`
-              : headline(results)}
+            {isPreview ? "This is what your results would look like." : headline(results)}
           </h2>
           {facts !== "" && <p className="lede">{facts}</p>}
           <LookingNow page={ownerKey === undefined ? { slug: results.slug } : { ownerKey }} />
           {!isPreview && realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
-            <Notice title="These numbers are small">
-              With {answerers(realCount, results.kind)}, one more can change every count here.
-            </Notice>
+            <p>With {answerers(realCount, results.kind)}, one more can change every count here.</p>
           )}
           {sampleCount > 0 && (
             <div className="is-sample stack stack--tight">
@@ -107,6 +102,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
         <TermLists
           results={results}
           showSamples={showSamples}
+          isPreview={isPreview}
           linkedTermId={linkedTermId}
           onLink={setLinkedTermId}
         />

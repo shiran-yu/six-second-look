@@ -5,12 +5,12 @@ import { chooseDemo } from "../look/demos.ts";
 import { LONGEST_WAIT_MS, glimpseAddress } from "../look/fetchPage.ts";
 import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
 import { LiveSheet } from "../results/LiveSheet.tsx";
-import { Button, Link, Page, Skeleton, SlowNote } from "../ui/index.ts";
-import { ANSWER_WINDOW_MS, doneSteps, endOfLook, nextStep, secondsLeft } from "./serverSteps.ts";
+import { Button, Link, Page, Sheet, Skeleton, SlowNote } from "../ui/index.ts";
+import { ANSWER_WINDOW_MS, STEPS, doneSteps, endOfLook, secondsLeft } from "./serverSteps.ts";
 import type { LookState } from "./serverSteps.ts";
 import "./both-sides.css";
 
-/** Not read aloud: it changes every second, and the sentence before it says what happens. */
+/** Not read aloud: it changes every second, and the step before it says what happens. */
 function TimeLeft({ closesAt }: { closesAt: number }) {
   const [now, setNow] = useState(() => Date.now());
 
@@ -23,7 +23,6 @@ function TimeLeft({ closesAt }: { closesAt: number }) {
   if (seconds === null) return null;
   return (
     <span className="figure" aria-hidden="true">
-      {" "}
       {seconds} s left
     </span>
   );
@@ -61,6 +60,15 @@ function AskAgain({ ticket }: { ticket: string }) {
   );
 }
 
+function StepSign({ isDone, isNow }: { isDone: boolean; isNow: boolean }) {
+  return (
+    <svg className={isDone ? "both-sign is-done" : isNow ? "both-sign is-now" : "both-sign"} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" />
+      {isDone && <path d="M7 12.5l3.5 3.5L17 9" />}
+    </svg>
+  );
+}
+
 /** The time now, looked at again when nobody can answer this look any more. */
 function useTimeAfter(look: LookState | null): number {
   const [now, setNow] = useState(() => Date.now());
@@ -75,7 +83,7 @@ function useTimeAfter(look: LookState | null): number {
   return now;
 }
 
-/** Names a term only when the reader has named it. The results come in only after the answer. */
+/** Names a term only when the reader has named it. */
 function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   // Kept, so that the subscription can end with the answer.
   const [answered, setAnswered] = useState<LookState | null>(null);
@@ -96,40 +104,52 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   if (lit != null && lit !== lastLit) setLastLit(lit);
   const isDone = look?.state === "answered";
   const ending = endOfLook(answered ?? live, ticket !== null, useTimeAfter(look));
-  const next = ending ?? nextStep(look);
+  const done = doneSteps(look).length;
 
   return (
     <>
-      {/* First, so that it is in view beside the question, and under it on a phone. */}
-      {(isAnswering || isDone) && lastLit !== null && (
-        <section className="stack stack--tight">
-          <h3>{isDone ? "What the reader named" : "What the reader names, live"}</h3>
+      <div className="both-owner">
+        {lastLit !== null ? (
           <LiveSheet page={lastLit} />
-        </section>
-      )}
-      <ol className="both-steps" aria-live="polite">
-        {doneSteps(look).map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-        {next !== null && (
-          <li key="next" className="muted">
-            {next}
-            {look?.state === "open" && look.closesAt !== null && (
-              <TimeLeft closesAt={look.closesAt} />
-            )}
-          </li>
+        ) : (
+          <figure className="live-sheet stack stack--tight">
+            <figcaption>Blank until you name something.</figcaption>
+            <Sheet pageWidth={595} pageHeight={842} />
+          </figure>
         )}
-      </ol>
+        <div className="stack">
+          <ol className="both-steps" role="list">
+            {STEPS.map((step, index) => {
+              const isNow = index === done && ending === null;
+              return (
+                <li key={step} className={index < done || isNow ? "is-near" : undefined}>
+                  <StepSign isDone={index < done} isNow={isNow} />
+                  <span>
+                    {index < done && <span className="visually-hidden">Done: </span>}
+                    {isNow && <span className="visually-hidden">Now: </span>}
+                    {step}
+                    {index === 1 && look?.state === "open" && look.closesAt !== null && (
+                      <TimeLeft closesAt={look.closesAt} />
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p role="status" className="visually-hidden">
+            {done > 0 && `Done: ${STEPS[done - 1]}`}
+          </p>
+          {ending !== null && <p>{ending}</p>}
+        </div>
+      </div>
       {/* After the first answer, so that the page it is written on stays in view until then. */}
-      {ticket !== null && (look?.state === "answered" || (isAnswering && look.remembered !== null)) && (
+      {ticket !== null && (isDone || (isAnswering && look.remembered !== null)) && (
         <AskAgain ticket={ticket} />
       )}
-      {look?.state === "answered" && (
-        <iframe
-          className="both-frame"
-          title="The owner's results"
-          src={`/results/demo/${encodeURIComponent(slug)}`}
-        />
+      {isDone && (
+        <Button variant="quiet" to={`/results/demo/${encodeURIComponent(slug)}`}>
+          See the results of this page
+        </Button>
       )}
     </>
   );
@@ -158,7 +178,7 @@ function Sides({ slug }: { slug: string }) {
   return (
     <div className="split">
       <section className="stack">
-        <h2>The reader</h2>
+        <h2>You, the reader</h2>
         <iframe
           ref={reader}
           className={isRemembering ? "both-frame both-frame--first" : "both-frame"}
@@ -167,7 +187,7 @@ function Sides({ slug }: { slug: string }) {
         />
       </section>
       <section className="stack">
-        <h2>The owner</h2>
+        <h2>The owner, live</h2>
         <OwnerSide key={ticket} slug={slug} ticket={ticket} />
       </section>
     </div>
@@ -206,8 +226,7 @@ export default function BothSides() {
       <div className="stack">
         <h1>Both sides at once</h1>
         <p>
-          You are the reader. Beside you, or below, is what the server does with your look. What you
-          name from memory lights up there, and then the owner's results follow.
+          Take the look. What you name from memory lights up for the owner.
         </p>
         {example === null && demos?.length === 0 && <p>There is no example to show right now.</p>}
         {example === null && demos?.length !== 0 && (

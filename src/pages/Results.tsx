@@ -14,7 +14,6 @@ import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
 import { siteUrl } from "../session.ts";
-import { isFramed } from "../router.tsx";
 import { Button, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
 
 interface MessageProps {
@@ -64,21 +63,18 @@ function DemoResults({ slug }: { slug: string }) {
       <div className="stack">
         <h1 className="lede">Example results: {results.title}</h1>
         <p>
-          This resume is fictional.{" "}
           {results.realCount === 0
-            ? "Every answer below is a made-up sample. Yours would be the first real one."
-            : "The answers come from visitors to this site, except the ones labelled sample."}
+            ? "The resume is made up, and so is every answer below. Yours would be the first real one."
+            : "The resume is made up. The grey answers are samples, and the others come from visitors to this site."}
         </p>
         {missedFacts[slug] !== undefined && <p>What a quick look misses here: {missedFacts[slug]}</p>}
-        {!isFramed && (
-          <div className="cluster">
-            <Button to="/new">Test your page</Button>
-            {/* "again", or this browser's last look at the page would come back. */}
-            <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}?again`}>
-              Look for six seconds yourself
-            </Button>
-          </div>
-        )}
+        <div className="cluster">
+          <Button to="/new">Test your page</Button>
+          {/* "again", or this browser's last look at the page would come back. */}
+          <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}?again`}>
+            Look for six seconds yourself
+          </Button>
+        </div>
       </div>
       <ResultsView
         results={results}

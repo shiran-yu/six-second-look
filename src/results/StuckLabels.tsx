@@ -50,7 +50,7 @@ export function StuckLabels({ terms, pageWidth, pageHeight, size: most, renderLa
           <div
             key={term.id}
             className="stuck-label"
-            style={{ left: `${x * 100}%`, top: `${y * 100}%`, fontSize: `${size * 100}cqw` }}
+            style={{ left: `${x * 100}%`, top: `${y * 100}%`, fontSize: `${size * 100}cqw`, "--y": y } as CSSProperties}
           >
             {renderLabel === undefined ? written : renderLabel(term, written)}
             {term.note !== undefined && (

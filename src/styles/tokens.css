@@ -22,15 +22,15 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  /* The desk: what the page sits on. These change with the theme. */
-  --desk: #e2e5e9;
-  --desk-shade: #d2d7dd;
-  --line: #b3bac2;
-  --edge: #69717b;
-  --ink: #14171a;
-  --ink-soft: #474e56;
+  /* The desk: what the page sits on. Dark in both themes, so that paper and yellow are the brightest things. */
+  --desk: #1c5041;
+  --desk-shade: #153e32;
+  --line: #4a7a69; /* for rules only, too faint for the edge of a control */
+  --edge: #a3bdb2;
+  --ink: #f3f6f4;
+  --ink-soft: #c9dad2;
 
   /* Paper: the same in both themes. */
   --paper: #ffffff;
@@ -40,8 +40,8 @@
   --paper-ink: #14171a;
   --paper-ink-soft: #4a5159;
 
-  /* The rim keeps white paper apart from the light desk. The dark desk needs none. */
-  --paper-rim: #b3bac2;
+  --paper-rim: #ffffff;
+  --paper-shadow: 0 1px 0 var(--paper-line), 0 14px 28px -12px rgb(0 0 0 / 0.45);
 
   /* The highlighter means "remembered". Do not use it for anything else. */
   --highlight: #ffe500;
@@ -58,7 +58,7 @@
     "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas,
     monospace;
 
-  --size-small: 0.9375rem;
+  --size-small: 1rem;
   --size-text: 1.125rem;
   --size-lede: 1.375rem;
   --size-title: 1.75rem;
@@ -82,13 +82,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --desk: #1a1e23;
-    --desk-shade: #272c33;
-    --line: #3b424b;
-    --edge: #89919b;
-    --ink: #eceef1;
-    --ink-soft: #aeb5be;
-    --paper-rim: #ffffff;
+    --desk: #0f2620;
+    --desk-shade: #17352c;
+    --edge: #86a598;
+    --ink-soft: #bdd0c8;
   }
 }
 
