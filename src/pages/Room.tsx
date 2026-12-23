@@ -22,9 +22,10 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
     <div className="stack">
       <h1>{wasClosed ? "This room is closed." : "Look together"}</h1>
       <p>
-        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone
-        or a laptop and sees the same resume at the same moment, for six seconds. The big screen then fills in with
-        what the room remembers.
+        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone or a
+        laptop and sees the same resume at the same moment, for six seconds. The big screen then
+        fills in with what the room remembers. The page is easier to read on a laptop, or on a phone
+        turned sideways.
       </p>
       <p>To try it alone, use your own phone. A room closes after three hours.</p>
       {demos === undefined && <Skeleton lines={3} />}
@@ -221,8 +222,8 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
               {room.stages.length === 0 ? "Nobody is in yet." : `${people(room.stages.length)} in the room.`}
             </p>
             <p>
-              {room.kind === "demo" ? "A made-up resume" : "The resume"} appears on every phone for
-              six seconds. Then the page here fills in with what the room remembers.
+              {room.kind === "demo" ? "A made-up resume" : "The resume"} appears on everyone's own screen
+              for six seconds. Then the page here fills in with what the room remembers.
             </p>
           </>
         )}

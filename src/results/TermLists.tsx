@@ -97,10 +97,9 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
       <section className="stack">
         <h3>What was remembered</h3>
         <p className="muted">
-          Terms from {page}, most remembered first. A term counts when it was named from memory or
-          picked from a list afterwards. Named from memory says more, because a pick can be a good
-          guess.
-          {someInPart && " Naming only a part of a term does not count as naming it."}
+          Most remembered first. A term named from memory says more than one picked from the list,
+          which can be a good guess.
+          {someInPart && " A term named only in part does not count."}
           {someNotReached &&
             " Some terms were never on someone's screen. The score still counts them as not remembered."}
         </p>
@@ -131,8 +130,7 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         <section className="stack">
           <h3>Named without help</h3>
           <p className="muted">
-            Also on {page}, but not among the terms we tested. These were named from memory. They are
-            not part of the score.
+            Also on {page}, from memory. We did not test these, so they are not in the score.
           </p>
           <ul className="results-terms" role="list">
             {extras.map((term) => (
@@ -158,9 +156,8 @@ export function TermLists({ results, showSamples, linkedTermId, onLink }: TermLi
         <section className="stack">
           <h3>Never on the page</h3>
           <p className="muted">
-            These terms were mixed into the list, and {page} does not say them. Tapping or naming one
-            is a wrong pick. Few wrong picks rule out careless tapping, not clever guessing. Trust
-            most what was named from memory.
+            We mixed these into the list, and {page} does not say them. Few picks here rule out
+            careless tapping, not clever guessing.
           </p>
           <ul className="results-terms" role="list">
             {decoys.map((term) => (
