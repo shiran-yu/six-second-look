@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { parsePastedPosting } from "../../shared/posting.ts";
+import { parsePastedPosting, parsePosting } from "../../shared/posting.ts";
 import { buildTest } from "../../shared/terms.ts";
 import { EXAMPLE_POSTING } from "../../src/new/example.ts";
 import { linesFromRuns, pageText, rangeBox, runFromItem } from "../../src/new/pageText.ts";
@@ -66,6 +66,7 @@ test("the made-up resume and its posting make a full test, and every term has it
 
   const posting = parsePastedPosting(EXAMPLE_POSTING);
   assert.equal(posting.title, "Management Accountant");
+  assert.equal(posting.employer, "Harrowell Homeware");
   for (let seed = 0; seed < 20; seed++) {
     const built = buildTest({ resumeText: pageText(covered), posting, roleTitle: posting.title, seed });
     assert.ok(built.ok);
@@ -109,4 +110,17 @@ test("the second made-up resume is read as a new version of the first, and its t
     for (const { label, box } of targets) assert.ok(box !== undefined, label);
     for (const { label, box } of targets.slice(0, 2)) assert.ok(box!.y < 0.35, `${label} is high on the page`);
   }
+});
+
+test("the made-up posting behind the example link changes what the same resume is tested on", () => {
+  const html = readFileSync(new URL("../../public/made-up-job.html", import.meta.url), "utf8");
+  const posting = parsePosting({ html, markdown: null, url: "https://site.example/made-up-job.html" });
+  assert.equal(posting.title, "Payroll Officer");
+  assert.equal(posting.employer, "Pellworth Bakeries");
+  const resumeText = pageText(redactLines(lines, coversOf(lines)));
+  const built = buildTest({ resumeText, posting, roleTitle: "Payroll Officer", seed: 0.5 });
+  assert.ok(built.ok);
+  const asked = built.terms.filter((term) => term.kind === "target" && term.asked);
+  assert.ok(asked.length >= 5, asked.map((term) => term.label).join(", "));
+  assert.deepEqual(neverSaid(built.missingTerms, resumeText), ["CIPP"]);
 });

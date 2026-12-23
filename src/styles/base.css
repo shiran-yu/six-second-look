@@ -302,3 +302,22 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Browsers leave out backgrounds in print, and the emptied page is one. */
+@media print {
+  :root {
+    color-scheme: light;
+    --desk: #fff;
+    --desk-shade: #eee;
+    --line: #c9ced4;
+    --edge: #69717b;
+    --ink: #14171a;
+    --ink-soft: #4a5159;
+  }
+
+  .on-paper,
+  .mark {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

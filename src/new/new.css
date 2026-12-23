@@ -192,3 +192,7 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+.new-address {
+  overflow-wrap: anywhere;
+}

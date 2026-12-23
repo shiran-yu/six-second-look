@@ -17,7 +17,7 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   beginLookPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
   beginLookOverall: { kind: "token bucket", rate: 1500, period: HOUR },
 
-  // One Firecrawl credit each. postings.ts stops at 30 a day, so one address gets half of that.
+  // One Firecrawl credit each. postings.ts stops at 25 a day, so one address gets 15 of them.
   readPostingPerCaller: { kind: "token bucket", rate: 15, period: DAY },
   readPostingOverall: { kind: "token bucket", rate: 100, period: DAY, capacity: 40 },
 

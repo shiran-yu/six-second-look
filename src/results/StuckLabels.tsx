@@ -37,10 +37,10 @@ const NOTE_PLACES: Record<NoteSide, CSSProperties> = {
 /** A child of Sheet: the terms written near their places, large enough to read. */
 export function StuckLabels({ terms, pageWidth, pageHeight, size: most, renderLabel }: StuckLabelsProps) {
   const ratio = pageWidth / pageHeight;
-  const size = fittingSize(terms, ratio, most);
+  const fitting = fittingSize(terms, ratio, most);
   return (
     <>
-      {labelPlaces(terms, ratio, size).map(({ x, y, noteSide, ...term }) => {
+      {labelPlaces(terms, ratio, fitting).map(({ x, y, size, noteSide, ...term }) => {
         const written = (
           <Mark tone={term.tone ?? "remembered"} strength={term.strength}>
             {term.label}

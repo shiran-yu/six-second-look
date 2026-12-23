@@ -92,6 +92,17 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
 
   // Before the first answer this is all the owner can learn here.
   const missingComesFirst = results.kind === "user" && results.realCount === 0;
+  const source = (postingName !== "" || postingAddress !== null) && (
+    <p className="muted">
+      {postingName !== "" && `The posting: ${postingName}. `}
+      {postingAddress !== null && (
+        <a href={postingAddress} target="_blank" rel="noreferrer">
+          Open the posting
+        </a>
+      )}
+    </p>
+  );
+  const sourceIsAbove = missingComesFirst && results.missingTerms.length > 0;
   const missing = results.missingTerms.length > 0 && (
     <section className="stack">
       <h3>The posting asks for these and we did not find them on {page}</h3>
@@ -103,16 +114,7 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
           <li key={term}>{term}</li>
         ))}
       </ul>
-      {(postingName !== "" || postingAddress !== null) && (
-        <p className="muted">
-          {postingName !== "" && `The posting: ${postingName}. `}
-          {postingAddress !== null && (
-            <a href={postingAddress} target="_blank" rel="noreferrer">
-              Open the posting
-            </a>
-          )}
-        </p>
-      )}
+      {sourceIsAbove && source}
     </section>
   );
 
@@ -122,6 +124,7 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
 
       <section className="tally on-paper stack">
         <h3>{hasAnswers ? "What was remembered" : "The terms we test"}</h3>
+        {!sourceIsAbove && source}
         {hasAnswers && (
           <p className="tally__fate">
             In each group, the most remembered comes first. A pick from the list can be a good guess.

@@ -214,3 +214,14 @@ test("the count beside a term covers no other term", () => {
   // Without counts they stay closer to their places.
   assert.ok(labelPlaces(terms, A4, 0.056).every(({ y }, index) => y <= (placed[index]?.y ?? 0)));
 });
+
+test("a term too long for the sheet gets smaller letters, and the others keep theirs", () => {
+  const terms = ["Business Development Representative", "Excel"].map((label, index) => ({
+    label,
+    box: boxAt(0.1, 0.2 + index * 0.3),
+  }));
+  const [long, short] = labelPlaces(terms, A4, 0.056);
+  assert.ok(long !== undefined && short !== undefined);
+  assert.ok(long.size < 0.056 && long.x + long.width <= 1);
+  assert.equal(short.size, 0.056);
+});

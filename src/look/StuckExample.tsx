@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { BlankPaper } from "../results/BlankPaper.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Link, Sheet } from "../ui/index.ts";
@@ -34,11 +35,26 @@ function Print() {
 
 /** What the visitor will get: a page that is blank except for what stuck. */
 export function StuckExample() {
+  // On a phone the example is below the first screen, so its print goes when it is seen.
+  const figure = useRef<HTMLElement>(null);
+  const [isSeen, setIsSeen] = useState(() => !("IntersectionObserver" in window));
+  useEffect(() => {
+    if (isSeen || figure.current === null) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setIsSeen(true);
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, [isSeen]);
+
   return (
-    <figure className="look-example stack">
+    <figure ref={figure} className="look-example stack">
       <Sheet {...A4}>
         <Print />
-        <BlankPaper {...A4} terms={TERMS} size={0.072} isOff={false} />
+        {isSeen && <BlankPaper {...A4} terms={TERMS} size={0.072} isOff={false} />}
       </Sheet>
       <figcaption>
         What you get back: the page, blank except for what stuck. This one is an example.

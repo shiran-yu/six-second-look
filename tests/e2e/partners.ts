@@ -2,6 +2,7 @@
 // tests/data/partner-runs.json. Run by hand, because it uses the credits of that deployment.
 //   node tests/e2e/partners.ts <site> speech tests/data/spoken-answer.wav "<the words spoken>"
 //   node tests/e2e/partners.ts <site> postings <link> [<link> ...]
+//   node tests/e2e/partners.ts <site> tested <the results key of a page, after the #>
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,17 +19,18 @@ const key = crypto.randomUUID();
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Asks until the answer is settled, for two minutes at most. */
+/** Asks until the answer is settled, or until the limit in seconds. */
 async function settled<Answer>(
   ask: () => Promise<Answer>,
   isWaiting: (answer: Answer) => boolean,
+  limit = 120,
 ): Promise<{ answer: Answer; seconds: number }> {
   const start = Date.now();
   for (;;) {
     const answer = await ask();
     const seconds = Math.round((Date.now() - start) / 100) / 10;
     if (!isWaiting(answer)) return { answer, seconds };
-    assert.ok(seconds < 120, "nothing came back in two minutes");
+    assert.ok(seconds < limit, `nothing came back in ${limit} seconds`);
     await pause(500);
   }
 }
@@ -85,20 +87,40 @@ async function posting(url: string): Promise<object> {
   const { answer, seconds } = await settled(
     () => convex.query(api.postings.get, { postingId }),
     (found) => found?.status === "reading",
+    300, // three slow tries and the waits between them
   );
-  return { url, seconds, ...answer };
+  return { seconds, ...answer, url };
+}
+
+/** What a posting read from a link did to the test of one page. */
+async function tested(ownerKey: string): Promise<object> {
+  const results = await convex.query(api.results.forOwner, { ownerKey });
+  assert.ok(results?.posting?.url, "that page has no posting read from a link");
+  const asked = (kind: string) =>
+    results.terms.filter((term) => term.kind === kind && term.asked).map((term) => term.label);
+  return {
+    ...results.posting,
+    testedBecauseAsked: asked("target"),
+    mixedInBecauseAsked: asked("decoy"),
+    notFoundOnPage: results.missingTerms,
+  };
 }
 
 const runs: object[] = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, "utf8")) : [];
+const save = () => writeFileSync(RECORD, `${JSON.stringify(runs, null, 2)}\n`);
 const base = { partner: partner === "speech" ? "AssemblyAI" : "Firecrawl", site };
 if (partner === "speech") {
   runs.push({ ...base, at: new Date().toISOString(), ...(await speech(given[0]!, given[1] ?? "")) });
+  save();
+} else if (partner === "tested") {
+  runs.push({ ...base, at: new Date().toISOString(), ...(await tested(given[0]!)) });
+  save();
 } else {
   for (const url of given) {
     // A link that fails is part of the record.
     const read = await posting(url).catch((error: Error) => ({ url, error: error.message }));
     runs.push({ ...base, at: new Date().toISOString(), ...read });
+    save();
   }
 }
-writeFileSync(RECORD, `${JSON.stringify(runs, null, 2)}\n`);
-console.log(JSON.stringify(runs.slice(partner === "speech" ? -1 : -given.length), null, 2));
+console.log(JSON.stringify(runs.slice(partner === "postings" ? -given.length : -1), null, 2));

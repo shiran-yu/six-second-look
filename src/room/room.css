@@ -55,3 +55,8 @@
   max-width: 100%;
   white-space: normal;
 }
+
+/* The counts on the page grow with its words. */
+.room .stuck-label .highlight__label {
+  font-size: max(0.6875rem, 0.6em);
+}

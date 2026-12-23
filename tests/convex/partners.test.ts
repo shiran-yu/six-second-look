@@ -17,6 +17,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const LINK = "https://jobs.fictional-board.com/platform-engineer";
 const SITE_REFUSES = "That site does not let us read the page. Paste the text instead.";
 const CANNOT_READ = "We cannot read links right now. Paste the text instead.";
+const NOT_OPENED = "We could not open that page. Check the link, or paste the text instead.";
 
 type Backend = TestConvex<typeof schema>;
 type Sent = { method: string; url: string; body: string; headers: Headers };
@@ -131,6 +132,8 @@ describe("postings, with a stubbed Firecrawl", () => {
   test.each([
     { status: 403, body: { success: false, error: "stub: site not supported" }, error: SITE_REFUSES },
     { status: 402, body: { success: false, code: "insufficient_credits" }, error: CANNOT_READ },
+    { status: 500, body: { success: false, code: "SCRAPE_ALL_ENGINES_FAILED" }, error: NOT_OPENED },
+    { status: 200, body: { success: false, code: "SCRAPE_DNS_RESOLUTION_ERROR" }, error: NOT_OPENED },
   ])("a stubbed $status is final and is not tried again", async ({ status, body, error }) => {
     const requests = stubFetch(() => json(body, status));
     const { postingId } = await requestLink(LINK);
@@ -144,6 +147,24 @@ describe("postings, with a stubbed Firecrawl", () => {
     const { postingId } = await requestLink(LINK);
     await runScheduled();
     expect(await t.query(api.postings.get, { postingId })).toMatchObject({ error: SITE_REFUSES });
+  });
+
+  test.each([
+    { landed: "https://jobs.fictional-board.com/?error=true", status: "failed" },
+    { landed: "https://careers.fictional-board.com/role/8412250", status: "ready" },
+    { landed: undefined, status: "ready" },
+  ])("a link that lands on $landed is $status", async ({ landed, status }) => {
+    stubFetch(() => json({ data: { rawHtml: PAGE, metadata: { statusCode: 200, url: landed } } }));
+    const { postingId } = await requestLink("https://jobs.fictional-board.com/jobs/8412250");
+    await runScheduled();
+    expect(await t.query(api.postings.get, { postingId })).toMatchObject({ status });
+  });
+
+  test("a link with http is read over https", async () => {
+    const requests = stubFetch(stubPage);
+    await requestLink("http://jobs.fictional-board.com/1");
+    await runScheduled();
+    expect(JSON.parse(requests[0]?.body ?? "").url).toBe("https://jobs.fictional-board.com/1");
   });
 
   test("a stubbed outage is tried again, three times at most", async () => {
@@ -174,7 +195,6 @@ describe("postings, with a stubbed Firecrawl", () => {
 
   test.each([
     "platform engineer",
-    "http://jobs.fictional-board.com/1",
     "ftp://jobs.fictional-board.com/1",
     "https://someone:secret@jobs.fictional-board.com/1",
     "https://jobs.fictional-board.com:8443/1",
@@ -193,10 +213,10 @@ describe("postings, with a stubbed Firecrawl", () => {
     expect(requests).toHaveLength(0);
   });
 
-  test("the site stops at thirty pages a day", async () => {
+  test("the site stops at twenty-five pages a day", async () => {
     stubFetch(stubPage);
-    for (let page = 0; page < 30; page++) await requestLink(`${LINK}-${page}`, `guest ${page}`);
-    await expect(requestLink(`${LINK}-31`, "guest 31")).rejects.toThrow(CANNOT_READ);
+    for (let page = 0; page < 25; page++) await requestLink(`${LINK}-${page}`, `guest ${page}`);
+    await expect(requestLink(`${LINK}-26`, "guest 26")).rejects.toThrow(CANNOT_READ);
   });
 
   test("pasted text becomes terms, and the text itself is not stored", async () => {

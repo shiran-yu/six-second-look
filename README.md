@@ -8,10 +8,10 @@
 
 **[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4) ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
-- **One look, kept by the server.** Each reader gets the page once. Every later request with their ticket gets `410 Gone`, and a scheduled function closes the look.
-- **You watch it land.** While the reader writes or speaks, each term they name lights up on an empty page in front of you, where it stands on your resume.
-- **People do the measuring.** No language model rates your resume. The reader answers from memory first. Then terms that were never on the page catch careless tapping.
-- **A whole room at once.** Everyone looks at the same moment on their own phone, and the big screen fills in. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
+- **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
+- **You watch it land.** While the reader writes or speaks, each term they name lights up on an empty page in front of you. A Convex live query brings it, without a reload.
+- **People do the measuring.** No language model rates your resume. Readers answer from memory first. Then terms that were never on the page catch careless tapping, though [not clever guessing](LIMITS.md).
+- **A whole room at once.** One press reaches every phone through one live query. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
 
 ## For judges
 
@@ -38,32 +38,34 @@ Four Convex components, each with one job:
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
 | `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings, spoken answers and films |
 | `@convex-dev/aggregate` | Counts finished looks per page |
-| `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
+| `@convex-dev/workpool` | For Firecrawl: two postings at a time, with retries. Idle until Firecrawl is switched on |
 
 The live app runs on a cloud development deployment.
 
 ## How the one-time look works
 
-1. Pressing the button on a review link gives the reviewer a ticket. The ticket is `ready`.
-2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
-3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back. On `/both`, "Ask for the page again" sends that second request and shows the server's reply.
-4. The browser shows the page for six seconds from the moment it appears, then removes it.
-5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then, on a real page and on `/both`, the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
-7. The answer is accepted once, within 15 minutes.
-8. The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. That try can be used once, whenever the page is requested.
+1. The button on a review link gives the reviewer a ticket, and the browser asks `/api/glimpse` for the page image with it.
+2. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image. Any later request with that ticket gets `410 Gone`, also after a reload.
+3. The browser shows the page for six seconds from the moment it appears. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
+4. The reviewer writes or says what they remember. On a real page and on `/both` the server keeps which terms the words name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
+5. The first answer is locked (`looks.recall`). Only then does the server send the jobs and the terms to choose from. The whole answer is accepted once, within 15 minutes.
 
-The example resumes can be looked at again. There one browser is one answer: a new answer replaces the earlier one.
+If the image never arrived, the same browser can start one more try within a minute of the closing time, but not after its first answer is in. The example resumes can be looked at again, and a new answer replaces the earlier one.
 
 What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
 
 "Six seconds" comes from an eye-tracking study whose methods are disputed. Here it is a short, fixed first look, not a claim about how recruiters read. The "How it works" page links the study and a critique.
 
-The blank page can be saved as a picture to send: the words and counts on it, and never the resume. It is drawn in the browser ([`src/results/picture.ts`](src/results/picture.ts)).
+The blank page can be saved as a picture: the words and counts on it, never the resume ([`src/results/picture.ts`](src/results/picture.ts)).
 
 ## A room
 
-`/room` puts one page in front of many people at once ([`convex/rooms.ts`](convex/rooms.ts)). The host's screen shows a code. Phones that open it wait, and one press on the host's screen reaches all of them through the same live query, so they count down together. Each phone then takes an ordinary look with its own ticket. When somebody has sent the first answer, the big screen marks the places of the terms it names. It shows nothing while they write, because a mark would confirm a guess. The words come when everyone is done, or when the host asks for them, because they would prompt whoever is still answering. A phone that has left holds them back for three minutes at most. From then on the host can show the whole page on the big screen. A photo or a scan appears there by itself once a term was named. A room takes 60 people and closes after three hours.
+`/room` puts one page in front of up to 60 people at once ([`convex/rooms.ts`](convex/rooms.ts)).
+
+- **Together:** phones open the host's code and wait. One press reaches all of them through the same live query, and each takes an ordinary look with its own ticket.
+- **No hints:** the big screen marks the place of a term only after an answer that names it is sent, because a mark would confirm a guess.
+- **Words last:** they would prompt whoever is still answering, so they come when everyone is done, or when the host asks. A phone that has left holds them back for three minutes at most.
+- **Then the whole page,** if the host wants it. A photo or a scan appears by itself once a term was named. A room closes after three hours at the latest.
 
 ## The score
 

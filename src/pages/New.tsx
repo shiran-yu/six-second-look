@@ -120,6 +120,31 @@ function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeave
   );
 }
 
+interface PostingEffectProps {
+  tested: readonly { label: string }[];
+  lacking: readonly string[];
+}
+
+/** What the posting did to the test, and what it asks for in vain. */
+function PostingEffect({ tested, lacking }: PostingEffectProps) {
+  return (
+    <>
+      <p>
+        <strong>Asked for and on your page, so in the test:</strong>{" "}
+        {tested.length > 0
+          ? tested.map((term) => term.label).join(", ")
+          : "nothing we found, so the test uses other terms from your page"}
+        .
+      </p>
+      {lacking.length > 0 && (
+        <p>
+          <strong>Asked for and not found on your page:</strong> {lacking.join(", ")}.
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function New() {
   const [read, setRead] = useState<ReadPage | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -257,6 +282,12 @@ export default function New() {
     return placeTerms(kept, coveredLines, read.picture);
   }, [built, removed, read, coveredLines]);
 
+  // A term the owner took out of the test is not reported as missing either.
+  const lacking = useMemo(() => {
+    if (built === null || !built.ok) return [];
+    return neverSaid(built.missingTerms, resumeText).filter((term) => !removed.includes(term));
+  }, [built, resumeText, removed]);
+
   const create = async () => {
     if (read === null || postingId === null || built === null || !built.ok) return;
     setCreating(true);
@@ -277,10 +308,7 @@ export default function New() {
           roleOptions: built.roleOptions,
           roleAnswer: built.roleAnswer,
           postingId,
-          // A term the owner took out of the test is not reported as missing either.
-          missingTerms: neverSaid(built.missingTerms, resumeText).filter(
-            (term) => !removed.includes(term),
-          ),
+          missingTerms: lacking,
           terms,
           previousKey: isNewVersion ? previousKey : undefined,
         }),
@@ -429,10 +457,19 @@ export default function New() {
                     People are tested first on what the posting asks for and your page says. Other
                     terms from your page fill the rest.
                     {isExample &&
-                      " This posting is made up, like the resume. You can use it as it is."}
+                      (readsLinks
+                        ? " Both postings here are made up, like the resume. The link is for a payroll officer, the text for a management accountant. You can use your own link: this is an accountant's resume, so an accounting job shows the most."
+                        : " This posting is made up, like the resume. You can use it as it is.")}
                   </p>
                   <PostingStep
                     key={isExample ? "example" : "own"}
+                    initialLink={
+                      posting?.status === "failed"
+                        ? (posting.url ?? "")
+                        : isExample
+                          ? siteUrl("/made-up-job.html")
+                          : ""
+                    }
                     initialText={isExample ? EXAMPLE_POSTING : ""}
                     onPosting={changePosting}
                   />
@@ -440,7 +477,20 @@ export default function New() {
               )}
               {isPostingRead && readyPosting === null && (
                 <>
-                  <p role="status">Reading the posting. This can take a minute.</p>
+                  <p role="status">
+                    {posting?.url
+                      ? `Firecrawl is reading ${new URL(posting.url).hostname}. What the job asks for appears here by itself.`
+                      : "Reading the posting."}
+                  </p>
+                  {posting?.url && (
+                    <>
+                      <p className="muted new-address">{posting.url}</p>
+                      <SlowNote>
+                        Still reading. If there is no answer we ask again, three times at most. This
+                        can take two minutes.
+                      </SlowNote>
+                    </>
+                  )}
                   <Skeleton lines={2} />
                   <Button variant="quiet" onClick={() => changePosting(null)}>
                     Stop and paste the text
@@ -456,6 +506,25 @@ export default function New() {
                       ? "We found 1 term it asks for."
                       : `We found ${readyPosting.terms.length} terms it asks for.`}
                   </p>
+                  {readyPosting.url !== null && readyPosting.fetchedAt !== null && (
+                    <p className="muted">
+                      Read by Firecrawl from {new URL(readyPosting.url).hostname} on{" "}
+                      {longDate.format(readyPosting.fetchedAt)}.{" "}
+                      <a href={readyPosting.url} target="_blank" rel="noreferrer">
+                        Open the posting
+                      </a>
+                    </p>
+                  )}
+                  {built?.ok ? (
+                    <PostingEffect
+                      tested={terms.filter((term) => term.kind === "target" && term.asked)}
+                      lacking={lacking}
+                    />
+                  ) : (
+                    <p>
+                      <strong>It asks for:</strong> {readyPosting.terms.join(", ")}.
+                    </p>
+                  )}
                   <Button variant="quiet" onClick={() => changePosting(null)}>
                     Use another posting
                   </Button>

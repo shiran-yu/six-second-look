@@ -184,6 +184,38 @@ export function MarkedPage({
         {glancesVisible && <GlanceDots points={glances} description={glanceWords} />}
       </Sheet>
 
+      {(stuck !== null || (isWhole && glances.length > 0)) && (
+        <div className="cluster">
+          {stuck !== null && (
+            <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+          )}
+          {results.kind === "user" && stuck !== null && remembered.length > 0 && (
+            <SavePicture
+              picture={{
+                heading: `${answerers(remembered[0]?.term.shown ?? 0, "user")} saw a resume for six seconds. This is what stuck.`,
+                foot: "Named or picked after the look.",
+                terms: remembered.map(({ term, box }) => ({
+                  id: term.termId,
+                  label: term.label,
+                  box,
+                  strength: term.remembered / term.shown,
+                  note: `${term.remembered} of ${term.shown}`,
+                })),
+                pageWidth: results.pageWidth,
+                pageHeight: results.pageHeight,
+              }}
+            />
+          )}
+          {isWhole && glances.length > 0 && (
+            <Switch
+              label="Show where people say they looked first"
+              checked={showGlances}
+              onChange={setShowGlances}
+            />
+          )}
+        </div>
+      )}
+
       <figcaption className="results-caption stack stack--tight">
         {linkedTerm !== undefined ? (
           <p>
@@ -226,36 +258,6 @@ export function MarkedPage({
           <p>The page image did not load. The marks still show where each term is.</p>
         )}
       </figcaption>
-
-      {stuck !== null && (
-        <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-      )}
-      {results.kind === "user" && stuck !== null && remembered.length > 0 && (
-        <div>
-          <SavePicture
-            picture={{
-              heading: `${answerers(remembered[0]?.term.shown ?? 0, "user")} saw a resume for six seconds. This is what stuck.`,
-              foot: "Named or picked after the look.",
-              terms: remembered.map(({ term, box }) => ({
-                id: term.termId,
-                label: term.label,
-                box,
-                strength: term.remembered / term.shown,
-                note: `${term.remembered} of ${term.shown}`,
-              })),
-              pageWidth: results.pageWidth,
-              pageHeight: results.pageHeight,
-            }}
-          />
-        </div>
-      )}
-      {isWhole && glances.length > 0 && (
-        <Switch
-          label="Show where people say they looked first"
-          checked={showGlances}
-          onChange={setShowGlances}
-        />
-      )}
     </figure>
   );
 }

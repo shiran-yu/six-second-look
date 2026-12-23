@@ -1,17 +1,17 @@
 # What Six Second Look does not do
 
-## Known limits
+## The main limits
 
-- **It cannot stop a screenshot, a second phone or a second browser.** The server hands the page out once per ticket. A new browser is a new person to it.
 - **It has not been tried with job seekers or recruiters.** There are no user numbers because there are none to give.
+- **A clever guesser scores well.** Two AI readers who never saw the page averaged 62 and 53 out of 100 on 12 invented resumes. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
+- **The posting reader misses about half.** On 32 real postings it had not seen, its first run found 52% of the terms that two AI readers both marked. Of the terms it found, 73% were marked by at least one of them. The rules have been repaired since, and the current version is not measured here. No person marked the postings. The links and all the marks are in `tests/data/real-postings.json`.
+- **It cannot stop a screenshot, a second phone or a second browser.** The server hands the page out once per ticket. A new browser is a new person to it.
+- **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
+
+## The page, the test and its terms
+
 - **Six seconds is a fixed first look, not a fact about recruiters.** The figure comes from an eye-tracking study whose methods are disputed.
 - **Friends are not recruiters.** The result says what one reader kept, not whether the resume is good.
-- **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
-- **Two versions are meant for different people.** A small difference between them can be chance, and the app does not say which one is better. Someone who saw a version that has since been deleted, or who uses another browser, is not recognised. Someone who saw the new version can still answer the old link, and that answer counts for the old version.
-- **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
-- **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
-- **The posting reader misses a lot.** It works by word lists and rules. On 32 real postings it had not seen, its first run found 52% of the terms that two AI readers both marked as asked for (39% before the rules of 2026-12-22). Of the terms it found, 73% were marked by at least one of them, so about one in four is doubtful. The rules have been repaired since, and the current version is not measured here. No person marked the postings. The links and all the marks are in `tests/data/real-postings.json`.
-- **A clever guesser scores well.** Two AI readers who never saw the page guessed from the list alone and averaged 62 and 53 out of 100 on 12 invented resumes. The terms of a real page fit together, and the absent ones do not quite. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
 - **Some absent terms are not quite absent.** On the same 12 resumes, 7 of 60 absent terms were hinted at by the page, such as Python beside PySpark. Two AI readers judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
 - **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" for "Notary Public" is shown as named in part and not credited, and "payroll" for "Payroll processing" gets nothing. The words of a term count only when they stand together or share a word in a pair: "stock and credit control" names both, and "projects that needed management" names nothing. Answers given before 03:00 UTC on 2026-12-23 are not marked for half names.
@@ -19,12 +19,21 @@
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
 - **Terms on a blank page are enlarged and moved a little** so that they can be read and do not cover each other. A term stands near its place, not exactly on it.
+- **A photo or a scan gets no automatic covers and no marks.** It has no text to search, so the owner places every cover, and the results show counts but not where the terms stand.
+- **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.
+
+## Two versions
+
+- **Two versions are meant for different people.** A small difference between them can be chance, and the app does not say which one is better. Someone who saw a version that has since been deleted, or who uses another browser, is not recognised. Someone who saw the new version can still answer the old link, and that answer counts for the old version.
+- **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
+- **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
+
+## Rooms and /both
+
 - **On `/both` the reader can see their own words light up,** so there a guess can be checked before it is sent. The answers given there count on the example pages like any other. A reviewer of a real page sees nothing of it.
 - **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. Use one tab for each example: two tabs with the same example follow each other's look.
 - **A room has been tried with robots only:** two browsers through every screen, and 60 clients from one computer. When all 60 joined in the same instant, the last was in after 8.6 and 12.3 seconds. No room of real people has been held.
 - **A room starts together, not to the millisecond.** Each phone counts down from the moment the start reaches it, and a slow connection shows the page later. Before everyone who began is done, or the host asks for the words, the marks on the big screen show where something was named, and no words. Somebody who has not finished three minutes after their look is not waited for, and may still be writing. Someone who starts after the words are up can read them there.
-- **A photo or a scan gets no automatic covers and no marks.** It has no text to search, so the owner places every cover, and the results show counts but not where the terms stand.
-- **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.
 
 ## Partner services
 

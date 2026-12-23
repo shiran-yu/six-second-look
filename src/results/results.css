@@ -24,12 +24,13 @@
 /* It stays beside the lists while they scroll, on screens tall enough to hold it. */
 @media (min-width: 56rem) and (min-height: 40rem) {
   .results-page {
+    --sheet-reserve: 15rem;
     position: sticky;
     top: var(--space-4);
   }
 }
 
-/* Room for three lines, so the switch below does not move when a term is selected. */
+/* Room for three lines, so that little moves when a term is selected. */
 .results-caption {
   min-height: 4.5em;
   font-size: var(--size-small);

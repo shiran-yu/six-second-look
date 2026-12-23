@@ -63,8 +63,8 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   pen.fillRect(left, top, width, height);
 
   const share = fittingSize(picture.terms, ratio, LABEL_SIZE);
-  const size = share * width;
   for (const place of labelPlaces(picture.terms, ratio, share)) {
+    const size = place.size * width;
     const x = left + place.x * width;
     const y = top + place.y * height;
     pen.font = `600 ${size}px ${TEXT}`;

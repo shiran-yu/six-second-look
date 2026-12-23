@@ -52,3 +52,17 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+@media (forced-colors: active) {
+  .results-switch__track::before {
+    background: CanvasText;
+  }
+
+  .results-switch__input:checked + .results-switch__track {
+    background: Highlight;
+  }
+
+  .results-switch__input:checked + .results-switch__track::before {
+    background: HighlightText;
+  }
+}

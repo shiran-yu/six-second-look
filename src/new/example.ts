@@ -4,7 +4,7 @@
 import { PageProblem } from "./problem.ts";
 
 export const EXAMPLE_POSTING = `Management Accountant
-Harrowell Homeware, Tarnley
+Company: Harrowell Homeware
 
 We make kitchenware and sell it in our own shops and online. You would join a finance team of six and report to the finance director.
 

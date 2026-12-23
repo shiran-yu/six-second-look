@@ -8,7 +8,8 @@ import { guestKey } from "../session.ts";
 import { Button, SlowNote, TextArea, TextField } from "../ui/index.ts";
 
 export interface PostingStepProps {
-  /** Stands in the text field at first. */
+  /** What stands in the two fields at first. */
+  initialLink: string;
   initialText: string;
   onPosting: (postingId: Id<"postings">) => void;
 }
@@ -25,11 +26,11 @@ function webAddress(written: string): string | null {
   }
 }
 
-export function PostingStep({ initialText, onPosting }: PostingStepProps) {
+export function PostingStep({ initialLink, initialText, onPosting }: PostingStepProps) {
   const requestPosting = useMutation(api.postings.request);
   const pastePosting = useMutation(api.postings.paste);
   const readsLinks = useQuery(api.postings.enabled, {}) === true;
-  const [link, setLink] = useState("");
+  const [link, setLink] = useState(initialLink);
   const [text, setText] = useState(initialText);
   const [sending, setSending] = useState<"link" | "text" | null>(null);
   const [linkProblem, setLinkProblem] = useState<string | null>(null);
@@ -78,6 +79,23 @@ export function PostingStep({ initialText, onPosting }: PostingStepProps) {
 
   return (
     <div className="posting-ways">
+      {readsLinks && (
+        <form className="stack" noValidate onSubmit={(event) => void sendLink(event)}>
+          <TextField
+            label="Paste the link to the posting"
+            type="url"
+            value={link}
+            onChange={setLink}
+            autoComplete="off"
+            hint="Firecrawl reads the page. Some sites, LinkedIn among them, do not allow it."
+            error={linkProblem}
+          />
+          <Button type="submit" busy={sending === "link"}>
+            Read the link
+          </Button>
+          {sending === "link" && <SlowNote />}
+        </form>
+      )}
       <form className="stack" noValidate onSubmit={(event) => void sendText(event)}>
         <TextArea
           label="Paste the text of the posting"
@@ -92,23 +110,6 @@ export function PostingStep({ initialText, onPosting }: PostingStepProps) {
         </Button>
         {sending === "text" && <SlowNote />}
       </form>
-      {readsLinks && (
-        <form className="stack" noValidate onSubmit={(event) => void sendLink(event)}>
-          <TextField
-            label="Or paste its link"
-            type="url"
-            value={link}
-            onChange={setLink}
-            autoComplete="off"
-            hint="Some sites, LinkedIn among them, do not let us read their pages."
-            error={linkProblem}
-          />
-          <Button type="submit" busy={sending === "link"}>
-            Read the link
-          </Button>
-          {sending === "link" && <SlowNote />}
-        </form>
-      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ interface Placed {
   x: number;
   y: number;
   width: number;
+  size: number; // of the letters, smaller for a term too long for the sheet
   noteSide: NoteSide;
 }
 
@@ -76,9 +77,10 @@ export function labelPlaces<Term extends { label: string; box: FractionalBox; no
     (first, second) => first.box.y - second.box.y || first.box.x - second.box.x,
   );
   for (const term of downThePage) {
-    const width = Math.min(widthOf(term.label, size), 1 - 2 * MARGIN);
+    const natural = widthOf(term.label, size);
+    const width = Math.min(natural, 1 - 2 * MARGIN);
     const x = Math.max(MARGIN, Math.min(term.box.x, 1 - MARGIN - width));
-    const label = { ...term, x, width, noteSide: noteSideOf(x, width) };
+    const label = { ...term, x, width, size: size * (width / natural), noteSide: noteSideOf(x, width) };
     const wanted = Math.max(noteAbove(label), clamp(term.box.y + (term.box.height - height) / 2, 1 - height));
     const above = placed.filter((other) => share(other, label));
     placed.push({ ...label, y: Math.max(wanted, ...above.map((other) => other.y + stepTo(label))) });
