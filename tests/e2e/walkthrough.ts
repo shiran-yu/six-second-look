@@ -459,7 +459,7 @@ async function room(screen: Page, named: string): Promise<void> {
   await screen.getByRole("button", { name: "Show it to a whole room" }).click();
   await screen.getByText("Nobody is in yet.").waitFor();
   assert.ok(await screen.getByRole("button", { name: "Start for everyone" }).isDisabled());
-  const address = `${new URL(site as string).origin}/r/${await screen.locator(".room-address b").textContent()}`;
+  const address = `${new URL(site as string).origin}/r/${await screen.locator(".room-code b").textContent()}`;
   const phones = await Promise.all(
     ["room-one", "room-two"].map((name) =>
       open(browser, name, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
@@ -503,8 +503,17 @@ async function room(screen: Page, named: string): Promise<void> {
   await picture(screen, "room-whole");
   await screen.getByRole("button", { name: "Close the room" }).click();
   await screen.getByRole("heading", { name: "This room is closed." }).waitFor();
-  await phones[0]!.goto(address);
-  await phones[0]!.getByRole("heading", { name: "This room is closed." }).waitFor();
+  // Who has answered keeps their result. Anybody else is told, also while they wait for a start.
+  await phones[0]!.reload();
+  await phones[0]!.getByText("named without help:").waitFor();
+  const late = await open(browser, "room-late", { viewport: { width: 390, height: 844 } });
+  await late.goto(address);
+  await late.getByRole("heading", { name: "This room is closed." }).waitFor();
+  await screen.getByRole("button", { name: /^Open a room/ }).first().click();
+  await late.goto(`${new URL(address).origin}/r/${await screen.locator(".room-code b").textContent()}`);
+  await late.getByRole("heading", { name: "You are in." }).waitFor();
+  await screen.getByRole("button", { name: "Close the room" }).click();
+  await late.getByRole("heading", { name: "This room is closed." }).waitFor();
   console.log(`room: two phones saw the page ${apart.toFixed(1)} s apart, the words waited for both, closed`);
 }
 

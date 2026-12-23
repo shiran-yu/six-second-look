@@ -48,7 +48,10 @@ function Invitation({ code }: { code: string }) {
         <QrCode address={address} />
         <p>Scan this, or open</p>
         <p className="figure room-address">
-          {window.location.host}/r/<b>{code}</b>
+          {window.location.host}
+          <span className="room-code">
+            /r/<b>{code}</b>
+          </span>
         </p>
       </div>
     </Sheet>
@@ -184,8 +187,8 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
                 <p>
                   {room.terms.some(({ box }) => box !== null) &&
                     "Each answer that comes in marks the places of the terms it names. "}
-                  The words follow when everyone is done, so that nobody is prompted. If somebody
-                  has left, show them now.
+                  The words follow when everyone is done, so that nobody is prompted.
+                  {answeredFirst(room.stages) > 0 && " If somebody has left, show them now."}
                 </p>
                 {answeredFirst(room.stages) > 0 && (
                   <Button variant="quiet" onClick={() => setHasWords(true)}>

@@ -138,6 +138,7 @@ npm test             # the same, then the Convex functions
 npm run typecheck
 npm run demo:build   # lays out the example resumes again and checks them
 npm run test:e2e -- http://localhost:5173   # walks the whole running app in Chromium
+node tests/e2e/room.ts https://<deployment>.convex.site   # 60 clients in one room
 ```
 
 The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. GitHub Actions runs the type check, both sets of tests and this walk on every push to `main`, against a Convex backend on the same machine.

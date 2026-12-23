@@ -138,3 +138,12 @@ the microphone before the look, so it opens by itself when the page is gone
 (`src/look/Cover.tsx`). A term counts only when its words stand together
 (`shared/terms.ts`). The words on the blank page are large enough for a phone
 (`src/results/StuckLabels.tsx`).
+
+### 2026-12-23 - SHA: a whole room looks at once
+`/room` opens a room for an example or for one's own page (`convex/rooms.ts`,
+`src/pages/Room.tsx`). Phones wait at `/r/<code>` (`src/pages/Seat.tsx`), and one
+press by the host reaches all of them through the same live query. The big screen
+marks a term only after an answer with it is sent, so it confirms no guess.
+Everyone who begins used to write one rate limit counter; in a room, joining has
+counted them. With 60 clients, all had the page within 0.4 s of each other
+(`tests/e2e/room.ts`).

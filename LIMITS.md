@@ -21,7 +21,7 @@
 - **Terms on a blank page are enlarged and moved a little** so that they can be read and do not cover each other. A term stands near its place, not exactly on it.
 - **On `/both` the reader can see their own words light up,** so there a guess can be checked before it is sent. The answers given there count on the example pages like any other. A reviewer of a real page sees nothing of it.
 - **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. The seconds left there follow the clock of the device. Use one tab for each example: two tabs with the same example follow each other's look.
-- **A room has been tried with robots only,** two phones at a time. Its test on the server fills all 60 seats, but no room of 60 real phones has been held.
+- **A room has been tried with robots only:** two browsers through every screen, and 60 clients from one computer. When all 60 joined in the same instant, the last was in after 8.6 and 12.3 seconds. No room of real people has been held.
 - **A room starts together, not to the millisecond.** Each phone counts down from the moment the start reaches it, and a slow connection shows the page later. Before everyone is done, the marks on the big screen show where something was named, and no words. Someone who starts after the words are up can read them there.
 - **A photo or a scan gets no automatic covers and no marks.** It has no text to search, so the owner places every cover, and the results show counts but not where the terms stand.
 - **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.

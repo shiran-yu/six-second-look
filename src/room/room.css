@@ -34,7 +34,14 @@
 }
 
 .room-address {
-  font-size: clamp(0.875rem, 1.3vw, 1.5rem);
+  font-size: clamp(0.75rem, 1.2vw, 1.5rem);
+  white-space: nowrap;
+}
+
+/* The part to type, so it is read from the back. */
+.room-code {
+  display: block;
+  font-size: 1.75em;
 }
 
 .room-terms .mark {
