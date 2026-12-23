@@ -34,7 +34,8 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, children }: Co
               does not turn.
             </p>
             <p className="visually-hidden">
-              The resume is a picture, so a screen reader cannot read it.
+              The resume is a picture, so a screen reader cannot read it, and the questions cannot be
+              answered without seeing it.
             </p>
             <Button size="large" onClick={onStart}>
               Show me the resume

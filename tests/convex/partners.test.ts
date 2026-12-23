@@ -94,7 +94,6 @@ describe("postings, with a stubbed Firecrawl", () => {
       status: "ready",
       title: "Platform Engineer",
       employer: "Fictional Freight",
-      url: LINK,
       source: "jsonld",
       error: null,
     });
@@ -249,6 +248,7 @@ describe("speech, with a stubbed AssemblyAI", () => {
         reviewerKey: "reviewer",
         state,
         chipOrder: [],
+        ...(state === "open" ? {} : { closesAt: Date.now() }),
       });
     });
   }
@@ -277,6 +277,15 @@ describe("speech, with a stubbed AssemblyAI", () => {
     return json({ id: "stub-transcript", audio_duration: 6, text: null, ...fields });
   };
 
+  test("a note for a look that is over is neither stored nor sent", async () => {
+    await insertLook("closed");
+    const requests = stubFetch(stubTranscript({ status: "completed", text: "Python" }));
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    expect(await refusalOf(await sendNote())).toContain("This look is over");
+    expect(await recordingsLeft()).toBe(0);
+    expect(requests).toHaveLength(0);
+  });
+
   test("stubbed words are kept; the audio and the remote transcript are deleted", async () => {
     await insertLook("closed");
     let polls = 0;
@@ -303,6 +312,8 @@ describe("speech, with a stubbed AssemblyAI", () => {
     expect(await recordingsLeft()).toBe(0);
     await runScheduled(); // two minutes on, past where the small steps stop
     expect(requests.map(({ method }) => method)).toEqual(["POST", "GET", "GET", "DELETE"]);
+    // Only what is transcribed is billed.
+    expect(JSON.parse(requests[0]?.body ?? "")).toMatchObject({ audio_end_at: 21_000 });
     expect(requests.at(-1)?.url).toBe("https://api.assemblyai.com/v2/transcript/stub-transcript");
   });
 
@@ -495,7 +506,7 @@ describe("verdicts, with a stubbed Hedra", () => {
       await t.action(api.verdicts.render, { ownerKey: `owner-${page}` });
     }
     await expect(t.action(api.verdicts.render, { ownerKey: "owner-3" })).rejects.toThrow(
-      "Try again in 12 hours.",
+      "Try again in 13 hours.",
     );
     expect(await t.query(api.verdicts.get, { ownerKey: "owner-3" })).toBeNull();
   });

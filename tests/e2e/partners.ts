@@ -75,7 +75,11 @@ const base = { partner: partner === "speech" ? "AssemblyAI" : "Firecrawl", site 
 if (partner === "speech") {
   runs.push({ ...base, at: new Date().toISOString(), ...(await speech(given[0]!, given[1] ?? "")) });
 } else {
-  for (const url of given) runs.push({ ...base, at: new Date().toISOString(), ...(await posting(url)) });
+  for (const url of given) {
+    // A link that fails is part of the record.
+    const read = await posting(url).catch((error: Error) => ({ url, error: error.message }));
+    runs.push({ ...base, at: new Date().toISOString(), ...read });
+  }
 }
 writeFileSync(RECORD, `${JSON.stringify(runs, null, 2)}\n`);
 console.log(JSON.stringify(runs.slice(partner === "speech" ? -1 : -given.length), null, 2));

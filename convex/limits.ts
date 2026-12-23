@@ -29,9 +29,9 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   checkFilmPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   checkFilmOverall: { kind: "token bucket", rate: 200, period: HOUR },
 
-  // Films cost real money. Days start at midnight UTC, see forgetCallers.
-  renderFilmPerCaller: { kind: "fixed window", rate: 2, period: DAY, start: 0 },
-  renderFilmOverall: { kind: "fixed window", rate: 3, period: DAY, start: 0 },
+  // Films cost real money. Days start at 00:01 UTC, when forgetCallers clears the counters.
+  renderFilmPerCaller: { kind: "fixed window", rate: 2, period: DAY, start: MINUTE },
+  renderFilmOverall: { kind: "fixed window", rate: 3, period: DAY, start: MINUTE },
 });
 
 export type LimitedAction =
@@ -88,7 +88,7 @@ function networkOf(ip: string): string {
   return groups.slice(0, 4).join(":");
 }
 
-/** Deletes every counter, and the addresses in them. Runs just after midnight UTC. */
+/** Deletes every counter, and the addresses in them. Runs at 00:01 UTC. */
 export const forgetCallers = internalMutation({
   args: {},
   returns: v.null(),

@@ -131,8 +131,6 @@ const resultsValidator = v.object({
     roleCorrectCount: v.number(),
     callYesCount: v.number(),
     callMaybeCount: v.number(),
-    roleCorrectRate: v.union(v.number(), v.null()),
-    callYesRate: v.union(v.number(), v.null()),
     score: v.union(v.number(), v.null()),
   }),
   // Null when this is the first version, "deleted" when the version before is gone.

@@ -113,7 +113,7 @@ export function MarkedPage({
             <Mark tone="remembered" strength={0.25}>
               a few
             </Mark>
-            . A thin outline means none. Select a mark to see its count.
+            . A thin outline means none. Select a mark to see its count, or read it in the list.
           </p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}

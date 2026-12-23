@@ -6,11 +6,8 @@ export function TextField({
   value,
   onChange,
   type = "text",
-  name,
-  placeholder,
   hint,
   error = null,
-  required = false,
   disabled = false,
   autoComplete,
   maxLength,
@@ -32,10 +29,7 @@ export function TextField({
         id={id}
         className="field__control"
         type={type}
-        name={name}
         value={value}
-        placeholder={placeholder}
-        required={required}
         disabled={disabled}
         autoComplete={autoComplete}
         maxLength={maxLength}

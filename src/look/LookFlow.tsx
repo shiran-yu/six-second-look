@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../../shared/refusals.ts";
 import { problemSentence } from "../results/problem.ts";
 import { reviewerKey } from "../session.ts";
-import { Button, Page, Skeleton } from "../ui/index.ts";
+import { Button, Page, Skeleton, SlowNote } from "../ui/index.ts";
 import { DemoReveal } from "./DemoReveal.tsx";
 import { LONGEST_WAIT_MS, fetchPage } from "./fetchPage.ts";
 import type { FetchedPage } from "./fetchPage.ts";
@@ -13,7 +13,6 @@ import { Glimpse } from "./Glimpse.tsx";
 import type { LookMemory } from "./memory.ts";
 import type { Stretch } from "./onScreen.ts";
 import { Questions } from "./Questions.tsx";
-import { SlowNote } from "./SlowNote.tsx";
 import { Thanks } from "./Thanks.tsx";
 import type { Reveal } from "./types.ts";
 import "./look.css";
@@ -95,6 +94,11 @@ export function LookFlow({
     },
     [dropImage],
   );
+
+  // The button that was pressed is gone, so focus moves to the page that takes its place.
+  useEffect(() => {
+    if (phase.name === "looking") document.querySelector("main")?.focus({ preventScroll: true });
+  }, [phase.name]);
 
   const start = async () => {
     const thisRequest = new AbortController();

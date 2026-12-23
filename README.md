@@ -9,7 +9,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 ## For judges
 
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
-- **Your own page:** press "Then test your own" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
+- **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
 - **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
@@ -45,7 +45,7 @@ Four Convex components, each with one job:
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
 6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
 7. The answer is accepted once, within 15 minutes.
-8. The same browser can try once more, within a minute of the closing time, in case the image never arrived. After that its look is over, answered or not.
+8. The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. That try can be used once, whenever the page is requested.
 
 The example resumes can be looked at again. There one browser is one answer: a new answer replaces the earlier one.
 

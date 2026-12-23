@@ -229,8 +229,6 @@ export const forReview = query({
     v.null(),
     v.object({
       kind: v.union(v.literal("demo"), v.literal("user")),
-      pageWidth: v.number(),
-      pageHeight: v.number(),
     }),
   ),
   handler: async (ctx, { slug }) => {
@@ -239,7 +237,7 @@ export const forReview = query({
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
     if (resume === null || resume.expiresAt <= Date.now()) return null;
-    return { kind: resume.kind, pageWidth: resume.pageWidth, pageHeight: resume.pageHeight };
+    return { kind: resume.kind };
   },
 });
 
@@ -432,7 +430,7 @@ async function isUsed(ctx: MutationCtx, storageId: Id<"_storage">): Promise<bool
   return film !== null;
 }
 
-/** Clears postings no page can still show. Demo postings stay. */
+/** Clears postings read from links that no page can still show. Pasted ones go with their last page. */
 export const clearOldPostings = internalMutation({
   args: {},
   returns: v.null(),
@@ -453,7 +451,9 @@ export const clearOldPostings = internalMutation({
       .withIndex("by_fetchedAt", (q) => q.eq("fetchedAt", undefined).lt("_creationTime", cutoff))
       .take(POSTING_BATCH);
 
-    const old = [...read, ...neverRead].filter((posting) => !keep.has(posting._id));
+    const old = [...read, ...neverRead].filter(
+      (posting) => posting.source !== "pasted" && !keep.has(posting._id),
+    );
     for (const posting of old) await ctx.db.delete("postings", posting._id);
     const mayHaveMore = read.length === POSTING_BATCH || neverRead.length === POSTING_BATCH;
     if (mayHaveMore && old.length > 0) {

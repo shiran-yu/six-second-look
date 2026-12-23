@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -11,22 +11,46 @@ import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
 import { siteUrl } from "../session.ts";
-import { Button, Page, Skeleton, useLocation, useRouteParam } from "../ui/index.ts";
+import { Button, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
 
-function Message({ heading, children }: { heading: string; children: ReactNode }) {
+interface MessageProps {
+  heading: string;
+  /** The message takes the place of the button that was pressed. */
+  takesFocus?: boolean;
+  children: ReactNode;
+}
+
+function Message({ heading, takesFocus = false, children }: MessageProps) {
+  const title = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (takesFocus) title.current?.focus();
+  }, [takesFocus]);
+
   return (
     <div className="stack">
-      <h1>{heading}</h1>
+      <h1 ref={title} tabIndex={-1}>
+        {heading}
+      </h1>
       <p>{children}</p>
       <Button to="/new">Test your page</Button>
     </div>
   );
 }
 
+function Loading() {
+  return (
+    <>
+      <Skeleton shape="sheet" />
+      <SlowNote>This is taking longer than usual. Check your connection.</SlowNote>
+    </>
+  );
+}
+
 function DemoResults({ slug }: { slug: string }) {
   const results = useQuery(api.results.forDemo, { slug });
 
-  if (results === undefined) return <Skeleton shape="sheet" />;
+  if (results === undefined) return <Loading />;
   if (results === null) {
     return <Message heading="There is no example here">The address may be mistyped.</Message>;
   }
@@ -120,12 +144,12 @@ function OwnerResults({ ownerKey }: { ownerKey: string }) {
   // The query can report the page gone a moment before the mutation returns.
   if (deletion === "done" || (deletion === "running" && results === null)) {
     return (
-      <Message heading="Your page is deleted">
+      <Message heading="Your page is deleted" takesFocus>
         The page image and every answer are gone, and the review link no longer works.
       </Message>
     );
   }
-  if (results === undefined) return <Skeleton shape="sheet" />;
+  if (results === undefined) return <Loading />;
   if (results === null) {
     return (
       <Message heading="There are no results here">

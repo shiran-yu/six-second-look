@@ -766,3 +766,33 @@ test("words about the vacancy itself are no terms", () => {
   }
   for (const term of terms) assert.doesNotMatch(term, /^A High|^end|^ET$|disciplin|agile|continue|requirements|qualifications|bonus/i);
 });
+
+test("a page that says it holds no job gives no terms", () => {
+  const body = "Our teams: Customer Success, Python, Kubernetes, warehouse stock control";
+  for (const title of ["Acme | Page not found", "404 Not Found", "ERROR: The request could not be satisfied", "This job is no longer available"]) {
+    const html = `<html><head><title>${title}</title></head><body><p>${body}</p></body></html>`;
+    assert.deepEqual(parsePosting({ html, markdown: body }).terms, [], title);
+  }
+  // A real job may handle such pages.
+  const html = "<title>Support Engineer</title><h1>Support Engineer</h1><h2>Requirements</h2><p>Fix 404 Not Found errors in Kubernetes</p>";
+  assert.ok(parsePosting({ html }).terms.includes("Kubernetes"));
+});
+
+test("the title for sharing is used when the page shows it", () => {
+  const page = (shared: string) =>
+    `<html><head><title>Acme Night Baker | JobBoard</title><meta property="og:title" content="${shared}"/></head>` +
+    "<body><h2>Notice</h2><h1>Night Baker (12 month contract, 30 hours a week)</h1><h2>Requirements</h2><p>HACCP</p></body></html>";
+  assert.equal(parsePosting({ html: page("Night Baker (12 month contract, 30 hours a week)") }).title, "Night Baker (12 month contract, 30 hours a week)");
+  assert.notEqual(parsePosting({ html: page("JobBoard") }).title, "JobBoard");
+});
+
+test("shares as pay and a note about scripts ask for nothing", () => {
+  assert.deepEqual(
+    askedOf(
+      "Stock control",
+      "You need to enable JavaScript to view our careers page.",
+      "There are two components to compensation for this position: salary and Orchard Restricted Stock Units (RSUs).",
+    ),
+    ["Stock control"],
+  );
+});

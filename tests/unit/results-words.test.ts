@@ -61,8 +61,6 @@ function totals(
       roleCorrectCount: roleCorrect,
       callYesCount: callYes,
       callMaybeCount: callMaybe,
-      roleCorrectRate: isEmpty ? null : roleCorrect / realCount,
-      callYesRate: isEmpty ? null : callYes / realCount,
       score: isEmpty ? null : score,
     },
     terms,

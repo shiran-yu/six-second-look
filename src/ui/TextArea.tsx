@@ -6,11 +6,8 @@ export function TextArea({
   value,
   onChange,
   rows = 4,
-  name,
-  placeholder,
   hint,
   error = null,
-  required = false,
   disabled = false,
   maxLength,
   autoFocus = false,
@@ -32,10 +29,7 @@ export function TextArea({
         id={id}
         className="field__control"
         rows={rows}
-        name={name}
         value={value}
-        placeholder={placeholder}
-        required={required}
         disabled={disabled}
         maxLength={maxLength}
         autoFocus={autoFocus}

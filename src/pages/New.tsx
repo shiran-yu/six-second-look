@@ -22,7 +22,16 @@ import "../new/new.css";
 import { problemSentence } from "../results/problem.ts";
 import { longDate } from "../results/words.ts";
 import { guestKey, siteUrl } from "../session.ts";
-import { Button, Link, Notice, Page, Skeleton, TextArea, useLocation } from "../ui/index.ts";
+import {
+  Button,
+  Link,
+  Notice,
+  Page,
+  Skeleton,
+  SlowNote,
+  TextArea,
+  useLocation,
+} from "../ui/index.ts";
 
 interface CreatedPage {
   slug: string;
@@ -134,6 +143,7 @@ export default function New() {
   const [isExample, setIsExample] = useState(false);
   const latestChoice = useRef<File | "example" | null>(null);
   const coverHeading = useRef<HTMLHeadingElement>(null);
+  const jobHeading = useRef<HTMLHeadingElement>(null);
 
   // The results key of the version before. It comes after the #, as on the results page.
   const previousKey = useLocation().hash.slice(1);
@@ -200,6 +210,12 @@ export default function New() {
     setChosenPostingId(id);
     setRoleTitle(null);
     setRemoved([]);
+  };
+
+  // The button that was pressed is gone, so focus moves to the heading of its step.
+  const changePosting = (id: Id<"postings"> | null) => {
+    choosePosting(id);
+    jobHeading.current?.focus();
   };
 
   const coveredLines = useMemo(() => {
@@ -388,7 +404,9 @@ export default function New() {
             </section>
 
             <section className="stack" inert={creating}>
-              <h2>3. The job</h2>
+              <h2 ref={jobHeading} tabIndex={-1}>
+                3. The job
+              </h2>
               {posting === null && (
                 <Notice tone="problem">That posting is no longer here. Add it again.</Notice>
               )}
@@ -408,7 +426,7 @@ export default function New() {
                   <PostingStep
                     key={isExample ? "example" : "own"}
                     initialText={isExample ? EXAMPLE_POSTING : ""}
-                    onPosting={choosePosting}
+                    onPosting={changePosting}
                   />
                 </>
               )}
@@ -416,7 +434,7 @@ export default function New() {
                 <>
                   <p role="status">Reading the posting. This can take a minute.</p>
                   <Skeleton lines={2} />
-                  <Button variant="quiet" onClick={() => choosePosting(null)}>
+                  <Button variant="quiet" onClick={() => changePosting(null)}>
                     Stop and paste the text
                   </Button>
                 </>
@@ -430,7 +448,7 @@ export default function New() {
                       ? "We found 1 term it asks for."
                       : `We found ${readyPosting.terms.length} terms it asks for.`}
                   </p>
-                  <Button variant="quiet" onClick={() => choosePosting(null)}>
+                  <Button variant="quiet" onClick={() => changePosting(null)}>
                     Use another posting
                   </Button>
                 </>
@@ -475,6 +493,7 @@ export default function New() {
                       <Button size="large" busy={creating} onClick={() => void create()}>
                         {creating ? "Creating the test" : "Create the test"}
                       </Button>
+                      {creating && <SlowNote />}
                     </>
                   )}
                 </>

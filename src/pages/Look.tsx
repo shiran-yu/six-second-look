@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import { Cover } from "../look/Cover.tsx";
 import { LookFlow } from "../look/LookFlow.tsx";
 import { linkMemory } from "../look/memory.ts";
-import { Button, Page, Skeleton, useRouteParam } from "../ui/index.ts";
+import { Button, Page, Skeleton, SlowNote, useRouteParam } from "../ui/index.ts";
 
 export default function Look() {
   const slug = useRouteParam("slug") ?? "";
@@ -15,6 +15,7 @@ export default function Look() {
     return (
       <Page title="A six second look">
         <Skeleton />
+        <SlowNote>This is taking longer than usual. Check your connection.</SlowNote>
       </Page>
     );
   }

@@ -7,7 +7,7 @@ import type { Doc } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { deleteFile } from "./looks.ts";
+import { ANSWER_WINDOW_MS, deleteFile } from "./looks.ts";
 
 const TRANSCRIPTS = "https://api.assemblyai.com/v2/transcript";
 
@@ -39,6 +39,9 @@ async function lookAwaitingNote(ctx: MutationCtx, ticket: string): Promise<Doc<"
     .unique();
   if (look?.state !== "closed" || look.remembered !== undefined) {
     throw new ConvexError("You can record only after the look, before the first answer is in.");
+  }
+  if (Date.now() > (look.closesAt ?? 0) + ANSWER_WINDOW_MS) {
+    throw new ConvexError("This look is over.");
   }
   const note = await ctx.db
     .query("voiceNotes")
@@ -146,6 +149,8 @@ export const submit = internalAction({
       method: "POST",
       body: JSON.stringify({
         audio_url: audioUrl,
+        // Hours of silence fit in a small file. Only what is transcribed is billed.
+        audio_end_at: LONGEST_NOTE_SECONDS * 1000,
         speech_models: ["universal-2"],
         // Language detection wants at least 15 seconds of speech. Never send the page's terms as
         // key terms: the model would then hear words the reviewer did not say.

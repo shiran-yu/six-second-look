@@ -67,7 +67,8 @@ export function VoiceNote({ ticket, onWords, onBusy }: VoiceNoteProps) {
 
   // The button that was pressed is gone, so focus moves to what replaced it.
   useEffect(() => {
-    if (stage.name === "asking" || stage.name === "recording") block.current?.focus();
+    const moves = ["asking", "opening", "recording", "writing"];
+    if (moves.includes(stage.name)) block.current?.focus();
   }, [stage.name]);
 
   // Leaving the question switches the microphone off and sends nothing.

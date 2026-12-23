@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Call } from "../../shared/score.ts";
 import { problemSentence } from "../results/problem.ts";
-import { Button, Chip, Choice, Notice, Skeleton, TextArea } from "../ui/index.ts";
+import { Button, Chip, Choice, Notice, Skeleton, SlowNote, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
 import type { Stretch } from "./onScreen.ts";
@@ -238,6 +238,7 @@ export function Questions({
           {nextLabel}
         </Button>
       </div>
+      {sending && <SlowNote />}
     </form>
   );
 }

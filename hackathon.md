@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-22T23:34:02Z
+- **Last updated:** 2026-12-23T00:08:31Z
 
 ## Partner evidence
 
@@ -157,3 +157,8 @@ was not named or picked, where they said it was not remembered, and report a
 sent but not tested are folded away with their count (`src/new/TestStep.tsx`).
 The posting reader drops words about the vacancy itself, such as bonuses and
 section headings (`shared/phrases.ts`).
+
+### 2026-12-23 - five reviews
+A look cannot start again once its first answer is in (`convex/looks.ts`), and
+AssemblyAI transcribes 21 seconds at most (`convex/speech.ts`). Offline, the
+screens say they are waiting (`src/ui/SlowNote.tsx`).

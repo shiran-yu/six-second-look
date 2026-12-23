@@ -83,11 +83,6 @@ textarea.field__control {
   resize: vertical;
 }
 
-.field__control::placeholder {
-  color: var(--paper-ink-soft);
-  opacity: 1;
-}
-
 .field__control:disabled {
   background: var(--paper-shade);
   cursor: not-allowed;

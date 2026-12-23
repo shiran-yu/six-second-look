@@ -32,7 +32,7 @@ export default defineSchema({
     kind: v.union(v.literal("demo"), v.literal("user")),
     slug: v.string(), // review link
     ownerKey: v.string(), // results link, secret
-    guestKey: v.string(),
+    guestKey: v.string(), // for rate limits only; on a demo, the version of the page
     roleOptions: v.array(v.string()),
     roleAnswer: v.number(), // index into roleOptions
     pageStorageId: v.id("_storage"),

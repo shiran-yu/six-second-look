@@ -15,7 +15,7 @@ const DAY = 24 * 60 * MINUTE;
 
 const EXPOSURE_MS = 7_500; // six seconds on screen, the rest for the image to arrive
 const RETRY_WINDOW_MS = MINUTE; // for a page image that never arrived
-const ANSWER_WINDOW_MS = 15 * MINUTE;
+export const ANSWER_WINDOW_MS = 15 * MINUTE;
 const ABANDONED_AFTER_MS = DAY;
 const ABANDONED_SEARCH_MS = 3 * DAY;
 const ABANDONED_BATCH = 200;
@@ -48,6 +48,7 @@ export const begin = mutation({
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
+        previous.remembered !== undefined || // the terms have been sent
         (previous.closesAt !== undefined &&
           (previous.isRetry === true || Date.now() > previous.closesAt + RETRY_WINDOW_MS));
       if (isOver && resume.kind === "user") {

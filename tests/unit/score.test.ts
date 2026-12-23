@@ -164,14 +164,12 @@ test("summarise counts real answers only", () => {
     roleCorrectCount: 3,
     callYesCount: 2,
     callMaybeCount: 1,
-    roleCorrectRate: 0.75,
-    callYesRate: 0.5,
     score: 0.4375,
   });
 });
 
 test("summarise has no rates without real answers", () => {
-  const empty = { realCount: 0, roleCorrectCount: 0, callYesCount: 0, callMaybeCount: 0, roleCorrectRate: null, callYesRate: null, score: null };
+  const empty = { realCount: 0, roleCorrectCount: 0, callYesCount: 0, callMaybeCount: 0, score: null };
   assert.deepEqual(summarise([]), empty);
   assert.deepEqual(summarise([answer(true, "yes", 1, true)]), empty);
 });
@@ -182,8 +180,6 @@ function summaryOf(realCount: number, roleCorrectCount: number, callYesCount: nu
     roleCorrectCount,
     callYesCount,
     callMaybeCount: 0,
-    roleCorrectRate: realCount === 0 ? null : roleCorrectCount / realCount,
-    callYesRate: realCount === 0 ? null : callYesCount / realCount,
     score: realCount === 0 ? null : score,
   };
 }
@@ -277,4 +273,10 @@ test("hurried spellings and phrases are read as they are meant", () => {
   assert.deepEqual(named("no more than quickbooks and excel tbh"), ["q", "e"]);
   assert.deepEqual(named("bookkeeper w/ quick books"), ["q"]);
   assert.deepEqual(named("a teller. excel missing i think"), []);
+});
+
+test("verdictScript does not turn a maybe into a no", () => {
+  const maybes = { ...summaryOf(3, 3, 0, 0.5), callMaybeCount: 2 };
+  assert.match(verdictScript(maybes, ["Python"], ["SQL"]) ?? "", /Nobody said yes to a call, and 2 said maybe\./);
+  assert.match(verdictScript(summaryOf(3, 3, 0, 0.5), ["Python"], ["SQL"]) ?? "", /Nobody would call you\./);
 });

@@ -27,8 +27,6 @@ export type Summary = {
   roleCorrectCount: number;
   callYesCount: number;
   callMaybeCount: number;
-  roleCorrectRate: number | null; // null when there are no real answers
-  callYesRate: number | null;
   score: number | null; // mean score
 };
 
@@ -92,8 +90,6 @@ export function summarise(answers: readonly AnswerForSummary[]): Summary {
     roleCorrectCount,
     callYesCount,
     callMaybeCount,
-    roleCorrectRate: realCount === 0 ? null : roleCorrectCount / realCount,
-    callYesRate: realCount === 0 ? null : callYesCount / realCount,
     score: realCount === 0 ? null : total / realCount,
   };
 }
@@ -128,7 +124,9 @@ export function verdictScript(
   const fixed = [
     `${people} people saw your page for six seconds each.`,
     howMany(summary.roleCorrectCount, people, "picked the right job"),
-    howMany(summary.callYesCount, people, "would call you"),
+    summary.callYesCount === 0 && summary.callMaybeCount > 0
+      ? `Nobody said yes to a call, and ${summary.callMaybeCount} said maybe.`
+      : howMany(summary.callYesCount, people, "would call you"),
   ];
   const score =
     percent > 0

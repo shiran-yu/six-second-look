@@ -287,7 +287,10 @@ const ELIGIBILITY_ITEM =
 // Pay and perks under a heading no rule knows. They end the requirements until the next heading that asks.
 // "Check dental insurance" is a duty, so insurance counts only in a list of covers.
 const PAY_OR_PERKS =
-  /\b(?:401\(?k|(?:health|medical|dental|vision|life)(?:,| and| &|, and) (?:dental|vision|life|disability)|paid (?:time off|holidays?|vacation|parental|maternity|sick|family|leave)|parental leave|\d+ days(?:'|\u2019)? (?:of )?(?:paid |annual )?(?:holiday|leave|vacation)|\d+% (?:off|(?:staff )?discount)|cycle to work|stock options|commuter benefits|gym membership|employee (?:assistance|discount|stock)|(?:base|starting) (?:salary|pay|wage)|(?:salary|pay|wage|compensation) range|(?:total )?compensation package|benefits package|hourly rate|(?:tuition|wellness|fitness|relocation|commuter|phone|internet|education) (?:reimbursement|stipend|assistance|allowance)s?|competitive (?:salary|pay|compensation|equity|benefits)|eligible for .{0,60}(?:bonus(?:es)?|equity|benefits|commission))\b/;
+  /\b(?:401\(?k|restricted stock units?|stock appreciation rights|components? (?:to|of) (?:the |your )?compensation|(?:health|medical|dental|vision|life)(?:,| and| &|, and) (?:dental|vision|life|disability)|paid (?:time off|holidays?|vacation|parental|maternity|sick|family|leave)|parental leave|\d+ days(?:'|\u2019)? (?:of )?(?:paid |annual )?(?:holiday|leave|vacation)|\d+% (?:off|(?:staff )?discount)|cycle to work|stock options|commuter benefits|gym membership|employee (?:assistance|discount|stock)|(?:base|starting) (?:salary|pay|wage)|(?:salary|pay|wage|compensation) range|(?:total )?compensation package|benefits package|hourly rate|(?:tuition|wellness|fitness|relocation|commuter|phone|internet|education) (?:reimbursement|stipend|assistance|allowance)s?|competitive (?:salary|pay|compensation|equity|benefits)|eligible for .{0,60}(?:bonus(?:es)?|equity|benefits|commission))\b/;
+
+// What a page says to a browser without scripts.
+const NEEDS_SCRIPTS = /\b(?:enable|turn on|activate|requires?) javascript\b|\bjavascript (?:is|must be|to be) (?:enabled|disabled|required|turned)\b/;
 
 // How the pay is set and how to apply. These sentences speak of experience and training, and ask for none.
 const ABOUT_APPLYING =
@@ -445,7 +448,7 @@ function sentencesThatAsk(line: string): string {
     const isBack = BACK_TO_THE_JOB.test(lower) || startsWithDuty(sentence.trim());
     if (LEGAL_TEXT.test(lower) || (!asks && (ELIGIBILITY.test(lower) || isPerk(sentence)))) isClosing = true;
     else if (asks || isBack) isClosing = false;
-    if (isClosing || ABOUT_APPLYING.test(lower) || PHYSICAL_CONDITIONS.test(lower)) return "";
+    if (isClosing || NEEDS_SCRIPTS.test(lower) || ABOUT_APPLYING.test(lower) || PHYSICAL_CONDITIONS.test(lower)) return "";
     return !asks && WHOM_TO_ASK.test(lower) ? "" : withoutDenied(sentence);
   });
 }
@@ -905,6 +908,22 @@ function fromLines(
   return { title, employer, terms: requirementTerms(sections, title, employer), source };
 }
 
+// What a page is called when it holds no job, though the site may answer 200.
+const NO_JOB_HERE =
+  /\b(?:(?:page|job|position|posting|vacancy) (?:was |is |could )?not (?:be )?found|error 40[34]|40[34] (?:error|not found|forbidden)|request could not be satisfied|access denied|just a moment|attention required|(?:job|position|posting|vacancy|role) (?:is|has been) (?:no longer|closed|filled|expired)|no longer (?:available|accepting|open))\b|^40[34]$/i;
+
+const SHARED_TITLE = /<meta\b[^>]{0,200}\bproperty=["']og:title["'][^>]{0,200}>/i;
+
+// The title a site gives for sharing. It counts only when the page shows the same line, because
+// some sites give their own name there.
+function sharedTitle(html: string, pageTitle: string, lines: readonly PostingLine[]): string | null {
+  const content = /\bcontent=(?:"([^"]{1,300})"|'([^']{1,300})')/i.exec(SHARED_TITLE.exec(html)?.[0] ?? "");
+  const title = tidyLine(plainText(content?.[1] ?? content?.[2] ?? ""), MAX_TITLE_LENGTH);
+  // The name of the browser tab is among the lines too, often with the site's name after the job.
+  if (title === "" || title === pageTitle || NOT_A_TITLE.test(title)) return null;
+  return lines.some((line) => tidyLine(line.text, MAX_TITLE_LENGTH) === title) ? title : null;
+}
+
 // Reads a fetched posting. A schema.org JobPosting in the page's JSON-LD is preferred, since the
 // site wrote it for machines; otherwise the markdown is read by rule. `terms` is empty when
 // nothing could be read.
@@ -920,7 +939,11 @@ export function parsePosting(input: {
   const markdown = (input.markdown ?? "").slice(0, MAX_TEXT_LENGTH);
   const topHeading = /^[ \t]{0,3}#[ \t]{1,5}(\S.{0,200})$/m.exec(markdown)?.[1] ?? null;
   const lines = markdown.trim() === "" ? plainLines(plainText(html)) : markdownLines(tidyText(markdown));
-  const byRule = fromLines(lines, topHeading, "markdown", html);
+  const pageTitle = tidyLine(PAGE_TITLE.exec(html)?.[1] ?? "", 300);
+  if (NO_JOB_HERE.test(pageTitle) || NO_JOB_HERE.test(topHeading ?? "")) {
+    return { title: null, employer: null, terms: [], source: "markdown" };
+  }
+  const byRule = fromLines(lines, sharedTitle(html, pageTitle, lines) ?? topHeading, "markdown", html);
   if (structured === null) return byRule;
   return {
     ...byRule,

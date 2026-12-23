@@ -44,12 +44,9 @@ export interface TextFieldProps {
   value: string;
   onChange: (value: string) => void;
   type?: "text" | "url";
-  name?: string;
-  placeholder?: string;
   hint?: string;
   /** A plain sentence. The field is marked invalid while this is set. */
   error?: string | null;
-  required?: boolean;
   disabled?: boolean;
   autoComplete?: string;
   maxLength?: number;
@@ -60,11 +57,8 @@ export interface TextAreaProps {
   value: string;
   onChange: (value: string) => void;
   rows?: number;
-  name?: string;
-  placeholder?: string;
   hint?: string;
   error?: string | null;
-  required?: boolean;
   disabled?: boolean;
   maxLength?: number;
   /** Takes the focus when it appears. */
@@ -232,6 +226,7 @@ export { Choice } from "./Choice.tsx";
 export { Meter } from "./Meter.tsx";
 export { GlanceDots } from "./GlanceDots.tsx";
 export { Skeleton } from "./Skeleton.tsx";
+export { SlowNote } from "./SlowNote.tsx";
 export { Mark } from "./Mark.tsx";
 export { Page } from "./Page.tsx";
 

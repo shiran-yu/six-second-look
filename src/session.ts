@@ -27,7 +27,7 @@ function storedKey(name: string): string {
   return key;
 }
 
-/** Identifies this browser as the owner of the pages it uploads. */
+/** A random key for this browser, used only to limit misuse. */
 export function guestKey(): string {
   return storedKey("six-second-look:guest");
 }

@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { problemSentence } from "../results/problem.ts";
 import { guestKey } from "../session.ts";
-import { Button, TextArea, TextField } from "../ui/index.ts";
+import { Button, SlowNote, TextArea, TextField } from "../ui/index.ts";
 
 export interface PostingStepProps {
   /** Stands in the text field at first. */
@@ -90,6 +90,7 @@ export function PostingStep({ initialText, onPosting }: PostingStepProps) {
         <Button type="submit" busy={sending === "text"}>
           Use this text
         </Button>
+        {sending === "text" && <SlowNote />}
       </form>
       {readsLinks && (
         <form className="stack" noValidate onSubmit={(event) => void sendLink(event)}>
@@ -105,6 +106,7 @@ export function PostingStep({ initialText, onPosting }: PostingStepProps) {
           <Button type="submit" busy={sending === "link"}>
             Read the link
           </Button>
+          {sending === "link" && <SlowNote />}
         </form>
       )}
     </div>

@@ -67,7 +67,7 @@ async function createUserPage(t: Backend): Promise<{ slug: string; ownerKey: str
 async function createVersion(
   t: Backend,
   previousKey: string,
-  changes: Partial<ReturnType<typeof newPage>> = {},
+  changes: Partial<ReturnType<typeof newPage>> & { postingId?: Id<"postings"> } = {},
 ): Promise<{ slug: string; ownerKey: string }> {
   const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
   return await t.mutation(api.resumes.create, { ...newPage(pageStorageId), ...changes, previousKey });
@@ -106,11 +106,17 @@ async function seePage(
   reviewerKey = REVIEWER_KEY,
   remembered = "",
 ): Promise<string> {
+  const ticket = await openPage(t, slug, reviewerKey);
+  await t.mutation(api.looks.recall, { ticket, remembered });
+  return ticket;
+}
+
+/** Up to the first question, which stays unanswered. */
+async function openPage(t: Backend, slug: string, reviewerKey = REVIEWER_KEY): Promise<string> {
   const ticket = await beginLook(t, slug, reviewerKey);
   const response = await t.fetch(`/glimpse?ticket=${ticket}`);
   expect(response.status).toBe(200);
   await waitForClose(t);
-  await t.mutation(api.looks.recall, { ticket, remembered });
   return ticket;
 }
 
@@ -166,8 +172,6 @@ test("nothing about the questions leaks before the look is closed", async () => 
   const { slug } = await createUserPage(t);
   expect(await t.query(api.resumes.forReview, { slug })).toEqual({
     kind: "user",
-    pageWidth: 1240,
-    pageHeight: 1754,
   });
 
   const ticket = await beginLook(t, slug);
@@ -496,7 +500,7 @@ test("the owner can clear the real answers on examples, and samples and user pag
     (await ctx.db.query("answers").take(50)).filter((answer) => !answer.isSample).length,
   );
   const before = await realAnswers();
-  await t.mutation(internal.seed.clearRealAnswers, { reviewerKey: "reviewer-29" });
+  await t.mutation(internal.seed.clearRealAnswers, { reviewerKey: "reviewer-0" });
   expect(await realAnswers()).toBe(before - 1);
   await t.mutation(internal.seed.clearRealAnswers, {});
   await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -590,12 +594,21 @@ test("a demo can be looked at again and counts one person, a real page cannot", 
 test("starting again without answering replaces the old look", async () => {
   const t = startBackend();
   const { slug } = await createUserPage(t);
-  const first = await seePage(t, slug);
+  const first = await openPage(t, slug);
   const second = await beginLook(t, slug);
 
   expect(second).not.toBe(first);
   expect(await t.query(api.looks.state, { ticket: first })).toBeNull();
   expect(await t.run(async (ctx) => (await ctx.db.query("looks").take(5)).length)).toBe(1);
+});
+
+test("no second look at a real page once the first answer is in", async () => {
+  const t = startBackend();
+  const { slug } = await createUserPage(t);
+  const ticket = await seePage(t, slug);
+  expect(await t.query(api.looks.questions, { ticket })).not.toBeNull();
+  await expect(beginLook(t, slug)).rejects.toThrow("One look per person");
+  await t.mutation(api.looks.answer, answerWith(ticket, []));
 });
 
 test("a look that ended over a minute ago cannot be started again on a real page", async () => {
@@ -617,7 +630,7 @@ test("a look that ended over a minute ago cannot be started again on a real page
 test.each([1, 2])("a real page gives one more try and no other, begun %i times", async (begins) => {
   const t = startBackend();
   const { slug } = await createUserPage(t);
-  await seePage(t, slug);
+  await openPage(t, slug);
   let ticket = "";
   for (let count = 0; count < begins; count++) ticket = await beginLook(t, slug);
 
@@ -863,6 +876,24 @@ test("a pasted posting that no page uses goes after a day", async () => {
   expect(await t.query(api.postings.get, used)).not.toBeNull();
 });
 
+test("a pasted posting outlives the daily cleanup while a later version uses it", async () => {
+  const t = startBackend();
+  const { postingId } = await t.mutation(api.postings.paste, {
+    guestKey: GUEST_KEY,
+    text: "Platform Engineer\n\nRequirements:\nKubernetes\nTerraform",
+  });
+  const pageStorageId = await storeFile(t, PAGE_BYTES, "image/webp");
+  const first = await t.mutation(api.resumes.create, { ...newPage(pageStorageId), postingId });
+  vi.setSystemTime(Date.now() + 29 * DAY);
+  const second = await createVersion(t, first.ownerKey, { postingId });
+  vi.setSystemTime(Date.now() + 12 * DAY);
+
+  await t.mutation(internal.resumes.clearOldPostings, {});
+  expect(await t.query(api.results.forOwner, { ownerKey: second.ownerKey })).toMatchObject({
+    posting: { title: "Platform Engineer" },
+  });
+});
+
 test("a page made from an unsuitable file is refused", async () => {
   const t = startBackend();
   const large = await storeFile(t, "x".repeat(400 * 1024 + 1), "image/webp");
@@ -1058,7 +1089,7 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   const neverOpened = await beginLook(t, slug, "reviewer-who-turns-back");
   const abandoned = await seePage(t, slug, "reviewer-who-leaves", "a nurse");
   const abandonedDemo = await seePage(t, demo.slug, "reviewer-who-leaves");
-  await seePage(t, slug, "reviewer-who-tries-again");
+  await openPage(t, slug, "reviewer-who-tries-again");
   const retry = await beginLook(t, slug, "reviewer-who-tries-again");
   vi.setSystemTime(Date.now() + 25 * HOUR);
 

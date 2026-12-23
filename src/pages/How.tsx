@@ -74,8 +74,8 @@ export default function How() {
           </p>
           <p>
             On a real person's page each browser gets one look, and the questions close 15 minutes
-            after it. The same browser may try once more within a minute, in case the picture never
-            arrived. We cannot tell whether it did. A made-up resume can be looked at again, and only
+            after it. The same browser may start one more try within a minute, in case the picture
+            never arrived, but not after its first answer is in. A made-up resume can be looked at again, and only
             the latest answer from a browser counts.
           </p>
           <p>

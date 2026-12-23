@@ -105,6 +105,12 @@ export function TestStep({
   onRemove,
   onRestore,
 }: TestStepProps) {
+  const rolesHeading = useRef<HTMLHeadingElement>(null);
+  const restore = () => {
+    onRestore();
+    // The pressed button goes away once nothing is removed.
+    rolesHeading.current?.focus();
+  };
   const canRemoveTarget = canRemoveOne(terms, "target");
   const canRemoveDecoy = canRemoveOne(terms, "decoy");
   const swap = removedCount > 0 ? " To swap one, put the removed terms back." : "";
@@ -123,7 +129,9 @@ export function TestStep({
       {built.ok ? (
         <>
           <div className="stack stack--tight">
-            <h3>Which job is this page for?</h3>
+            <h3 ref={rolesHeading} tabIndex={-1}>
+              Which job is this page for?
+            </h3>
             <p className="muted">After the six seconds, people pick one of these.</p>
             <ol className="test-roles">
               {built.roleOptions.map((role, index) => (
@@ -176,7 +184,7 @@ export function TestStep({
           )}
           {removedCount > 0 && (
             <p>
-              <button type="button" className="test-terms__remove" onClick={onRestore}>
+              <button type="button" className="test-terms__remove" onClick={restore}>
                 Put back removed terms
               </button>
             </p>

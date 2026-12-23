@@ -1,7 +1,7 @@
 // Job postings, read from a link by Firecrawl or pasted as text. Only the title, the employer
 // and the terms are stored, never the page or the pasted text.
 
-import { DAY, RateLimiter } from "@convex-dev/rate-limiter";
+import { DAY, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { Workpool, vOnCompleteArgs } from "@convex-dev/workpool";
 import { ConvexError, v } from "convex/values";
 import { parsePastedPosting, parsePosting } from "../shared/posting.ts";
@@ -22,9 +22,9 @@ const LONGEST_LINK = 2_000;
 const LONGEST_PASTE = 100_000;
 
 // Firecrawl's free plan has 1,000 credits a month and a page costs one: 31 days x 30 = 930.
-// Days start at midnight UTC, because limits.ts deletes all counters just after it.
+// Days start at 00:01 UTC, when limits.ts deletes all counters.
 const firecrawlBudget = new RateLimiter(components.rateLimiter, {
-  firecrawlPages: { kind: "fixed window", rate: 30, period: DAY, start: 0 },
+  firecrawlPages: { kind: "fixed window", rate: 30, period: DAY, start: MINUTE },
 });
 
 const postingPool = new Workpool(components.postingPool, {
@@ -168,7 +168,6 @@ export const get = query({
       status: v.union(v.literal("reading"), v.literal("ready"), v.literal("failed")),
       title: v.union(v.string(), v.null()),
       employer: v.union(v.string(), v.null()),
-      url: v.union(v.string(), v.null()),
       terms: v.array(v.string()),
       source: v.union(sourceValidator, v.null()),
       error: v.union(v.string(), v.null()),
@@ -181,7 +180,6 @@ export const get = query({
       status: posting.status,
       title: posting.title ?? null,
       employer: posting.employer ?? null,
-      url: posting.url ?? null,
       terms: posting.terms,
       source: posting.source ?? null,
       error: posting.error ?? null,

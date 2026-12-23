@@ -116,6 +116,25 @@ export const clearRealAnswers = internalMutation({
       .take(MOST_DEMOS);
     let mayHaveMore = false;
     for (const page of pages) {
+      if (reviewerKey !== undefined) {
+        const looks = await ctx.db
+          .query("looks")
+          .withIndex("by_resumeId_and_reviewerKey", (q) =>
+            q.eq("resumeId", page._id).eq("reviewerKey", reviewerKey),
+          )
+          .take(ANSWER_BATCH);
+        for (const look of looks) {
+          const answer = await ctx.db
+            .query("answers")
+            .withIndex("by_lookId", (q) => q.eq("lookId", look._id))
+            .first();
+          if (answer === null) continue;
+          await uncountFinishedLook(ctx, answer);
+          await ctx.db.delete("answers", answer._id);
+          await deleteLook(ctx, look._id);
+        }
+        continue;
+      }
       // Samples are stored together with their page, so every real answer is newer.
       const newest = await ctx.db
         .query("answers")
@@ -124,13 +143,11 @@ export const clearRealAnswers = internalMutation({
         .take(ANSWER_BATCH);
       const real = newest.filter((answer) => !answer.isSample);
       for (const answer of real) {
-        const look = answer.lookId === undefined ? null : await ctx.db.get("looks", answer.lookId);
-        if (reviewerKey !== undefined && look?.reviewerKey !== reviewerKey) continue;
         await uncountFinishedLook(ctx, answer);
         await ctx.db.delete("answers", answer._id);
         if (answer.lookId !== undefined) await deleteLook(ctx, answer.lookId);
       }
-      if (reviewerKey === undefined && real.length === ANSWER_BATCH) mayHaveMore = true;
+      if (real.length === ANSWER_BATCH) mayHaveMore = true;
     }
     if (mayHaveMore) await ctx.scheduler.runAfter(0, internal.seed.clearRealAnswers, {});
     return null;

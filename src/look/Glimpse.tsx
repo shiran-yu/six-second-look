@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Sheet, StopwatchRing } from "../ui/index.ts";
+import { Sheet, SlowNote, StopwatchRing } from "../ui/index.ts";
 import type { FetchedPage } from "./fetchPage.ts";
 import { joinStretches, visibleStretch } from "./onScreen.ts";
 import type { Stretch } from "./onScreen.ts";
-import { SlowNote } from "./SlowNote.tsx";
 
 const LOOK_MS = 6000;
 
