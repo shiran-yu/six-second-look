@@ -23,7 +23,7 @@ The app runs on a cloud development deployment. AssemblyAI is on there, and [two
 |---|---|---|
 | Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | Firecrawl | Reads a job posting from its link. What the posting asks for is tested first; other terms from the page fill the rest | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
-| AssemblyAI | Optional. Turns a spoken "what do you remember" into text | [`convex/speech.ts`](convex/speech.ts) |
+| AssemblyAI | Optional. Writes down a spoken "what do you remember" while the person speaks | [`convex/speech.ts`](convex/speech.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
 
 Built but not active: Hedra would film a spoken summary of the results ([`convex/verdicts.ts`](convex/verdicts.ts)). Our wallet there is not funded, so it has made no film and we do not count it as a partner.
 
@@ -34,7 +34,7 @@ Four Convex components, each with one job:
 | Component | Job |
 |---|---|
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
-| `@convex-dev/rate-limiter` | Limits uploads, looks, postings, recordings and films |
+| `@convex-dev/rate-limiter` | Limits uploads, looks, postings, spoken answers and films |
 | `@convex-dev/aggregate` | Counts finished looks per page |
 | `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
 
@@ -88,8 +88,7 @@ The three example resumes, their job postings and their sample answers are inven
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
-- A recording is deleted from storage once its words are back, and about two minutes later we ask AssemblyAI to delete its transcript. Our copy of the transcript is deleted when the answer is given, or within two days if no answer is given.
-- Nothing is recorded before the reviewer agrees. On the free plan this app uses, AssemblyAI's [terms](https://www.assemblyai.com/legal/terms-of-service) (4.3 and 4.6) let it use recordings to improve its products and train its models, and free accounts cannot opt out. Typing sends it nothing.
+- Nothing is heard before the reviewer agrees. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on files sent to those servers. It gives no date for deleting them. Typing sends it nothing.
 - Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 
