@@ -152,3 +152,28 @@ test("a crowd at the foot of the sheet is pushed up together, in the order of th
   const alone = labelPlaces([apart], A4)[0];
   assert.equal(labelPlaces([...crowd, apart], A4).find((term) => term.label === "ACCA")?.y, alone?.y);
 });
+
+test("the count beside a term covers no other term", () => {
+  // Three terms on two lines, as on the resume of the browser walkthrough.
+  const terms = [
+    { label: "month-end close", box: boxAt(0.2, 0.24) },
+    { label: "Excel", box: boxAt(0.37, 0.262) },
+    { label: "Xero", box: boxAt(0.65, 0.262) },
+    { label: "ACCA", box: boxAt(0.07, 0.48) },
+  ];
+  const height = 1.45 * 0.042 * A4;
+  const placed = labelPlaces(terms.map((term) => ({ ...term, note: "1 of 3" })), A4, 0.042);
+  const taken = placed.map(({ x, y, width, noteSide }) => ({
+    y,
+    from: noteSide === "left" ? x - 0.22 : x,
+    to: noteSide === "right" ? x + width + 0.22 : x + width,
+  }));
+  for (const [index, one] of taken.entries()) {
+    for (const other of taken.slice(index + 1)) {
+      const isBeside = one.to <= other.from || other.to <= one.from;
+      assert.ok(isBeside || Math.abs(one.y - other.y) >= height, "two labels overlap");
+    }
+  }
+  // Without counts they stay closer to their places.
+  assert.ok(labelPlaces(terms, A4, 0.042).every(({ y }, index) => y <= (placed[index]?.y ?? 0)));
+});
