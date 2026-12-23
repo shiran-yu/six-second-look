@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T16:21:34Z
+- **Last updated:** 2026-12-23T17:13:43Z
 
 ## Partner evidence
 
@@ -88,3 +88,9 @@ and when (`src/pages/New.tsx`, `convex/postings.ts`). A link with a long job num
 an address without it is refused, because closed jobs often redirect to the employer's list of
 jobs (tested against stand-ins). The results name
 the posting first (`src/results/TermLists.tsx`). High contrast, print and long terms repaired.
+
+### 2026-12-23 - 87640fa: the live moment stands where the owner looks
+While somebody answers from memory, the owner's page puts that beside the review link and no longer
+below it. The sheet there is the owner's own page: it loses its print, and each term lights up on
+the trace (`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`). On `/both` it stays an empty
+sheet, because the reader sits at the same screen.
