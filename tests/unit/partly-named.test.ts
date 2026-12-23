@@ -121,6 +121,7 @@ test("words that only look alike are not the same term", () => {
     ["Marketing Strategy", "a go-to-market strategy"],
     ["Management Accounts", "management accounting"],
     ["Software Engineer", "software engineering"],
+    ["Training Manager", "train manager"],
     ["Care planning", "car plans"],
     ["Cash flow forecasting", "cash handling, weather forecasts"],
   ];
@@ -140,6 +141,7 @@ test("only a telling part counts, and only for one term", () => {
     ["close to the end of the month", []],
     ["Northgate something", []],
     ["no month-end, didn't see life support", []],
+    ["no Xero, data analysis or month-end", []],
     ["the month-end close", []],
     ["", []],
   ];

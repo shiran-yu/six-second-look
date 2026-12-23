@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
+import { isNotReached } from "../../src/look/types.ts";
+import type { RevealTerm } from "../../src/look/types.ts";
 import {
   blankPath,
   extrasWords,
@@ -102,6 +104,12 @@ test("a term named in part is not called missed under the page", () => {
     pageWords({ ...counts, hits: 3, notReached: 1 }, true),
     /outline is what you missed or what you wrote part of or what was never on your screen\.$/,
   );
+});
+
+test("a term named in part is not among those never on screen", () => {
+  const term = { kind: "target", tapped: false, recalled: false, partly: false, reached: false } as RevealTerm;
+  assert.equal(isNotReached(term), true);
+  assert.equal(isNotReached({ ...term, partly: true }), false);
 });
 
 test("untested terms are listed as not part of the score", () => {

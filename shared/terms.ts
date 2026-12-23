@@ -1026,10 +1026,10 @@ function keysAcrossCommas(text: string): Set<string> {
 }
 
 // "forecasting" and "forecasts" become one word. "engineering" and "engineer" stay two, as the second is
-// a person, and so do "marketing" and "market".
+// a person, and so do "marketing" and "market", or "training" and "train".
 function withoutIng(word: string): string {
   const base = word.replace(/^(.{3,})ing$/, "$1");
-  if (base !== word && (/^(?:account|market)$/.test(base) || personNouns.has(base) || personNouns.has(`${base}e`))) {
+  if (base !== word && (/^(?:account|build|counsell?|market|shipp?|train)$/.test(base)|| personNouns.has(base) || personNouns.has(`${base}e`))) {
     return word;
   }
   return base.replace(/^(.{4,})e$/, "$1").replace(/([b-df-hj-np-tv-z])\1$/, "$1");
@@ -1125,7 +1125,9 @@ function isJobTitle(term: string): boolean {
 // close". A part that another of the terms holds too counts for neither. In doubt a term is left out.
 export function partlyNamedTerms(terms: readonly string[], text: string): string[] {
   const named = new Set(namedTerms(terms, text));
-  const page = readPage(withoutDenied(text, terms));
+  const partsOf = terms.map((term) => runsIn(tokenise(term)));
+  // The parts are tested too, so that "no Xero, SQL or month-end" denies all three.
+  const page = readPage(withoutDenied(text, [...terms, ...partsOf.flat().map(({ words }) => words.join(" "))]));
   const { tokens, spans } = page.running ?? page;
   const said = runsIn(tokens);
   const tested = keySet(terms);
@@ -1135,7 +1137,6 @@ export function partlyNamedTerms(terms: readonly string[], text: string): string
       ? places.map(({ start, length }) => ({ start, end: start + length, letters: lettersOf(key) }))
       : [],
   );
-  const partsOf = terms.map((term) => runsIn(tokenise(term)));
   return terms.filter((term, index) => {
     if (named.has(term) || contentWords(term).length < 2 || isJobTitle(term)) return false;
     const telling = tellingWords(term);

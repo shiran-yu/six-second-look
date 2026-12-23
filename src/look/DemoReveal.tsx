@@ -37,7 +37,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const fromMemory = remembered.filter((term) => term.recalled);
   const fromList = remembered.filter((term) => !term.recalled);
   const inPart = targets.filter((term) => term.partly);
-  const notReached = targets.filter((term) => isNotReached(term) && !term.partly);
+  const notReached = targets.filter(isNotReached);
   const missed = targets.filter((term) => !cameUp(term) && !term.partly && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
   const missedOther = missed.filter((term) => !term.asked);
