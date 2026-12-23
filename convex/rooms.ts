@@ -30,12 +30,15 @@ export const open = mutation({
       throw new ConvexError("This page is no longer available.");
     }
     const hostKey = randomKey(32);
-    await ctx.db.insert("rooms", {
+    const expiresAt = Math.min(resume.expiresAt, Date.now() + ROOM_LASTS_MS);
+    const roomId = await ctx.db.insert("rooms", {
       code: randomKey(CODE_LENGTH),
       hostKey,
       resumeId: resume._id,
-      expiresAt: Math.min(resume.expiresAt, Date.now() + ROOM_LASTS_MS),
+      expiresAt,
     });
+    // Time passing runs no query again, so the screens hear of the end from a write.
+    await ctx.scheduler.runAt(expiresAt, internal.rooms.close, { roomId });
     return { hostKey };
   },
 });
@@ -44,10 +47,10 @@ export const join = mutation({
   args: { code: v.string(), reviewerKey: v.string() },
   returns: v.null(),
   handler: async (ctx, { code, reviewerKey }) => {
-    await enforceLimit(ctx, "joinRoom", reviewerKey);
-    const room = await openRoom(ctx, code);
-    if (room === null) throw new ConvexError("This room is closed.");
+    const room = await roomByCode(ctx, code);
+    if (room === null || room.expiresAt <= Date.now()) throw new ConvexError("This room is closed.");
     if ((await seatIn(ctx, room._id, reviewerKey)) !== null) return null;
+    await enforceLimit(ctx, "joinRoom", reviewerKey);
     if ((await seatsOf(ctx, room._id)).length >= MOST_SEATS) {
       throw new ConvexError(`This room is full. It takes ${MOST_SEATS} people.`);
     }
@@ -62,7 +65,7 @@ export const start = mutation({
   returns: v.null(),
   handler: async (ctx, { hostKey }) => {
     const room = await roomOfHost(ctx, hostKey);
-    if (room === null) throw new ConvexError("This room is closed.");
+    if (room === null || room.expiresAt <= Date.now()) throw new ConvexError("This room is closed.");
     if (room.startedAt === undefined) await ctx.db.patch("rooms", room._id, { startedAt: Date.now() });
     return null;
   },
@@ -90,7 +93,7 @@ export const forReader = query({
     }),
   ),
   handler: async (ctx, { code, reviewerKey }) => {
-    const room = await openRoom(ctx, code);
+    const room = await roomByCode(ctx, code);
     const resume = room === null ? null : await ctx.db.get("resumes", room.resumeId);
     if (room === null || resume === null) return null;
     return {
@@ -153,7 +156,29 @@ export const forHost = query({
   },
 });
 
-/** Runs every hour. */
+/** Runs at the end of a room's time. The host may have closed it before. */
+export const close = internalMutation({
+  args: { roomId: v.id("rooms") },
+  returns: v.null(),
+  handler: async (ctx, { roomId }) => {
+    if ((await ctx.db.get("rooms", roomId)) !== null) await deleteRoom(ctx, roomId);
+    return null;
+  },
+});
+
+/** Some time after a look: a phone that has left does not hold the words back for everyone. */
+export const stopWaiting = internalMutation({
+  args: { lookId: v.id("looks") },
+  returns: v.null(),
+  handler: async (ctx, { lookId }) => {
+    const look = await ctx.db.get("looks", lookId);
+    if (look === null || look.state === "answered") return null;
+    await noteInRoom(ctx, look, { stage: look.remembered === undefined ? "waiting" : "done" });
+    return null;
+  },
+});
+
+/** Runs every hour, for rooms that nothing else has closed. */
 export const clearOld = internalMutation({
   args: {},
   returns: v.null(),
@@ -184,14 +209,14 @@ export async function seatToLookFrom(
   code: string,
   reviewerKey: string,
   resumeId: Id<"resumes">,
-): Promise<Id<"seats">> {
-  const room = await openRoom(ctx, code);
-  if (room === null || room.resumeId !== resumeId) throw new ConvexError("This room is closed.");
+): Promise<Doc<"seats">> {
+  const room = await roomByCode(ctx, code);
+  if (room === null || room.expiresAt <= Date.now() || room.resumeId !== resumeId) throw new ConvexError("This room is closed.");
   if (room.startedAt === undefined) throw new ConvexError("The host has not started yet.");
   const seat = await seatIn(ctx, room._id, reviewerKey);
   if (seat === null) throw new ConvexError("Reload the page to join the room.");
-  await ctx.db.patch("seats", seat._id, { stage: "waiting", termIds: [] });
-  return seat._id;
+  await ctx.db.patch("seats", seat._id, { stage: "waiting", termIds: [], hasBegun: true });
+  return seat; // as it was before
 }
 
 /** Shows on the host's screen how far a look is, when it was taken in a room. */
@@ -221,20 +246,18 @@ async function pageToShow(
   return resume?.kind === "demo" ? resume : null; // the review link of a real page opens no room
 }
 
-async function openRoom(ctx: QueryCtx, code: string): Promise<Doc<"rooms"> | null> {
-  const room = await ctx.db
+async function roomByCode(ctx: QueryCtx, code: string): Promise<Doc<"rooms"> | null> {
+  return await ctx.db
     .query("rooms")
     .withIndex("by_code", (q) => q.eq("code", code))
     .first();
-  return room !== null && room.expiresAt > Date.now() ? room : null;
 }
 
 async function roomOfHost(ctx: QueryCtx, hostKey: string): Promise<Doc<"rooms"> | null> {
-  const room = await ctx.db
+  return await ctx.db
     .query("rooms")
     .withIndex("by_hostKey", (q) => q.eq("hostKey", hostKey))
     .unique();
-  return room !== null && room.expiresAt > Date.now() ? room : null;
 }
 
 async function seatsOf(ctx: QueryCtx, roomId: Id<"rooms">): Promise<Doc<"seats">[]> {

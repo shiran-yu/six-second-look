@@ -12,7 +12,7 @@ export interface StuckLabel {
   box: FractionalBox;
   /** Share of people who remembered it, 0 to 1. */
   strength: number;
-  tone?: "remembered" | "untested";
+  tone?: "remembered" | "untested" | "sample";
   /** Short text pinned to the label, such as "1 of 3". */
   note?: string;
 }

@@ -15,6 +15,8 @@ import { lessonWords, notReachedWords, pageWords, placeOnPage, tooFewAnswersWord
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
 
+const NOT_SCORED = "The name and other words you wrote are not scored.";
+
 export interface DemoRevealProps {
   reveal: Reveal;
   onAnother: (() => void) | undefined;
@@ -128,6 +130,8 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                   },
                   isWhole,
                 )}
+            {/* Beside an empty page it answers the first question. */}
+            {stuck.length === 0 && ` ${NOT_SCORED}`}
             {isWhole &&
               ownGlance !== undefined &&
               " The ringed dot is where you said your eye went first."}
@@ -247,7 +251,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               </div>
             )}
           </dl>
-          <p className="muted">Other things you wrote are not scored.</p>
+          {stuck.length > 0 && <p className="muted">{NOT_SCORED}</p>}
           <p className="muted">This resume is made up. The person does not exist.</p>
         </div>
       </section>

@@ -14,6 +14,8 @@ export interface MarkedPageProps {
   imageUrl: string | null;
   highlightAnswerId: string | undefined;
   showSamples: boolean;
+  /** An example without enough real answers shows on the blank page what the samples remember. */
+  blanksSamples: boolean;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
 }
@@ -27,6 +29,7 @@ export function MarkedPage({
   imageUrl,
   highlightAnswerId,
   showSamples,
+  blanksSamples,
   linkedTermId,
   onLink,
 }: MarkedPageProps) {
@@ -46,10 +49,15 @@ export function MarkedPage({
 
   // One or two answers do not blank an example. An owner sees what stuck from the first one on.
   const fewestToBlank = results.kind === "demo" ? FEWEST_ANSWERS_FOR_REVEAL : 1;
+  const counted = blanksSamples
+    ? results.terms.map((term) => ({ ...term, remembered: term.sampleTapped, shown: term.sampleShown }))
+    : results.terms;
   const stuck =
-    results.realCount < fewestToBlank || image === "failed" ? null : stuckTerms(results.terms);
+    (results.realCount < fewestToBlank && !blanksSamples) || image === "failed" ? null : stuckTerms(counted);
   const isWhole = showsWhole || stuck === null;
-  const inView = isWhole ? placed : placed.filter(({ term }) => term.remembered > 0);
+  const isWritten = ({ term }: { term: TermResult }) =>
+    stuck !== null && stuck.some(({ termId }) => termId === term.termId);
+  const inView = isWhole ? placed : placed.filter(isWritten);
   // Selecting a forgotten term in the list outlines its place on the blank page.
   const linkedBlanks = placed.filter(
     (spot) => spot.term.termId === linkedTermId && !inView.includes(spot),
@@ -140,12 +148,13 @@ export function MarkedPage({
         )}
         {image === "ready" && stuck !== null && (
           <BlankPaper
-            terms={remembered.map(({ term, box }) => ({
+            terms={stuck.map((term) => ({
               id: term.termId,
               label: term.label,
-              box,
+              box: term.box,
               strength: term.remembered / term.shown,
-              note: countOf(term),
+              tone: blanksSamples ? "sample" : "remembered",
+              note: term.termId === linkedTermId ? `${term.remembered} of ${term.shown}` : undefined,
             }))}
             pageWidth={results.pageWidth}
             pageHeight={results.pageHeight}
@@ -175,6 +184,11 @@ export function MarkedPage({
           <p>
             {termReadout(linkedTerm)}
             {linkedBlanks.length > 0 && " The outline shows where it is on the page."}
+          </p>
+        ) : blanksSamples && !isWhole ? (
+          <p>
+            This is what you get back: the page, blank except for what was remembered. Grey is what the
+            made-up sample answers remember. Real answers are yellow.
           </p>
         ) : results.realCount === 0 ? (
           <p>

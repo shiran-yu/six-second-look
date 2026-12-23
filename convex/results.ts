@@ -45,7 +45,7 @@ export async function uncountFinishedLook(ctx: MutationCtx, answer: Doc<"answers
  * Whether any of a term was on the reviewer's screen. Yes when either place is unknown, so that
  * nothing is called out of reach without proof.
  */
-export function wasReached(term: Doc<"terms">, answer: Doc<"answers">): boolean {
+export function wasReached(term: Doc<"terms">, answer: Pick<Doc<"answers">, "onScreen">): boolean {
   const { box } = term;
   const { onScreen } = answer;
   if (box === undefined || onScreen === undefined) return true;
@@ -88,7 +88,6 @@ const resultsValidator = v.object({
   pageHeight: v.number(),
   imageUrl: v.union(v.string(), v.null()), // null on demos: /api/page?demo= serves those
   expiresAt: v.number(),
-  lookingNow: v.number(),
   realCount: v.number(),
   sampleCount: v.number(),
   posting: v.union(
@@ -163,6 +162,24 @@ export const forDemo = query({
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .unique();
     return resume === null || resume.kind !== "demo" ? null : await resultsOf(ctx, resume, "anyone");
+  },
+});
+
+/** Apart from the results, because it changes twice with every look and they are long. */
+export const lookingNow = query({
+  args: { page: v.union(v.object({ slug: v.string() }), v.object({ ownerKey: v.string() })) },
+  returns: v.number(),
+  handler: async (ctx, { page }) => {
+    const resume = await ("ownerKey" in page
+      ? ctx.db.query("resumes").withIndex("by_ownerKey", (q) => q.eq("ownerKey", page.ownerKey)).unique()
+      : ctx.db.query("resumes").withIndex("by_slug", (q) => q.eq("slug", page.slug)).unique());
+    // Only its owner hears who is at a real page.
+    if (resume === null || (resume.kind === "user" && !("ownerKey" in page))) return 0;
+    const open = await ctx.db
+      .query("looks")
+      .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
+      .take(MOST_LOOKING_NOW);
+    return open.filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY).length;
   },
 });
 
@@ -247,12 +264,6 @@ async function resultsOf(
 ): Promise<Infer<typeof resultsValidator>> {
   const terms = await termsOf(ctx, resume._id);
   const answers = await newestAnswers(ctx, resume._id);
-  const open = (
-    await ctx.db
-      .query("looks")
-      .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
-      .take(MOST_LOOKING_NOW)
-  ).filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY);
 
   const scorable = terms.map((term) => ({ id: term._id, kind: term.kind }));
   const rows = answers.map((answer) => {
@@ -285,7 +296,6 @@ async function resultsOf(
     pageHeight: resume.pageHeight,
     imageUrl: reader === "owner" ? await ctx.storage.getUrl(resume.pageStorageId) : null,
     expiresAt: resume.expiresAt,
-    lookingNow: open.length,
     realCount: await finishedByPage.count(ctx, { namespace: resume._id }),
     sampleCount: samples.length,
     posting: await postingOf(ctx, resume),

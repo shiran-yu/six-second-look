@@ -90,7 +90,8 @@ function Waiting({ kind, hasStarted, problem, onStart }: WaitingProps) {
             </div>
             <div className="stack stack--tight">
               <p className="look-cover__note look-cover__turn">
-                Turn your phone sideways first. The page is larger that way.
+                Turn your phone sideways first. The page is larger that way, and you scroll to read
+                on.
               </p>
               {startsByItself ? (
                 <p>

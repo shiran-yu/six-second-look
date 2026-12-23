@@ -125,6 +125,12 @@ export function LookFlow({
     }
   };
 
+  /** The start again, so that nobody's six seconds begin before they are ready. */
+  const startOver = () => {
+    window.scrollTo(0, 0);
+    setPhase({ name: "opening", problem: null });
+  };
+
   const failImage = () => {
     dropImage();
     setPhase({ name: "opening", problem: NO_PAGE });
@@ -225,7 +231,7 @@ export function LookFlow({
           <DemoReveal
             key={ticket}
             reveal={reveal}
-            onAnother={offersAnother ? () => void start(false) : undefined}
+            onAnother={offersAnother ? startOver : undefined}
           />
         )}
         {reveal != null && !isDemo && <Thanks reveal={reveal} />}

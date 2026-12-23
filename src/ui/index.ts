@@ -184,7 +184,7 @@ export interface SkeletonProps {
 
 /** One term outside the sheet, in a sentence, a list or a legend. */
 export interface MarkProps {
-  tone: "remembered" | "untested" | "decoy";
+  tone: "remembered" | "untested" | "sample" | "decoy";
   /** Highlighter strength for "remembered", 0 to 1. Default 1. */
   strength?: number;
   children: ReactNode;

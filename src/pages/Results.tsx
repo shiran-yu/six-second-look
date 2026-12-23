@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { verdictFor } from "../../shared/verdict.ts";
+import { missedFacts } from "../look/demos.ts";
+import { answerers } from "../results/words.ts";
 import { DeletePage } from "../results/DeletePage.tsx";
 import { HearIt } from "../results/HearIt.tsx";
 import { HedraFilm } from "../results/HedraFilm.tsx";
@@ -67,6 +69,7 @@ function DemoResults({ slug }: { slug: string }) {
             ? "Every answer below is a made-up sample. Yours would be the first real one."
             : "The answers come from visitors to this site, except the ones labelled sample."}
         </p>
+        {missedFacts[slug] !== undefined && <p>What a quick look misses here: {missedFacts[slug]}</p>}
         {!isFramed && (
           <div className="cluster">
             <Button to="/new">Test your page</Button>
@@ -141,6 +144,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
   const nobodyAnswered = results.realCount === 0;
   // Decided once, so the link does not move away while the owner is copying it.
   const [linkComesFirst] = useState(nobodyAnswered);
+  const page = useRef<HTMLDivElement>(null);
   const script = verdictFor(results);
   const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} ownerKey={ownerKey} />;
 
@@ -153,10 +157,19 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
           has it can read and delete them.
         </p>
         {script !== null && <HearIt script={script} />}
+        {linkComesFirst && !nobodyAnswered && (
+          <div>
+            <Button variant="quiet" onClick={() => page.current?.focus()}>
+              {answerers(results.realCount, "user")} answered. See what stuck
+            </Button>
+          </div>
+        )}
       </div>
       {linkComesFirst && reviewLink}
       <LiveReaders ownerKey={ownerKey} />
-      <ResultsView results={results} imageUrl={results.imageUrl} />
+      <div ref={page} tabIndex={-1} role="group" aria-label="What stuck">
+        <ResultsView results={results} imageUrl={results.imageUrl} ownerKey={ownerKey} />
+      </div>
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
       <section className="stack">

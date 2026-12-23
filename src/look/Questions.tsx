@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Call } from "../../shared/score.ts";
 import { problemSentence } from "../results/problem.ts";
+import { isFramed } from "../router.tsx";
 import { Button, Chip, Choice, Notice, Skeleton, SlowNote, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
@@ -87,9 +88,11 @@ export function Questions({
   }, [stepIndex]);
 
   // The owner's blank page fills in meanwhile. It is an extra, so a failure is nobody's problem.
+  // An example has nobody who watches, except in the frame of /both.
   useEffect(() => {
     const words = remembered.trim();
     const last = lastLight.current;
+    if (!ownerReads && !isFramed) return;
     if (memoryLocked || (words === last.words && voiceBusy === last.isSpeaking)) return;
     const send = () => {
       lastLight.current = { at: Date.now(), words, isSpeaking: voiceBusy };
@@ -97,7 +100,7 @@ export function Questions({
     };
     const timer = setTimeout(send, Math.max(0, last.at + LIGHT_EVERY_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [remembered, voiceBusy, memoryLocked, ticket, light]);
+  }, [remembered, voiceBusy, memoryLocked, ticket, light, ownerReads]);
 
   const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
     setTappedTermIds((current) => {

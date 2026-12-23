@@ -91,16 +91,20 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   const look = answered ?? live ?? null;
   const isAnswering = look?.state === "closed";
   const lit = useQuery(api.live.forExample, ticket !== null && isAnswering ? { ticket } : "skip");
+  // The server clears the terms with the answer. What lit up stays in view here.
+  const [lastLit, setLastLit] = useState(lit ?? null);
+  if (lit != null && lit !== lastLit) setLastLit(lit);
+  const isDone = look?.state === "answered";
   const ending = endOfLook(answered ?? live, ticket !== null, useTimeAfter(look));
   const next = ending ?? nextStep(look);
 
   return (
     <>
       {/* First, so that it is in view beside the question, and under it on a phone. */}
-      {isAnswering && lit != null && (
+      {(isAnswering || isDone) && lastLit !== null && (
         <section className="stack stack--tight">
-          <h3>What the reader names, live</h3>
-          <LiveSheet page={lit} />
+          <h3>{isDone ? "What the reader named" : "What the reader names, live"}</h3>
+          <LiveSheet page={lastLit} />
         </section>
       )}
       <ol className="both-steps" aria-live="polite">

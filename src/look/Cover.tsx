@@ -102,8 +102,8 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
               <div ref={choices} className="stack stack--tight">
                 {!isFramed && (
                   <p className="look-cover__note look-cover__turn">
-                    Turn your phone sideways first. The page is larger that way. Unlock rotation if it
-                    does not turn.
+                    Turn your phone sideways first. The page is larger that way, and you scroll
+                    to read on. Unlock rotation if it does not turn.
                   </p>
                 )}
                 <p className="visually-hidden">

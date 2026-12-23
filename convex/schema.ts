@@ -113,6 +113,7 @@ export default defineSchema({
     reviewerKey: v.string(),
     stage: seatStageValidator,
     termIds: v.array(v.id("terms")), // named from memory, once the first answer is in
+    hasBegun: v.optional(v.boolean()), // joining paid for one look, the next ones are counted
   }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"]),
 
   answers: defineTable({

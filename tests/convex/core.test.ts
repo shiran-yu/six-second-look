@@ -257,7 +257,8 @@ test("an answer counts once and is scored on the server", async () => {
   });
 
   const results = await t.query(api.results.forOwner, { ownerKey });
-  expect(results).toMatchObject({ realCount: 1, sampleCount: 0, lookingNow: 0 });
+  expect(results).toMatchObject({ realCount: 1, sampleCount: 0 });
+  expect(await t.query(api.results.lookingNow, { page: { ownerKey } })).toBe(0);
   expect(results?.terms.find((term) => term.label === "Python")).toMatchObject({
     shown: 1,
     tapped: 1,
@@ -394,10 +395,10 @@ test("a term named in part is stored and shown apart, and changes no score", asy
     ],
   });
   const words = "Python, something with month-end and balance sheets";
-  const inPart = async (reviewer: string, labels: string[]) => {
+  const inPart = async (reviewer: string, labels: string[], bottom = 0.8) => {
     const ticket = await seePage(t, slug, reviewer, words);
     const tapped = await chipIds(t, ticket, labels);
-    await t.mutation(api.looks.answer, { ...answerWith(ticket, tapped), onScreen: { top: 0, bottom: 0.8 } });
+    await t.mutation(api.looks.answer, { ...answerWith(ticket, tapped), onScreen: { top: 0, bottom } });
     const reveal = await t.query(api.looks.reveal, { ticket });
     return { ...reveal, inPart: reveal?.terms.filter((term) => term.partly).map((term) => term.label) };
   };
@@ -407,7 +408,7 @@ test("a term named in part is stored and shown apart, and changes no score", asy
     falseAlarms: 0,
     score: 0.2,
   });
-  expect(await inPart("reviewer-who-picks-it-too", ["Month-end close"])).toMatchObject({ inPart: [], hits: 2 });
+  expect(await inPart("reviewer-who-picks-it-too", ["Month-end close"], 1)).toMatchObject({ inPart: [], hits: 2 });
 
   const countsOf = async (label: string) =>
     (await t.query(api.results.forOwner, { ownerKey }))?.terms.find((term) => term.label === label);
@@ -456,6 +457,30 @@ test("a missed term that was never on screen is not reached, and the score stays
   });
 });
 
+test("a pick that was never on screen is a guess and is not kept, a named term is", async () => {
+  const t = startBackend();
+  const { slug, ownerKey } = await createUserPage(t);
+  const ticket = await seePage(t, slug, "reviewer-who-guesses", "PostgreSQL");
+  const tapped = await chipIds(t, ticket, ["Python", "Terraform", "Kotlin"]);
+  await t.mutation(api.looks.answer, { ...answerWith(ticket, tapped), onScreen: { top: 0, bottom: 0.4 } });
+  const reveal = await t.query(api.looks.reveal, { ticket });
+  const picked = reveal?.terms.filter((term) => term.tapped).map((term) => term.label);
+  expect(picked?.sort()).toEqual(["Kotlin", "Python"]); // an absent term has no place, so it still counts
+  expect(reveal).toMatchObject({ hits: 2, falseAlarms: 1 });
+  const results = await t.query(api.results.forOwner, { ownerKey });
+  const terraform = results?.terms.find((term) => term.label === "Terraform");
+  expect(terraform).toMatchObject({ tapped: 0, remembered: 0, notReached: 1 });
+});
+
+test("only its owner hears that somebody is at a real page", async () => {
+  const t = startBackend();
+  const { slug, ownerKey } = await createUserPage(t);
+  const ticket = await beginLook(t, slug, "reviewer-at-the-page");
+  await t.fetch(`/glimpse?ticket=${ticket}`);
+  expect(await t.query(api.results.lookingNow, { page: { ownerKey } })).toBe(1);
+  expect(await t.query(api.results.lookingNow, { page: { slug } })).toBe(0);
+});
+
 test.each([
   { top: -0.1, bottom: 0.5 },
   { top: 0, bottom: 1.1 },
@@ -477,7 +502,7 @@ test("the test robot sees its own reveal on an example, and nobody else sees its
 
   const ticket = await beginLook(t, slug, ROBOT_REVIEWER_KEY);
   await t.fetch(`/glimpse?ticket=${ticket}`);
-  expect(await t.query(api.results.forDemo, { slug })).toMatchObject({ lookingNow: 0 });
+  expect(await t.query(api.results.lookingNow, { page: { slug } })).toBe(0);
   await waitForClose(t);
   await t.mutation(api.looks.recall, { ticket, remembered: "" });
   const tapped = await chipIds(t, ticket, ["Python"]);

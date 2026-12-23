@@ -59,7 +59,8 @@ async function openLook(t: Awaited<ReturnType<typeof withPage>>, ticket: string)
 }
 
 async function untilClosed(t: Awaited<ReturnType<typeof withPage>>) {
-  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  vi.advanceTimersByTime(8_000); // not to the end of the room, which is scheduled too
+  await t.finishInProgressScheduledFunctions();
 }
 
 /** The page has been on screen and the server has closed the look. */
@@ -135,6 +136,41 @@ test("a look that another one replaces does not hold the room up", async () => {
   expect((await host()).stages).toEqual(["writing"]);
   await t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann" }); // the same example, outside
   expect((await host()).stages).toEqual(["waiting"]);
+});
+
+test("a phone that has left does not hold the words back", async () => {
+  const { t, host, join, begin, start } = await withRoom("demo");
+  await join("ann");
+  await join("ben");
+  await start();
+  const ann = await begin("ann");
+  const ben = await begin("ben");
+  await openLook(t, ann.ticket);
+  await openLook(t, ben.ticket);
+  await untilClosed(t);
+  await t.mutation(api.looks.recall, { ticket: ann.ticket, remembered: "python" });
+  vi.advanceTimersByTime(3 * 60_000 + 1_000);
+  await t.finishInProgressScheduledFunctions();
+  expect((await host()).stages).toEqual(["done", "waiting"]);
+  // Somebody slow is still heard.
+  await t.mutation(api.looks.recall, { ticket: ben.ticket, remembered: "python" });
+  expect((await host()).stages).toEqual(["done", "locked"]);
+});
+
+test("the first look from a seat waits for no counter, the next one is counted", async () => {
+  const { t, join, begin, start } = await withRoom("demo");
+  await t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann" }); // tried the example before
+  await join("ann");
+  await start();
+  const isCounted = async () => await t.run(async (ctx) => (await ctx.db.query("seats").first())?.hasBegun ?? false);
+  expect(await isCounted()).toBe(false);
+  await begin("ann");
+  expect(await isCounted()).toBe(true);
+  for (let count = 0; count < 130; count++) {
+    const refused = await begin("ann").then(() => false, () => true);
+    if (refused) return;
+  }
+  throw new Error("nothing stops a seat from beginning for ever");
 });
 
 test("the review link of a real page opens no room", async () => {

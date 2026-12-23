@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { Notice } from "../ui/index.ts";
 import { AnswersTable } from "./AnswersTable.tsx";
 import { Comparison } from "./Comparison.tsx";
@@ -26,9 +28,16 @@ export interface ResultsViewProps {
   highlightAnswerId?: string;
   /** Null when the image is no longer stored. */
   imageUrl: string | null;
+  /** Given on the owner's page only. */
+  ownerKey?: string;
 }
 
-export default function ResultsView({ results, highlightAnswerId, imageUrl }: ResultsViewProps) {
+function LookingNow({ page }: { page: { slug: string } | { ownerKey: string } }) {
+  const count = useQuery(api.results.lookingNow, { page }) ?? 0;
+  return count === 0 ? null : <p className="results-looking">{lookingNowSentence(count)}</p>;
+}
+
+export default function ResultsView({ results, highlightAnswerId, imageUrl, ownerKey }: ResultsViewProps) {
   // The term under the pointer or the focus, shared by the mark on the page and its row.
   const [linkedTermId, setLinkedTermId] = useState<string | null>(null);
   const [sampleChoice, setSampleChoice] = useState<boolean | null>(null);
@@ -51,6 +60,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
         imageUrl={imageUrl}
         highlightAnswerId={highlightAnswerId}
         showSamples={showSamples}
+        blanksSamples={isPreview && showSamples}
         linkedTermId={linkedTermId}
         onLink={setLinkedTermId}
       />
@@ -70,9 +80,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
               : headline(results)}
           </h2>
           {facts !== "" && <p className="lede">{facts}</p>}
-          {results.lookingNow > 0 && (
-            <p className="results-looking">{lookingNowSentence(results.lookingNow)}</p>
-          )}
+          <LookingNow page={ownerKey === undefined ? { slug: results.slug } : { ownerKey }} />
           {!isPreview && realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
             <Notice title="These numbers are small">
               With {answerers(realCount, results.kind)}, one more can change every count here.

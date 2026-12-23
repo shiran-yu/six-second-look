@@ -26,7 +26,7 @@ export function Thanks({ reveal }: { reveal: Reveal }) {
         <p className="lede">{rememberedWords(reveal)}</p>
         {notReached !== null && <p>{notReached}</p>}
         {extras.length > 0 && <p>{extrasWords(extras.map((term) => term.label))}</p>}
-        <p className="muted">Other things you wrote are not scored.</p>
+        <p className="muted">The name and other words you wrote are not scored.</p>
         <p>
           {reveal.roleCorrect
             ? `You picked the job they are going for, ${reveal.roleAnswer}.`

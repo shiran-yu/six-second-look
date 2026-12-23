@@ -10,7 +10,7 @@ A target counts once, whether it was named from memory, tapped, or both. Someone
 
 This catches careless tapping, not clever guessing. On 12 invented resumes, two AI readers who never saw the page and guessed from the list alone averaged 62% and 53%. So the results show what each person named from memory, before they saw the list, separately. The resumes, the terms and every verdict are in [`tests/data/absent-terms.json`](../tests/data/absent-terms.json).
 
-A target the reviewer never scrolled to counts as not remembered, and the results say so. A true term that was not tested but was named anyway is shown to the owner and not scored. The page's score is the mean over real reviewers, the newest hundred at most.
+A target the reviewer never scrolled to counts as not remembered, and the results say so. Picking it from the list does not change that, because nobody remembers what was never on their screen. A true term that was not tested but was named anyway is shown to the owner and not scored. The page's score is the mean over real reviewers, the newest hundred at most.
 
 No language model is involved. Terms come from word lists and rules in [`shared/terms.ts`](../shared/terms.ts). What a posting asks for is also read from the grammar of its lines ([`shared/phrases.ts`](../shared/phrases.ts)), which finds about half of it ([`LIMITS.md`](../LIMITS.md)). The measuring is done by people.
 

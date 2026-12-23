@@ -204,7 +204,8 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
                 <p>
                   {room.terms.some(({ box }) => box !== null) &&
                     "Each answer that comes in marks the places of the terms it names. "}
-                  The words follow when everyone is done, so that nobody is prompted.
+                  The words follow when everyone is done, or has been away for three minutes, so that nobody
+                  is prompted.
                   {answeredFirst(room.stages) > 0 && " If somebody has left, show them now."}
                 </p>
                 {answeredFirst(room.stages) > 0 && (
@@ -228,6 +229,7 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
           </>
         )}
         {problem !== null && <p role="alert">{problem}</p>}
+        {hasWords && <p className="muted">To try another resume, close this room and open the next one.</p>}
         <div className="cluster">
           {!room.isStarted && (
             <Button

@@ -18,6 +18,7 @@ const DAY = 24 * 60 * MINUTE;
 const EXPOSURE_MS = 7_500; // six seconds on screen, the rest for the image to arrive
 const RETRY_WINDOW_MS = MINUTE; // for a page image that never arrived
 export const ANSWER_WINDOW_MS = 15 * MINUTE;
+const ROOM_WAITS_MS = 3 * MINUTE; // for the answers of one phone, which may have left
 const ABANDONED_AFTER_MS = DAY;
 const ABANDONED_SEARCH_MS = 3 * DAY;
 const ABANDONED_BATCH = 200;
@@ -50,6 +51,9 @@ export const close = internalMutation({
     if (look?.state !== "open") return null;
     await ctx.db.patch("looks", lookId, { state: "closed" });
     await noteInRoom(ctx, look, { stage: "writing" });
+    if (look.seatId !== undefined) {
+      await ctx.scheduler.runAfter(ROOM_WAITS_MS, internal.rooms.stopWaiting, { lookId });
+    }
     return null;
   },
 });
@@ -87,7 +91,8 @@ export const begin = mutation({
     // Only the newest look can be unanswered, because every new one replaces it.
     const previous = await newestLook(ctx, resume._id, reviewerKey);
     // Everyone in a room begins at once and would wait for one counter. Joining has counted them.
-    if (roomCode === undefined || previous !== null) await enforceLimit(ctx, "beginLook", reviewerKey);
+    const seat = roomCode === undefined ? null : await seatToLookFrom(ctx, roomCode, reviewerKey, resume._id);
+    if (seat === null || seat.hasBegun === true) await enforceLimit(ctx, "beginLook", reviewerKey);
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
@@ -111,15 +116,13 @@ export const begin = mutation({
 
     const tested = (await termsOf(ctx, resume._id)).filter((term) => term.kind !== "extra");
     const ticket = randomKey(32);
-    const seatId =
-      roomCode === undefined ? undefined : await seatToLookFrom(ctx, roomCode, reviewerKey, resume._id);
     await ctx.db.insert("looks", {
       resumeId: resume._id,
       ticket,
       reviewerKey,
       state: "ready",
       chipOrder: shuffled(tested.map((term) => term._id)),
-      ...(seatId === undefined ? {} : { seatId }),
+      ...(seat === null ? {} : { seatId: seat._id }),
       isRetry: previous?.closesAt !== undefined || previous?.isRetry === true,
     });
     return { ticket };
@@ -223,12 +226,15 @@ export const answer = mutation({
       throw new ConvexError("We lost track of how far you scrolled. Reload and answer again.");
     }
     const shown = new Set(look.chipOrder);
-    const tappedTermIds = [...new Set(args.tappedTermIds)];
-    if (tappedTermIds.some((termId) => !shown.has(termId))) {
+    if (args.tappedTermIds.some((termId) => !shown.has(termId))) {
       throw new ConvexError("One of those answers belongs to another page. Reload and try again.");
     }
 
-    const terms = (await termsOf(ctx, resume._id)).map((term) => ({
+    const stored = await termsOf(ctx, resume._id);
+    // Nobody remembers what was never on their screen, so such a pick is a guess and is not kept.
+    const unseen = new Set(stored.filter((term) => !wasReached(term, args)).map((term) => term._id));
+    const tappedTermIds = [...new Set(args.tappedTermIds)].filter((termId) => !unseen.has(termId));
+    const terms = stored.map((term) => ({
       id: term._id,
       label: term.label,
       kind: term.kind,

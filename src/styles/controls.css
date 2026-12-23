@@ -316,6 +316,12 @@ textarea.field__control {
   color: var(--paper-ink);
 }
 
+/* What a made-up sample answer remembers. */
+.mark--sample {
+  background: var(--paper-shade);
+  color: var(--paper-ink-soft);
+}
+
 .mark--untested {
   border-bottom: 2px solid;
   border-radius: 0;
