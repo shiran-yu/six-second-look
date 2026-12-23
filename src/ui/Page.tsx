@@ -15,7 +15,9 @@ export function Page({ title, width = "text", minimal = false, children }: PageP
   }, [title]);
 
   useEffect(() => {
-    if (aPageHasShown) main.current?.focus({ preventScroll: true });
+    // A frame that loads must not take focus from the page around it.
+    const mayTakeFocus = window.parent === window || document.hasFocus();
+    if (aPageHasShown && mayTakeFocus) main.current?.focus({ preventScroll: true });
     aPageHasShown = true;
   }, []);
 

@@ -193,6 +193,8 @@ async function bothSides(): Promise<void> {
   assert.ok(reader != null, "the reader's page is in a frame");
   await reader.getByRole("button", { name: "Show me the resume" }).waitFor();
   await page.getByText("Waiting for the reader to ask for the page.").waitFor();
+  const focused = await page.evaluate(() => document.activeElement?.tagName);
+  assert.notEqual(focused, "IFRAME", "the frame leaves focus alone when it loads");
   await picture(page, "both-start");
 
   const results = page.locator('iframe[title="The owner\'s results"]');
@@ -212,6 +214,8 @@ async function bothSides(): Promise<void> {
   await askAgain.click();
   await page.getByText('The server answered 410: "This look is over."').waitFor();
   await reader.getByRole("heading", { name: /You caught/ }).waitFor();
+  const wayOut = reader.locator('main a[href="/new"]').first();
+  assert.equal(await wayOut.getAttribute("target"), "_top", "links leave the frame");
   const owner = page.frameLocator('iframe[title="The owner\'s results"]');
   await owner.getByRole("heading", { name: /^Example results/ }).waitFor();
   await page.waitForTimeout(1_500);
