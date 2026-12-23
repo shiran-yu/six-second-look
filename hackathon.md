@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T14:48:00Z
+- **Last updated:** 2026-12-23T16:05:00Z
 
 ## Partner evidence
 
@@ -81,3 +81,9 @@ The start shows a page emptied except for what stuck, over a trace of the print
 remembered terms can be saved as a picture, drawn in the browser
 (`src/results/picture.ts`). The desk is green now: yellow on the grey one had a contrast
 of 1.01, on the green one 7.2 (`src/styles/tokens.css`).
+
+### 2026-12-23 - e3e9d1e: the link says what it did
+After a posting is read, the owner sees where it was read and when, which terms of the test it
+asked for, and which it asks for in vain (`src/pages/New.tsx`, `convex/postings.ts`). A closed job
+that redirects to the employer's list of jobs is refused, not read as a posting. The results name
+the posting first (`src/results/TermLists.tsx`). High contrast, print and long terms repaired.

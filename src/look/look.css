@@ -388,10 +388,6 @@
   }
 }
 
-.look-result__controls {
-  gap: var(--space-3) var(--space-5);
-}
-
 /* The sheet, the switch and the caption share one left edge. */
 @media (min-width: 56rem) {
   .look-result__page .sheet {

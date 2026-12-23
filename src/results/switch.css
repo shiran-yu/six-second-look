@@ -53,6 +53,15 @@
   outline-offset: 2px;
 }
 
+/* The switch and the button under a sheet, no wider than the sheet. */
+.cluster.sheet-controls {
+  gap: var(--space-2) var(--space-4);
+}
+
+.sheet-controls .button {
+  padding-inline: var(--space-3);
+}
+
 @media (forced-colors: active) {
   .results-switch__track::before {
     background: CanvasText;

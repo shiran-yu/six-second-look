@@ -107,7 +107,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
         )}
       </Sheet>
       {hasWords && canBeBlank && (
-        <div className="cluster">
+        <div className="cluster sheet-controls">
           <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
           {named.length > 0 && (
             <SavePicture

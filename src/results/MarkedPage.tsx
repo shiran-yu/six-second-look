@@ -185,7 +185,7 @@ export function MarkedPage({
       </Sheet>
 
       {(stuck !== null || (isWhole && glances.length > 0)) && (
-        <div className="cluster">
+        <div className="cluster sheet-controls">
           {stuck !== null && (
             <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
           )}

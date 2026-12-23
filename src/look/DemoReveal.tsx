@@ -109,7 +109,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             )}
           </Sheet>
           {canBlank && (
-            <div className="cluster look-result__controls">
+            <div className="cluster sheet-controls">
               <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
               {stuck.length > 0 && (
                 <SavePicture
