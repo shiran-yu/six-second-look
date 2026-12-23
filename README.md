@@ -8,6 +8,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 
 ## For judges
 
+- **Without opening the app:** [a film of 76 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, and we chose the answers.
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
 - **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
