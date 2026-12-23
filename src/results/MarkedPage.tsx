@@ -103,7 +103,8 @@ export function MarkedPage({
             description={`Highlighter marks on the terms that were remembered${isWhole ? "" : ", on a page that is otherwise blank"}. The list of terms gives each count.`}
           />
         )}
-        {inView.map(({ term, box }) => (
+        {/* A selected term keeps its button, so an answer that blanks the page does not take the focus. */}
+        {marked.map(({ term, box }) => (
           <SheetBox key={term.termId} box={box}>
             <button
               type="button"
@@ -134,8 +135,8 @@ export function MarkedPage({
           <p>No answer includes any of the terms, so the page is blank.</p>
         ) : (
           <p>
-            {!isWhole && "The page is blank except for what at least one answer includes. "}
-            Remembered in <Mark tone="remembered">every answer</Mark> down to{" "}
+            {isWhole ? "Remembered" : "Blank except for what was remembered,"} in{" "}
+            <Mark tone="remembered">every answer</Mark> down to{" "}
             <Mark tone="remembered" strength={0.25}>
               a few
             </Mark>

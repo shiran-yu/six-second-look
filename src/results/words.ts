@@ -31,9 +31,6 @@ export type Totals = {
 // Below this many real answers the view gives counts only and says the numbers are small.
 export const FEWEST_ANSWERS_FOR_PERCENTAGES = 5;
 
-// Below this many real answers the reveal of an example does not show those of others.
-const FEWEST_ANSWERS_FOR_REVEAL = 3;
-
 /** "3 people", or "3 answers" on a demo, where one person can answer from two browsers. */
 export function answerers(count: number, kind: PageKind): string {
   if (kind === "demo") return count === 1 ? "1 answer" : `${count} answers`;
@@ -225,17 +222,6 @@ export function scoreSentence(totals: Totals): string | null {
 
 export function lookingNowSentence(count: number): string {
   return count === 1 ? "1 person is looking right now." : `${count} people are looking right now.`;
-}
-
-/** On the reveal of an example, instead of results that rest on one or two answers. Null from three on. */
-export function tooFewAnswersWords(realCount: number, includesOwn: boolean): string | null {
-  if (realCount >= FEWEST_ANSWERS_FOR_REVEAL) return null;
-  const own = !includesOwn ? "" : realCount === 1 ? ", and it is yours" : ", yours included";
-  const soFar =
-    realCount === 0
-      ? "Nobody has answered this page yet."
-      : `This page has ${answerers(realCount, "demo")} so far${own}.`;
-  return `${soFar} The results show here from ${FEWEST_ANSWERS_FOR_REVEAL} answers on.`;
 }
 
 /** One version's side of the comparison. */

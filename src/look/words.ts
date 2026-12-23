@@ -82,17 +82,50 @@ export function notReachedWords(count: number): string | null {
   return `${terms} never on your screen. The score still counts ${them} as not remembered.`;
 }
 
-// Shares of the page. The next word and line stay covered, and holes on two lines do not touch.
+// Below this many real answers the reveal of an example does not show those of others.
+const FEWEST_ANSWERS_FOR_REVEAL = 3;
+
+/** On the reveal of an example, instead of results that rest on one or two answers. Null from three on. */
+export function tooFewAnswersWords(realCount: number, includesOwn: boolean): string | null {
+  if (realCount >= FEWEST_ANSWERS_FOR_REVEAL) return null;
+  const own = !includesOwn ? "" : realCount === 1 ? ", and it is yours" : ", yours included";
+  const soFar =
+    realCount === 0
+      ? "Nobody has answered this page yet."
+      : `This page has ${realCount === 1 ? "1 answer" : `${realCount} answers`} so far${own}.`;
+  return `${soFar} The results show here from ${FEWEST_ANSWERS_FOR_REVEAL} answers on.`;
+}
+
+// Shares of the page. The next word and line of an example stay covered, and its holes do not touch.
 const HOLE_MARGIN = { x: 0.0017, y: 0.0015 };
 
 /** An SVG path, one unit wide and high, over the whole page but for a hole around each box. */
 export function blankPath(boxes: readonly FractionalBox[]): string {
-  const holes = boxes.map(({ x, y, width, height }) => {
-    const across = width + 2 * HOLE_MARGIN.x;
-    const down = height + 2 * HOLE_MARGIN.y;
-    return `M${x - HOLE_MARGIN.x} ${y - HOLE_MARGIN.y}h${across}v${down}h${-across}z`;
-  });
-  return `M0 0h1v1h-1z${holes.join("")}`;
+  // Where holes overlap, as on narrow lines, the even-odd rule would close them again. With each
+  // overlap added as a hole of its own, a point in k holes is crossed 2^k - 1 times, always odd.
+  const holes: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (const { x, y, width, height } of boxes) {
+    const hole = {
+      left: x - HOLE_MARGIN.x,
+      top: y - HOLE_MARGIN.y,
+      right: x + width + HOLE_MARGIN.x,
+      bottom: y + height + HOLE_MARGIN.y,
+    };
+    const overlaps = holes
+      .map((other) => ({
+        left: Math.max(hole.left, other.left),
+        top: Math.max(hole.top, other.top),
+        right: Math.min(hole.right, other.right),
+        bottom: Math.min(hole.bottom, other.bottom),
+      }))
+      .filter(({ left, top, right, bottom }) => left < right && top < bottom);
+    holes.push(hole, ...overlaps);
+  }
+  const paths = holes.map(
+    ({ left, top, right, bottom }) =>
+      `M${left} ${top}h${right - left}v${bottom - top}h${left - right}z`,
+  );
+  return `M0 0h1v1h-1z${paths.join("")}`;
 }
 
 const MARKER_STEP = 0.05;

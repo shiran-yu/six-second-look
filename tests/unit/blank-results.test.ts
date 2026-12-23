@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
+import { tooFewAnswersWords } from "../../src/look/words.ts";
 import { labelPlaces } from "../../src/results/labelPlaces.ts";
-import { sheetsWords, stuckTerms, tooFewAnswersWords } from "../../src/results/words.ts";
+import { sheetsWords, stuckTerms } from "../../src/results/words.ts";
 import type { FractionalBox } from "../../src/ui/index.ts";
 
 const A4 = 210 / 297;

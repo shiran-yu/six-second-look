@@ -139,7 +139,26 @@ test("the blank page has one hole for each remembered term", () => {
   assert.equal(path.match(/M/g)?.length, 3);
 });
 
-// Where two holes overlap, the even-odd rule would paint the page over the words.
+test("holes that overlap stay open", () => {
+  const path = blankPath([
+    { x: 0.1, y: 0.2, width: 0.3, height: 0.014 },
+    { x: 0.2, y: 0.213, width: 0.3, height: 0.014 }, // the next line, set close
+    { x: 0.15, y: 0.2, width: 0.2, height: 0.03 },
+  ]);
+  const rects = Array.from(path.matchAll(/M(\S+) (\S+)h(\S+)v([^h]+)h/g), (match) =>
+    match.slice(1).map(Number),
+  );
+  const isPaper = (atX: number, atY: number) =>
+    rects.filter(([x = 0, y = 0, across = 0, down = 0]) =>
+      atX > x && atX < x + across && atY > y && atY < y + down).length % 2 === 1;
+  assert.equal(isPaper(0.12, 0.205), false, "in one hole");
+  assert.equal(isPaper(0.38, 0.2135), false, "in two");
+  assert.equal(isPaper(0.25, 0.2135), false, "in all three");
+  assert.equal(isPaper(0.6, 0.2135), true);
+  assert.equal(isPaper(0.12, 0.225), true);
+});
+
+// An overlap would show more of the page than the words that were remembered.
 test("the holes on the demo pages never touch", () => {
   for (const { slug, terms } of demoPages) {
     const holes = Array.from(

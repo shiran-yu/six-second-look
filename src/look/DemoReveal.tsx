@@ -3,12 +3,11 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { BlankPaper } from "../results/BlankPaper.tsx";
 import { Switch } from "../results/Switch.tsx";
-import { tooFewAnswersWords } from "../results/words.ts";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { notReachedWords, pageWords, placeOnPage, verdictWords } from "./words.ts";
+import { notReachedWords, pageWords, placeOnPage, tooFewAnswersWords, verdictWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
