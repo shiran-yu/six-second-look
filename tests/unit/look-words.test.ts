@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
 import { isNotReached } from "../../src/look/types.ts";
 import type { RevealTerm } from "../../src/look/types.ts";
+import { chooseDemo, missedFacts } from "../../src/look/demos.ts";
 import {
   extrasWords,
+  lessonWords,
   moveMarker,
   notReachedWords,
   pageWords,
@@ -12,6 +15,48 @@ import {
   rememberedWords,
   verdictWords,
 } from "../../src/look/words.ts";
+
+test("what the job asks for and the reader missed is said in one sentence", () => {
+  assert.equal(lessonWords([], []), null);
+  assert.equal(lessonWords(["Triage"], ["ECG"]), "The job asks for Triage. It was on the page, and you missed it.");
+  assert.equal(
+    lessonWords(["IV therapy", "Triage"], []),
+    "The job asks for IV therapy and Triage. Both were on the page, and you missed them.",
+  );
+  assert.equal(
+    lessonWords(["Kotlin", "Kafka", "PCI DSS", "Kubernetes"], []),
+    "The job asks for Kotlin, Kafka and 2 more. All were on the page, and you missed them.",
+  );
+  assert.equal(
+    lessonWords([], ["Personal Licence", "First Aid", "food hygiene"]),
+    "The job asks for Personal Licence, First Aid and 1 more. They stand further down the page than you got.",
+  );
+});
+
+test("a new browser starts with the page that hides its best fact, then goes round", () => {
+  const kept = new Map<string, string>();
+  const localStorage = {
+    getItem: (name: string) => kept.get(name) ?? null,
+    setItem: (name: string, value: string) => void kept.set(name, value),
+  };
+  Object.assign(globalThis, { window: { localStorage } });
+  try {
+    const seen = [1, 2, 3, 4].map(() => chooseDemo(demoPages));
+    assert.deepEqual(seen, ["demo-3", "demo-1", "demo-2", "demo-3"]);
+  } finally {
+    Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("a missed fact is on the page it is told about", () => {
+  for (const [slug, fact] of Object.entries(missedFacts)) {
+    const page = demoPages.find((candidate) => candidate.slug === slug);
+    assert.ok(page !== undefined);
+    assert.match(fact, /whole restaurant, with a team of 26/);
+    const [, y] = /y="([\d.]+)"[^>]*>I run the whole restaurant, with 110 covers and a team of 26/.exec(page.svg) ?? [];
+    assert.ok(y !== undefined && Math.abs(Number(y) / 842 - 2 / 3) < 0.05, "two thirds down");
+  }
+});
 
 test("the words count the tested terms only, and the absent terms tapped or named", () => {
   assert.equal(

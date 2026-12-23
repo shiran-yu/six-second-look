@@ -1,10 +1,40 @@
 /* The blank paper fits the screen, so its button is in view. It grows when the text is large. */
 
+.look-desk {
+  --cover-reserve: 11rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(100%, max(16rem, calc((100vh - var(--cover-reserve)) * 210 / 297)));
+  width: min(100%, max(16rem, calc((100dvh - var(--cover-reserve)) * 210 / 297)));
+  margin-inline: auto;
+}
+
+/* The links under the paper are in view too. */
+@media (min-width: 56rem) {
+  .look-desk {
+    --cover-reserve: 14.5rem;
+  }
+}
+
+.look-example {
+  width: 14rem;
+  margin-inline: auto;
+  font-size: var(--size-small);
+}
+
+/* Wide enough for the example to lie beside the paper. */
+@media (min-width: 72rem) and (min-height: 36.01rem) {
+  .look-example {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--space-6));
+  }
+}
+
 .look-paper {
   display: grid;
-  width: min(100%, max(16rem, calc((100vh - 11rem) * 210 / 297)));
-  width: min(100%, max(16rem, calc((100dvh - 11rem) * 210 / 297)));
-  margin-inline: auto;
   aspect-ratio: 210 / 297;
   border: 1px solid var(--paper-rim);
   background: var(--paper);
@@ -21,7 +51,7 @@
 }
 
 .look-cover__line {
-  font-size: clamp(1.875rem, 11.5cqw, 4.25rem);
+  font-size: clamp(1.875rem, 13.5cqw, 5.25rem);
   font-weight: 760;
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -70,8 +100,11 @@
 
 /* A phone on its side, or a frame of /both: wide paper with the ring beside the words, so the button stays in view. */
 @media (max-height: 36rem) and (min-width: 26rem) {
-  .look-paper {
+  .look-desk {
     width: 100%;
+  }
+
+  .look-paper {
     aspect-ratio: auto;
   }
 
@@ -174,6 +207,20 @@
 
 .look-questions {
   --sheet-reserve: 19rem;
+}
+
+/* The paper the resume was on, now empty. */
+.look-emptied {
+  padding: clamp(1rem, 4vw, 3rem);
+  border: 1px solid var(--paper-rim);
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--paper-rim);
+}
+
+@media (min-width: 56rem) and (min-height: 40rem) {
+  .look-emptied {
+    min-height: 62vh;
+  }
 }
 
 .look-questions__after {

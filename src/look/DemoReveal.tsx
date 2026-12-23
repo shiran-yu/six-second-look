@@ -7,9 +7,10 @@ import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
+import { missedFacts } from "./demos.ts";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { notReachedWords, pageWords, placeOnPage, tooFewAnswersWords, verdictWords } from "./words.ts";
+import { lessonWords, notReachedWords, pageWords, placeOnPage, tooFewAnswersWords, verdictWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -43,6 +44,10 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const notReached = targets.filter(isNotReached);
   const missed = targets.filter((term) => !cameUp(term) && !term.partly && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
+  const labelsOf = (terms: typeof targets) => terms.map((term) => term.label);
+  const missedFact = reveal.roleCorrect ? undefined : missedFacts[reveal.slug];
+  const lesson =
+    missedFact ?? lessonWords(labelsOf(missedAsked), labelsOf(notReached.filter((term) => term.asked)));
   const missedOther = missed.filter((term) => !term.asked);
   const extras = reveal.terms.filter((term) => term.kind === "extra");
   const ownGlance = results?.answers.find((row) => row.answerId === reveal.answerId)?.glance;
@@ -67,9 +72,12 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   return (
     <div className="stack look-reveal">
       <section className="split look-result">
-        <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
-          {verdict.headline}
-        </h1>
+        <div className="stack stack--tight">
+          <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
+            {verdict.headline}
+          </h1>
+          {lesson !== null && <p className="lede">{lesson}</p>}
+        </div>
         <figure className="look-result__page stack stack--tight">
           <Sheet
             pageWidth={reveal.pageWidth}
@@ -126,7 +134,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           </figcaption>
         </figure>
         <div className="look-result__details stack">
-          <p className="lede">
+          <p>
             {verdict.rest}{" "}
             {reveal.roleCorrect
               ? `You picked the right job, ${reveal.roleAnswer}.`
@@ -152,7 +160,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             )}
           </div>
           <dl className="look-lists">
-            {missedAsked.length > 0 && (
+            {missedAsked.length > (missedFact === undefined ? 2 : 0) && (
               <div>
                 <dt>
                   {missedAsked.length === 1

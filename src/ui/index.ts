@@ -195,6 +195,8 @@ export interface PageProps {
   title?: string;
   /** "text" is a reading column, "wide" fits a sheet beside results. Default "text". */
   width?: "text" | "wide";
+  /** What the product does, beside its name. */
+  tagline?: string;
   /** No footer and a smaller header, for the timed look. */
   minimal?: boolean;
   children: ReactNode;

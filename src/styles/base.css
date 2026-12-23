@@ -216,6 +216,20 @@ a:hover {
   text-decoration: none;
 }
 
+.page__tagline {
+  display: inline-block;
+  margin-inline-start: var(--space-3);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 40rem) {
+  .page__tagline {
+    display: block;
+    margin-inline-start: 0;
+    font-size: var(--size-small);
+  }
+}
+
 .wordmark:hover {
   text-decoration: underline;
 }

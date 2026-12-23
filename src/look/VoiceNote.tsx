@@ -156,8 +156,8 @@ export function VoiceNote({ ticket, typed, onWords, onBusy, startsAtOnce, hasSpo
   return (
     <div ref={block} className="look-focus stack stack--tight" tabIndex={-1}>
       {!hasSpoken && (stage.name === "idle" || (stage.name === "failed" && stage.again)) && (
-        <Button variant="quiet" onClick={() => setStage({ name: "asking" })}>
-          Say it instead
+        <Button variant="quiet" size="large" onClick={() => setStage({ name: "asking" })}>
+          Say it out loud
         </Button>
       )}
       {stage.name === "listening" && (

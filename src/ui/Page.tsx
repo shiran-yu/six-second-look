@@ -7,7 +7,7 @@ export const productName = "Six Second Look";
 // The first page leaves focus alone. Later pages take it, so a route change is heard.
 let aPageHasShown = false;
 
-export function Page({ title, width = "text", minimal = false, children }: PageProps) {
+export function Page({ title, width = "text", minimal = false, tagline, children }: PageProps) {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -28,6 +28,7 @@ export function Page({ title, width = "text", minimal = false, children }: PageP
           <Link to="/" className="wordmark">
             {productName}
           </Link>
+          {tagline !== undefined && <p className="page__tagline">{tagline}</p>}
         </header>
       )}
       <main ref={main} className="page__main" tabIndex={-1}>

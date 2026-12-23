@@ -36,6 +36,21 @@ export function verdictWords({ hits, targets, falseAlarms }: OwnNumbers): { head
   };
 }
 
+/** What the job asks for and this person did not catch, or else what stands further down than they got. */
+export function lessonWords(missed: readonly string[], notReached: readonly string[]): string | null {
+  const labels = missed.length > 0 ? missed : notReached;
+  const [first, second, ...others] = labels;
+  if (first === undefined) return null;
+  let named = first;
+  if (second !== undefined) named = others.length === 0 ? `${first} and ${second}` : `${first}, ${second} and ${others.length} more`;
+  const isOne = second === undefined;
+  if (missed.length === 0) {
+    return `The job asks for ${named}. ${isOne ? "It stands" : "They stand"} further down the page than you got.`;
+  }
+  const were = isOne ? "It was" : others.length === 0 ? "Both were" : "All were";
+  return `The job asks for ${named}. ${were} on the page, and you missed ${isOne ? "it" : "them"}.`;
+}
+
 export interface PageCounts {
   hits: number;
   targets: number;

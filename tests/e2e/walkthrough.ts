@@ -105,7 +105,7 @@ async function look(
   }: { speaks?: boolean; unpicked?: string; reader?: Page | Frame; whileWriting?: () => Promise<void> } = {},
 ): Promise<number> {
   if (speaks) {
-    await reader.getByRole("button", { name: "Or say what you saw" }).click();
+    await reader.getByRole("button", { name: "Answer the first question by voice" }).click();
     await reader.getByRole("button", { name: "Agree and start" }).waitFor();
     await picture(page, `${name}-voice-start`);
     await reader.getByRole("button", { name: "Agree and start" }).click();
@@ -129,7 +129,7 @@ async function look(
   await whileWriting?.();
   await picture(page, `${name}-question-1`);
   // Only where spoken answers are switched on. The notice comes first, and typing goes on after it.
-  const sayIt = reader.getByRole("button", { name: "Say it instead" });
+  const sayIt = reader.getByRole("button", { name: "Say it out loud" });
   if (await sayIt.isVisible()) {
     await sayIt.click();
     await reader.getByRole("button", { name: "Agree and speak" }).waitFor();
@@ -198,13 +198,14 @@ async function demo(): Promise<void> {
   );
   await page.goto(site as string);
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
+  await page.evaluate(() => window.localStorage.setItem("six-second-look:last-demo", "demo-3"));
   await picture(page, "demo-start");
   await page.setViewportSize({ width: 360, height: 640 });
   await picture(page, "demo-start-small");
   const button = await page.getByRole("button", { name: "Show me the resume" }).boundingBox();
   assert.ok(button !== null && button.y + button.height <= 640, "the button is on a small screen");
   await page.setViewportSize({ width: 1440, height: 900 });
-  // A new browser starts with the first example. Typed from memory: a tested term and an untested one.
+  // As if the example that new browsers start with was seen before. Typed from memory: a tested term and an untested one.
   const labelOf = (kind: string) => demoPages[0]?.terms.find((term) => term.kind === kind)?.label;
   const [tested, untested] = [labelOf("target"), labelOf("extra")];
   assert.ok(tested !== undefined && untested !== undefined, "the first example has both kinds");
@@ -282,7 +283,7 @@ async function bothSides(): Promise<void> {
     ROBOT_REVIEWER_KEY,
   );
   await page.goto(site as string);
-  await page.getByRole("link", { name: "See both sides at once" }).click();
+  await page.getByRole("link", { name: "Watch what the owner sees" }).click();
   const readerFrame = page.locator('iframe[title="The reader"]');
   const reader = await (await readerFrame.elementHandle())?.contentFrame();
   assert.ok(reader != null, "the reader's page is in a frame");
@@ -332,7 +333,7 @@ async function bothSides(): Promise<void> {
   await noSidewaysScroll(page, "both sides at 320 px");
 
   // The ticket of the last visit is forgotten, also when the same example comes round again.
-  await page.evaluate(() => window.localStorage.removeItem("six-second-look:last-demo"));
+  await page.evaluate(() => window.localStorage.setItem("six-second-look:last-demo", "demo-3"));
   await page.reload();
   await page
     .frameLocator('iframe[title="The reader"]')
@@ -697,7 +698,7 @@ async function otherScreens(): Promise<void> {
     ["how", "/how"],
     ["both", "/both"],
     ["room", "/room"],
-    ["example", "/results/demo/demo-1"],
+    ["example", "/results/demo/demo-3"],
     ["not-found", "/nothing/here"],
   ] as const) {
     await page.goto(`${site}${path}`);

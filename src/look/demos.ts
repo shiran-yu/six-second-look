@@ -1,6 +1,14 @@
 import { ConvexError } from "convex/values";
 
+/** What a reader who picked the wrong job has missed, in words of our own. The page is made up. */
+export const missedFacts: Readonly<Record<string, string>> = {
+  "demo-3": "She runs the whole restaurant, with a team of 26. That stands two thirds down the page.",
+};
+
 const lastDemoName = "six-second-look:last-demo";
+
+// The page that hides its best fact, two thirds down, says most quickly what a look can miss.
+const FIRST_DEMO = "demo-3";
 
 /** The demo after the one this browser saw last, so nobody gets the same page twice in a row. */
 export function chooseDemo(demos: readonly { slug: string }[]): string {
@@ -11,7 +19,8 @@ export function chooseDemo(demos: readonly { slug: string }[]): string {
     // Storage is blocked: every look starts with the first demo.
   }
   const lastIndex = demos.findIndex((demo) => demo.slug === lastSlug);
-  const next = demos[(lastIndex + 1) % demos.length];
+  const firstIndex = Math.max(0, demos.findIndex((demo) => demo.slug === FIRST_DEMO));
+  const next = demos[lastIndex === -1 ? firstIndex : (lastIndex + 1) % demos.length];
   if (next === undefined) throw new ConvexError("There is no demo resume to show right now.");
   try {
     window.localStorage.setItem(lastDemoName, next.slug);

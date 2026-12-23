@@ -30,6 +30,8 @@ type Phase =
 
 export interface LookFlowProps {
   title?: string;
+  /** What the product does, beside its name on the start. */
+  tagline?: string;
   /** A real person's page can be seen once. A demo can be looked at again. */
   kind: Reveal["kind"];
   /** Names the page to look at. Called on the press, never before. */
@@ -45,6 +47,7 @@ export interface LookFlowProps {
 
 export function LookFlow({
   title,
+  tagline,
   kind,
   chooseSlug,
   memory,
@@ -187,7 +190,7 @@ export function LookFlow({
   const startsOver = isTooOld || look === null || look?.state === "ready";
   if (phase.name === "opening" || startsOver) {
     const problem = phase.name === "opening" ? phase.problem : isTooOld ? TOO_OLD : null;
-    return <Page title={title}>{opening((speaks) => void start(speaks), problem, speechEnabled)}</Page>;
+    return <Page title={title} tagline={tagline}>{opening((speaks) => void start(speaks), problem, speechEnabled)}</Page>;
   }
 
   if (look?.state === "closed" && ticket !== null) {

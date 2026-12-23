@@ -14,6 +14,7 @@ import {
   lookingNowSentence,
   scoreSentence,
 } from "./words.ts";
+import { FEWEST_ANSWERS_FOR_REVEAL } from "../look/words.ts";
 import "./results.css";
 
 // From this many real answers on, samples stay hidden unless the visitor asks for them.
@@ -36,11 +37,11 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
   const sampleCount = results.sampleCount;
   const showSamples =
     sampleCount > 0 && (sampleChoice ?? realCount < REAL_ANSWERS_THAT_HIDE_SAMPLES);
-  // An example without real answers is there to show what results look like.
-  const isPreview = results.kind === "demo" && realCount === 0;
-  const facts = [callSentence(results), scoreSentence(results)]
-    .filter((sentence) => sentence !== null)
-    .join(" ");
+  // An example with few real answers is there to show what results look like.
+  const isPreview = results.kind === "demo" && realCount < FEWEST_ANSWERS_FOR_REVEAL;
+  const facts = isPreview
+    ? ""
+    : [callSentence(results), scoreSentence(results)].filter((sentence) => sentence !== null).join(" ");
   const answersNotListed = realCount + sampleCount > results.answers.length;
 
   return (
@@ -61,7 +62,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
               ? isPreview
                 ? "No real answers yet"
                 : "Live results"
-              : `${answerers(realCount, results.kind)}${results.kind === "demo" ? "" : " answered"}`}
+              : `${answerers(realCount, results.kind)}${results.kind === "demo" ? "" : " answered"}${isPreview ? " so far" : ""}`}
           </p>
           <h2 className="title">
             {isPreview
@@ -72,7 +73,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl }: Re
           {results.lookingNow > 0 && (
             <p className="results-looking">{lookingNowSentence(results.lookingNow)}</p>
           )}
-          {realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
+          {!isPreview && realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
             <Notice title="These numbers are small">
               With {answerers(realCount, results.kind)}, one more can change every count here.
             </Notice>

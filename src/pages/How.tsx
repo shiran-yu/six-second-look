@@ -188,7 +188,7 @@ export default function How() {
 
         <div className="cluster look-how__next">
           <Button to="/">Try a look</Button>
-          <Link to="/results/demo/demo-1">See example results</Link>
+          <Link to="/results/demo/demo-3">See example results</Link>
         </div>
       </article>
     </Page>

@@ -179,7 +179,7 @@ export function Questions({
       </div>
 
       {step === "remember" && (
-        <>
+        <div className="look-emptied on-paper stack">
           <TextArea
             label="What do you remember?"
             value={remembered}
@@ -200,7 +200,7 @@ export function Questions({
               hasSpoken={hasSpoken}
             />
           )}
-        </>
+        </div>
       )}
 
       {step !== "remember" && questions === null && <Skeleton lines={4} />}

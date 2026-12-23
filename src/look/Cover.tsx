@@ -6,8 +6,6 @@ import { NO_MICROPHONE, VoiceTerms } from "./VoiceNote.tsx";
 
 export interface CoverProps {
   eyebrow?: string;
-  /** What the visitor gets out of it, above the headline. */
-  purpose?: string;
   /** One line under the button. */
   note: string;
   problem: string | null;
@@ -16,12 +14,14 @@ export interface CoverProps {
   canSpeak: boolean;
   /** True on a real person's page, whose owner reads the answer. */
   ownerReads?: boolean;
+  /** What lies on the desk beside the paper, or under it on a narrow screen. */
+  beside?: ReactNode;
   /** What lies on the desk below the paper. */
   children?: ReactNode;
 }
 
 /** The blank paper before the look. The resume appears on the same spot. */
-export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, ownerReads = false, children }: CoverProps) {
+export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = false, beside, children }: CoverProps) {
   const [voice, setVoice] = useState<"idle" | "asking" | "opening" | "refused">("idle");
   const voiceHeading = useRef<HTMLHeadingElement>(null);
   const choices = useRef<HTMLDivElement>(null);
@@ -69,7 +69,8 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
   return (
     <div className="stack">
       {problem !== null && <Notice tone="problem">{problem}</Notice>}
-      <div className="look-paper on-paper">
+      <div className="look-desk">
+        <div className="look-paper on-paper">
         <div className="look-cover">
           <StopwatchRing deadline={null} size="small" />
           {isAsking ? (
@@ -92,7 +93,6 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
           ) : (
             <div className="stack stack--tight">
               {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
-              {purpose !== undefined && <p>{purpose}</p>}
               <h1 className="look-cover__line">
                 You are the recruiter. <span>You have six seconds.</span>
               </h1>
@@ -127,13 +127,15 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
                 <p className="muted look-cover__note">{note}</p>
                 {canSpeak && voice === "idle" && (
                   <button type="button" className="look-cover__speak" onClick={() => setVoice("asking")}>
-                    Or say what you saw instead of typing it
+                    Answer the first question by voice
                   </button>
                 )}
               </>
             )}
           </div>
         </div>
+      </div>
+        {beside}
       </div>
       {children}
     </div>

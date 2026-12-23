@@ -342,7 +342,7 @@ export default function New() {
             details listed below.
           </p>
           <p>
-            <Link to="/results/demo/demo-1">See example results</Link>
+            <Link to="/results/demo/demo-3">See example results</Link>
           </p>
         </div>
 
