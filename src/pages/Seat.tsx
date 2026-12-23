@@ -44,7 +44,7 @@ function Waiting({ kind, hasStarted, problem, onStart }: WaitingProps) {
           <StopwatchRing deadline={null} size="small" />
           <div className="stack stack--tight">
             <p className="eyebrow">{kind === "demo" ? "A made-up resume" : "Someone's resume"}</p>
-            <h1 className="look-cover__line" role="status">
+            <h1 className="look-cover__line" aria-live="polite">
               {isCounting ? `Ready? ${Math.max(1, left)}` : hasStarted ? "The room has started." : "You are in."}
             </h1>
           </div>

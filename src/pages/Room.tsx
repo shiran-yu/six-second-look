@@ -171,7 +171,7 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
       <section className="stack">
         {room.isStarted ? (
           <>
-            <h1 className="room-headline" role="status">
+            <h1 className="room-headline" aria-live="polite">
               {hasWords ? "This is what stuck." : roomHeadline(room.stages)}
             </h1>
             <p>{roomCounts(room.stages)}</p>
