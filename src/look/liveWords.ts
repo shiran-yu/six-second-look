@@ -68,6 +68,7 @@ export async function listen({ microphone, token, onWords, onEnd }: ListenOption
     speech_model: MODEL,
     sample_rate: String(sound.sampleRate),
     encoding: "pcm_s16le",
+    language_codes: '["en"]', // otherwise an accent can come back as another language
     // Never send the page's terms as key terms: the model would then hear words nobody said.
   });
   const socket = new WebSocket(`${SOCKET}?${query}`);

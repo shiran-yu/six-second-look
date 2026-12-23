@@ -48,6 +48,7 @@ async function speech(file: string, spoken: string): Promise<object> {
     speech_model: MODEL,
     sample_rate: "16000",
     encoding: "pcm_s16le",
+    language_codes: '["en"]',
   });
   const socket = new WebSocket(`${SOCKET}?${query}`);
   const turns = new Map<number, string>();

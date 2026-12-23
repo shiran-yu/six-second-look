@@ -117,6 +117,7 @@ test("the connection goes to the EU servers and names no term of the page", asyn
     speech_model: "assemblyai-stt-3-7-realtime",
     sample_rate: "48000",
     encoding: "pcm_s16le",
+    language_codes: '["en"]',
   });
 });
 
