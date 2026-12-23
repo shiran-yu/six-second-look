@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T13:16:00Z
+- **Last updated:** 2026-12-23T14:48:00Z
 
 ## Partner evidence
 
@@ -107,12 +107,8 @@ duties, licences by the work they are for (`shared/phrases.ts`,
 (`shared/posting.ts`). On the 32 postings it had not seen it found 52%, and 73% of
 its terms were marked by a reader (`tests/data/real-postings.json`). The absent
 terms, measured again with new readers: 7 of 60 hinted at, guessers at 62 and 53.
-Pay named early in a one-paragraph posting no longer ends the job, and what a job
-protects people from, such as "Suicide" in a safety job, is no term.
 
-An interface review: the reveal has a one-line headline with the next step under
-it, and a phone shows the lists before the page (`src/look/DemoReveal.tsx`).
-Results say a term was not named or picked, where they said it was not
+An interface review: results say a term was not named or picked, where they said it was not
 remembered (`src/results/words.ts`). Terms that are sent but not tested are folded
 away with their count (`src/new/TestStep.tsx`).
 
@@ -136,8 +132,7 @@ which terms they name, never the words, and the owner's page lights them up by a
 live query (`convex/live.ts`, `src/results/LiveSheet.tsx`). A reader can agree to
 the microphone before the look, so it opens by itself when the page is gone
 (`src/look/Cover.tsx`). A term counts only when its words stand together
-(`shared/terms.ts`). The words on the blank page are large enough for a phone
-(`src/results/StuckLabels.tsx`).
+(`shared/terms.ts`).
 
 ### 2026-12-23 - 533307d: a whole room looks at once
 `/room` opens a room for an example or for one's own page (`convex/rooms.ts`,
@@ -163,3 +158,9 @@ stands on the emptied paper. The README opens with the look as a moving picture.
 The room test now runs twice with the same 60 clients (`tests/e2e/room.ts`). The second
 time they had the page within 8.6 s, not 0.2, all writing one rate limit counter. A seat
 now has its first look free (`convex/rooms.ts`): 0.19 s.
+
+### 2026-12-23 - cfd7059: paper on a green desk
+Yellow on the grey desk had a contrast of 1.01, on the green one 7.2
+(`src/styles/tokens.css`). At the reveal a line takes the print away and leaves the
+words (`src/results/blank.css`). What became of each tested term is one list
+(`src/look/Tally.tsx`).
