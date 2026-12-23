@@ -132,7 +132,7 @@ export function MarkedPage({
             Each outline is a term from the test. The highlighter fills in as answers arrive.
           </p>
         ) : stuck?.length === 0 && !isWhole ? (
-          <p>No answer includes any of the terms, so the page is blank.</p>
+          <p>No answer includes any of the terms in full, so the page is blank.</p>
         ) : (
           <p>
             {isWhole ? "Remembered" : "Blank except for what was remembered,"} in{" "}
