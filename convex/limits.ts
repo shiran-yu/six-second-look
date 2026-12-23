@@ -23,9 +23,11 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   pastePostingPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   pastePostingOverall: { kind: "token bucket", rate: 400, period: HOUR },
 
-  recordVoicePerCaller: { kind: "token bucket", rate: 40, period: HOUR },
+  recordVoicePerCaller: { kind: "token bucket", rate: 20, period: HOUR },
   // A free AssemblyAI account may open five sessions a minute.
   recordVoiceOverall: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 2 },
+  // Its free credit is spent by open time, so one day has an end too.
+  recordVoiceToday: { kind: "fixed window", rate: 150, period: DAY, start: MINUTE },
 
   checkFilmPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   checkFilmOverall: { kind: "token bucket", rate: 200, period: HOUR },
@@ -45,6 +47,7 @@ export type LimitedAction =
   | "checkFilm"
   | "renderFilm";
 
+const TOO_MANY_VOICES = "Many people are speaking right now. Type what you remember instead.";
 const LONGEST_KEY = 64; // real keys have 32 characters
 
 /**
@@ -69,9 +72,13 @@ export async function enforceLimit(
   }
   const shared = await rateLimiter.limit(ctx, `${action}Overall`);
   if (!shared.ok) {
+    if (action === "recordVoice") throw new ConvexError(TOO_MANY_VOICES);
     throw new ConvexError(
       `Many people are using this right now. Try again in ${waitInWords(shared.retryAfter)}.`,
     );
+  }
+  if (action === "recordVoice" && !(await rateLimiter.limit(ctx, "recordVoiceToday")).ok) {
+    throw new ConvexError(TOO_MANY_VOICES);
   }
 }
 

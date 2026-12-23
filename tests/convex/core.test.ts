@@ -6,7 +6,7 @@ import type { TestConvex } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
+import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
 import schema from "../../convex/schema.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 
@@ -179,6 +179,7 @@ test("nothing about the questions leaks before the look is closed", async () => 
     state: "ready",
     closesAt: null,
     remembered: null,
+    hasSpoken: false,
   });
   expect(await t.query(api.looks.questions, { ticket })).toBeNull();
 

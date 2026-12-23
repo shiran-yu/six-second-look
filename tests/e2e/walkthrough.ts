@@ -7,7 +7,7 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import type { Browser, Frame, Page } from "playwright-core";
-import { ROBOT_REVIEWER_KEY } from "../../convex/robot.ts";
+import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 
 const site = process.argv[2];

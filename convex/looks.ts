@@ -5,7 +5,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
 import { countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
-import { ROBOT_REVIEWER_KEY } from "./robot.ts";
+import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
 import { partlyNamed, recalledTerms, scoreAnswer } from "../shared/score.ts";
@@ -21,13 +21,49 @@ const ABANDONED_SEARCH_MS = 3 * DAY;
 const ABANDONED_BATCH = 200;
 const MOST_REMEMBERED_CHARACTERS = 2_000;
 
-const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bits each
+/** Called by the image route. The first caller gets the page, everyone after gets null. */
+export const open = internalMutation({
+  args: { ticket: v.string() },
+  returns: v.union(v.null(), v.object({ storageId: v.id("_storage") })),
+  handler: async (ctx, { ticket }): Promise<{ storageId: Id<"_storage"> } | null> => {
+    const look = await lookByTicket(ctx, ticket);
+    if (look === null || look.state !== "ready") return null;
+    const openedAt = Date.now();
+    const resume = await ctx.db.get("resumes", look.resumeId);
+    if (resume === null || resume.expiresAt <= openedAt) return null;
 
-/** A random address part. Five bits per character: 26 characters or more for a secret. */
-export function randomKey(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
-}
+    const closesAt = openedAt + EXPOSURE_MS;
+    await ctx.db.patch("looks", look._id, { state: "open", openedAt, closesAt });
+    await ctx.scheduler.runAt(closesAt, internal.looks.close, { lookId: look._id });
+    return { storageId: resume.pageStorageId };
+  },
+});
+
+export const close = internalMutation({
+  args: { lookId: v.id("looks") },
+  returns: v.null(),
+  handler: async (ctx, { lookId }) => {
+    const look = await ctx.db.get("looks", lookId);
+    if (look?.state === "open") await ctx.db.patch("looks", lookId, { state: "closed" });
+    return null;
+  },
+});
+
+/** Takes the first answer, what was remembered without help. It cannot be changed afterwards. */
+export const recall = mutation({
+  args: { ticket: v.string(), remembered: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const look = await lookToAnswer(ctx, args.ticket);
+    if (look.remembered !== undefined) return null;
+    const remembered = args.remembered.trim();
+    if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
+      throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
+    }
+    await ctx.db.patch("looks", look._id, { remembered });
+    return null;
+  },
+});
 
 export const begin = mutation({
   args: { slug: v.string(), reviewerKey: v.string() },
@@ -77,34 +113,6 @@ export const begin = mutation({
   },
 });
 
-/** Called by the image route. The first caller gets the page, everyone after gets null. */
-export const open = internalMutation({
-  args: { ticket: v.string() },
-  returns: v.union(v.null(), v.object({ storageId: v.id("_storage") })),
-  handler: async (ctx, { ticket }): Promise<{ storageId: Id<"_storage"> } | null> => {
-    const look = await lookByTicket(ctx, ticket);
-    if (look === null || look.state !== "ready") return null;
-    const openedAt = Date.now();
-    const resume = await ctx.db.get("resumes", look.resumeId);
-    if (resume === null || resume.expiresAt <= openedAt) return null;
-
-    const closesAt = openedAt + EXPOSURE_MS;
-    await ctx.db.patch("looks", look._id, { state: "open", openedAt, closesAt });
-    await ctx.scheduler.runAt(closesAt, internal.looks.close, { lookId: look._id });
-    return { storageId: resume.pageStorageId };
-  },
-});
-
-export const close = internalMutation({
-  args: { lookId: v.id("looks") },
-  returns: v.null(),
-  handler: async (ctx, { lookId }) => {
-    const look = await ctx.db.get("looks", lookId);
-    if (look?.state === "open") await ctx.db.patch("looks", lookId, { state: "closed" });
-    return null;
-  },
-});
-
 export const state = query({
   args: { ticket: v.string() },
   returns: v.union(
@@ -118,6 +126,7 @@ export const state = query({
       ),
       closesAt: v.union(v.number(), v.null()),
       remembered: v.union(v.string(), v.null()), // null while the first question is open
+      hasSpoken: v.boolean(), // the one spoken answer is used
     }),
   ),
   handler: async (ctx, { ticket }) => {
@@ -127,23 +136,8 @@ export const state = query({
       state: look.state,
       closesAt: look.closesAt ?? null,
       remembered: look.remembered ?? null,
+      hasSpoken: look.spoken === true,
     };
-  },
-});
-
-/** Takes the first answer, what was remembered without help. It cannot be changed afterwards. */
-export const recall = mutation({
-  args: { ticket: v.string(), remembered: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const look = await lookToAnswer(ctx, args.ticket);
-    if (look.remembered !== undefined) return null;
-    const remembered = args.remembered.trim();
-    if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
-      throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
-    }
-    await ctx.db.patch("looks", look._id, { remembered });
-    return null;
   },
 });
 
@@ -367,6 +361,14 @@ export const clearAbandoned = internalMutation({
     return null;
   },
 });
+
+const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 characters, 5 bits each
+
+/** A random address part. Five bits per character: 26 characters or more for a secret. */
+export function randomKey(length: number): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (byte) => KEY_ALPHABET.charAt(byte % KEY_ALPHABET.length)).join("");
+}
 
 /** Storage refuses to delete a file that is already gone. */
 export async function deleteFile(ctx: MutationCtx, storageId: Id<"_storage">): Promise<void> {

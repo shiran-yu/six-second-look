@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { imageSize } from "../../convex/imageSize.ts";
+import { imageSize } from "../../shared/imageSize.ts";
 
 // The first bytes of real files, all 37 by 53 pixels.
 const HEADERS = {

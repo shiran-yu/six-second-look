@@ -1000,8 +1000,11 @@ function deniedRanges(text: string, isKnown: (term: string) => boolean): [number
 // What a person wrote, without the things they say were not on the page.
 function withoutDenied(text: string, terms: readonly string[]): string {
   const isTested = oneOf(terms);
+  // "rota plans" denies "Rota planning", as it would name it.
+  const forms = new Set(terms.map(lettersOf).filter(({ length }) => length >= FEWEST_LETTERS_IN_RUN));
+  const isTerm = (term: string): boolean => inWordLists(term) || isTested(term) || forms.has(lettersOf(term));
   const characters = text.split("");
-  for (const [start, end] of deniedRanges(text, (term) => inWordLists(term) || isTested(term))) {
+  for (const [start, end] of deniedRanges(text, isTerm)) {
     characters.fill(";", start, end);
   }
   return characters.join("");
@@ -1062,6 +1065,21 @@ function lettersOf(term: string): string {
   return contentWords(term).map(withoutIng).join("");
 }
 
+// "care of wounds" for "wound care". A "personal statement and a driving licence" is no "Personal Licence".
+const BETWEEN_PARTS = new Set(["of", "for", "in", "on", "at", "by", "to", "with", "and", "the", "a", "an"]);
+function standTogether(tokens: readonly Token[], words: readonly string[]): boolean {
+  return tokens.some((first, start) => {
+    const missing = new Set(words);
+    for (let index = start; tokens[index]?.segment === first.segment; index++) {
+      const { word } = tokens[index]!;
+      if (!words.includes(word) && !(index > start && BETWEEN_PARTS.has(word))) return false;
+      missing.delete(word);
+      if (missing.size === 0) return true;
+    }
+    return false;
+  });
+}
+
 // Which of these terms a person named in their own words. Lower case counts, and so does
 // naming every word of a term in another order, or "cashflow forecasts" for "cash flow forecasting".
 // What they say was not there is not named.
@@ -1070,10 +1088,7 @@ export function namedTerms(terms: readonly string[], text: string): string[] {
   const page = readPage(said);
   const rejoined = keysAcrossCommas(said);
   const runs = new Set(runsIn((page.running ?? page).tokens).map(({ letters }) => letters));
-  const phrases = new Map<number, Set<string>>();
-  for (const { segment, word } of page.running?.tokens ?? page.tokens) {
-    phrases.set(segment, (phrases.get(segment) ?? new Set<string>()).add(word));
-  }
+  const { tokens } = page.running ?? page;
   return terms.filter((term) => {
     const keys = keysOfTerm(term);
     if (pageSays(page, keys, GUARD_SHORT) || keys.some((key) => rejoined.has(key))) return true;
@@ -1082,7 +1097,7 @@ export function namedTerms(terms: readonly string[], text: string): string[] {
     const letters = lettersOf(term);
     if (letters.length >= FEWEST_LETTERS_IN_RUN && runs.has(letters)) return true;
     if (words.some((word) => word.length < 3)) return false;
-    return [...phrases.values()].some((phrase) => words.every((word) => phrase.has(word)));
+    return standTogether(tokens, words);
   });
 }
 

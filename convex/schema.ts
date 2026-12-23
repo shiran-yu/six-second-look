@@ -94,7 +94,7 @@ export default defineSchema({
     partlyTermIds: v.optional(v.array(v.id("terms"))),
     tappedTermIds: v.array(v.id("terms")),
     onScreen: v.optional(stretchValidator), // the part of the page the reviewer had on screen
-    byRobot: v.optional(v.boolean()), // the test robot's answer on an example, see robot.ts
+    byRobot: v.optional(v.boolean()), // the test robot's answer on an example, see shared/robot.ts
     glance: v.object({ x: v.number(), y: v.number() }),
     call: callValidator,
     score: v.number(), // hit rate minus false alarm rate, -1 to 1

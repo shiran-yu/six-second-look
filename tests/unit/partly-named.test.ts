@@ -147,3 +147,21 @@ test("only a telling part counts, and only for one term", () => {
   ];
   for (const [words, part] of cases) assert.deepEqual(said(labels, words).part, part, words);
 });
+
+test("words of a term that belong to different things name nothing", () => {
+  const cases: [string, string][] = [
+    ["Personal Licence", "a personal statement and a driving licence, wine, silver"],
+    ["First Aid", "first job was in aid work"],
+    ["front of house", "the house was at the front"],
+    ["Wound care", "a wound clinic and social care"],
+  ];
+  for (const [label, words] of cases) assert.deepEqual(said([label], words).full, [], words);
+  assert.deepEqual(said(["wound care"], "care of wounds").full, ["wound care"]);
+  assert.deepEqual(said(["Harbour Street Infirmary"], "the infirmary on harbour street").full, ["Harbour Street Infirmary"]);
+});
+
+test("a list of what was not there may word the later terms in another way", () => {
+  assert.deepEqual(said(["Xero", "Rota planning"], "no Xero or rota plans").full, []);
+  assert.deepEqual(said(["Xero", "Cash flow forecasting"], "neither Xero nor cashflow forecasts").full, []);
+  assert.deepEqual(said(["Xero", "Rota planning"], "I saw rota plans but no Xero").full, ["Rota planning"]);
+});

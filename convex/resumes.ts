@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { imageSize } from "./imageSize.ts";
+import { imageSize } from "../shared/imageSize.ts";
 import { enforceLimit } from "./limits.ts";
 import { deleteFile, randomKey } from "./looks.ts";
 import { MOST_TERMS, MOST_TESTED_TERMS, termsOf, uncountFinishedLook } from "./results.ts";
