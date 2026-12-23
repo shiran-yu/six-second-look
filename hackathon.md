@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T11:37:00Z
+- **Last updated:** 2026-12-23T13:16:00Z
 
 ## Partner evidence
 
@@ -158,3 +158,8 @@ The start shows an example of what comes back: a page blank except for what stuc
 (`src/look/StuckExample.tsx`). New browsers begin with the resume that hides its best
 fact, and the reveal says what was missed (`src/look/words.ts`). The first question
 stands on the emptied paper. The README opens with the look as a moving picture.
+
+### 2026-12-23 - f8a74b8: a second round starts together too
+The room test now runs twice with the same 60 clients (`tests/e2e/room.ts`). The second
+time they had the page within 8.6 s, not 0.2, all writing one rate limit counter. A seat
+now has its first look free (`convex/rooms.ts`): 0.19 s.
