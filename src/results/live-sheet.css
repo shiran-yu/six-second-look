@@ -21,3 +21,22 @@
 .live-sheets > .live-sheet:not(:only-child) {
   width: min(calc(50% - var(--space-3)), 16rem);
 }
+
+/* Whoever is answering stands beside the link, or alone with the words beside the sheet. */
+.live-row,
+.live-readers {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+  align-items: start;
+}
+
+.live-row:empty {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .live-row:has(> :nth-child(2)),
+  .live-readers:only-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

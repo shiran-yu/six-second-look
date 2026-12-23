@@ -5,7 +5,7 @@ import { chooseDemo } from "../look/demos.ts";
 import { LookFlow } from "../look/LookFlow.tsx";
 import { historyMemory } from "../look/memory.ts";
 import { StuckExample } from "../look/StuckExample.tsx";
-import { Link } from "../ui/index.ts";
+import { Button, Link } from "../ui/index.ts";
 
 export default function Landing() {
   const convex = useConvex();
@@ -26,12 +26,12 @@ export default function Landing() {
           canSpeak={canSpeak}
           beside={<StuckExample />}
         >
-          <p className="look-aside">
-            <Link to="/new">Test your own resume on real people</Link>
-          </p>
-          <p className="look-aside">
+          <div className="look-aside cluster">
+            <Button variant="quiet" to="/new">
+              Test your own resume
+            </Button>
             <Link to="/room">Look together in a room</Link>
-          </p>
+          </div>
         </Cover>
       )}
     />

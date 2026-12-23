@@ -18,7 +18,7 @@
 - **One minute:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends, alone:** [/both](https://lovely-lion-470.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
 - **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
-- **As the owner:** press "Test your own resume on real people". "Try it with a made-up resume" gives you one. Open its review link in a second window and answer. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
+- **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one. Open its review link in a second window and answer. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 
 ## Built with

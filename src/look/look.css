@@ -98,6 +98,18 @@
   margin-top: 0.35em;
 }
 
+/* On a low screen the words still fit the paper, so that both papers keep one size. */
+@media (min-width: 56rem) and (min-height: 36.01rem) and (max-height: 60rem) {
+  .look-desk:has(.look-example) .look-cover {
+    gap: var(--space-3);
+    padding-block: clamp(1rem, 6cqw, 3rem);
+  }
+
+  .look-desk:has(.look-example) .look-cover__line {
+    font-size: clamp(1.875rem, 12.5cqw, 5.25rem);
+  }
+}
+
 .look-cover__note {
   font-size: 0.9375rem;
 }
@@ -166,7 +178,8 @@
 }
 
 .look-aside {
-  text-align: center;
+  justify-content: center;
+  column-gap: var(--space-5);
 }
 
 /* The look itself: the page at reading size, edge to edge on a phone, under a clock that stays. */

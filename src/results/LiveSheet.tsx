@@ -1,6 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import { Sheet } from "../ui/index.ts";
+import { BlankPaper } from "./BlankPaper.tsx";
 import { StuckLabels } from "./StuckLabels.tsx";
 import "./live-sheet.css";
 
@@ -8,12 +9,19 @@ export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forExample>
 
 const LABEL_SIZE = 0.066; // a share of the sheet's width
 
+export interface LiveSheetProps {
+  page: LitPage;
+  /** Only for the owner: the page goes blank here too, and keeps a trace of its print. */
+  imageUrl?: string | null;
+}
+
 /** An empty sheet on which each term appears near its place as a reader names it. */
-export function LiveSheet({ page }: { page: LitPage }) {
+export function LiveSheet({ page, imageUrl = null }: LiveSheetProps) {
   const names = page.terms.map(({ label }) => label).join(", ");
   const placed = page.terms.flatMap(({ termId, label, box }) =>
     box === null ? [] : [{ id: termId, label, box, strength: 1 }],
   );
+  const labels = { terms: placed, pageWidth: page.pageWidth, pageHeight: page.pageHeight, size: LABEL_SIZE };
   let words = names === "" ? "Nothing from the page yet." : `Named so far: ${names}.`;
   if (page.isLocked) words = names === "" ? "They named none of the terms in full." : `Named from memory: ${names}.`;
 
@@ -22,13 +30,8 @@ export function LiveSheet({ page }: { page: LitPage }) {
       <figcaption role="status">{words}</figcaption>
       {/* On a photo or a scan no term has a known place, and an empty sheet would say "nothing". */}
       {(placed.length > 0 || names === "") && (
-        <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
-          <StuckLabels
-            terms={placed}
-            pageWidth={page.pageWidth}
-            pageHeight={page.pageHeight}
-            size={LABEL_SIZE}
-          />
+        <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight} imageUrl={imageUrl ?? undefined}>
+          {imageUrl === null ? <StuckLabels {...labels} /> : <BlankPaper {...labels} isOff={false} />}
         </Sheet>
       )}
     </figure>

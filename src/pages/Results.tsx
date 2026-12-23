@@ -87,7 +87,7 @@ function DemoResults({ slug }: { slug: string }) {
 const READER_LEFT_AFTER_MS = 2 * 60_000; // nothing written for so long, and the sheet goes away
 
 /** One sheet for each person who is giving their first answer right now. */
-function LiveReaders({ ownerKey }: { ownerKey: string }) {
+function LiveReaders({ ownerKey, imageUrl }: { ownerKey: string; imageUrl: string | null }) {
   const pages = useQuery(api.live.forOwner, { ownerKey }) ?? [];
   const [now, setNow] = useState(() => Date.now());
   const isWatching = pages.length > 0;
@@ -105,25 +105,25 @@ function LiveReaders({ ownerKey }: { ownerKey: string }) {
   const count = writing || here.length;
   const people = count === 1 ? "Someone" : `${count} people`;
   return (
-    <section className="stack">
+    <section className="live-readers">
       {writing > 0 ? (
-        <>
+        <div className="stack">
           <h2>
             {people} {count === 1 ? "is" : "are"} remembering your page
           </h2>
           <p>Terms from your page appear here as they name them, before they see any list.</p>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="stack">
           <h2>
             {people} {count === 1 ? "has" : "have"} answered from memory
           </h2>
           <p>They are at the other questions now.</p>
-        </>
+        </div>
       )}
       <div className="cluster live-sheets">
         {here.map((page) => (
-          <LiveSheet key={page.lookId} page={page} />
+          <LiveSheet key={page.lookId} page={page} imageUrl={imageUrl} />
         ))}
       </div>
     </section>
@@ -165,8 +165,10 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
           </div>
         )}
       </div>
-      {linkComesFirst && reviewLink}
-      <LiveReaders ownerKey={ownerKey} />
+      <div className="live-row">
+        {linkComesFirst && reviewLink}
+        <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} />
+      </div>
       <div ref={page} tabIndex={-1} role="group" aria-label="What stuck">
         <ResultsView results={results} imageUrl={results.imageUrl} ownerKey={ownerKey} />
       </div>
