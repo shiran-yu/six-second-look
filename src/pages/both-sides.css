@@ -5,7 +5,7 @@
   height: 85vh;
   height: 85svh;
   margin-inline: calc(-1 * var(--gutter));
-  border: solid var(--edge);
+  border: solid var(--line);
   border-width: 1px 0;
 }
 
@@ -89,5 +89,10 @@
     height: max(70svh, calc(100svh - 15.5rem));
     margin-inline: 0;
     border-width: 1px;
+  }
+
+  /* The first question is short here too. */
+  .both-frame--first {
+    height: min(max(70svh, calc(100svh - 15.5rem)), 31rem);
   }
 }

@@ -36,6 +36,12 @@
   font-size: var(--size-small);
 }
 
+.look-example__print {
+  position: absolute;
+  inset: 0;
+  fill: var(--paper-ink);
+}
+
 /* Wide enough for two papers of one size: the look, and what comes back. */
 @media (min-width: 56rem) and (min-height: 36.01rem) {
   .look-desk:has(.look-example) {

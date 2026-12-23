@@ -162,5 +162,5 @@ now has its first look free (`convex/rooms.ts`): 0.19 s.
 ### 2026-12-23 - cfd7059: paper on a green desk
 Yellow on the grey desk had a contrast of 1.01, on the green one 7.2
 (`src/styles/tokens.css`). At the reveal a line takes the print away and leaves the
-words (`src/results/blank.css`). What became of each tested term is one list
+words over a trace of it (`src/results/blank.css`), and the first screen plays this once. What became of each tested term is one list
 (`src/look/Tally.tsx`).

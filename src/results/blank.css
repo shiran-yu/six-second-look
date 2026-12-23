@@ -4,7 +4,7 @@
 .results-blank {
   position: absolute;
   inset: 0;
-  background: var(--paper);
+  background: rgb(255 255 255 / 0.93); /* a trace of the print, so it reads as a page that lost it */
   transition:
     opacity 700ms ease-in-out,
     visibility 700ms;
