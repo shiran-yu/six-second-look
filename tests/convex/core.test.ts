@@ -994,26 +994,34 @@ test("the comparison counts both versions and follows new answers", async () => 
     }
     return results.comparison;
   };
-  const tally = (label: string, kind: "target" | "decoy", remembered: number) => ({
-    label,
-    kind,
-    remembered,
-  });
+  const tally = (
+    label: string,
+    kind: "target" | "decoy",
+    remembered: number,
+    place: typeof box | null = null,
+  ) => ({ label, kind, remembered, box: place });
 
   await answerAs(first.slug, "reviewer-one", ["Kubernetes", "Salesforce"]);
   await answerAs(second.slug, "reviewer-two", ["Python", "Salesforce"]);
-  // Counts only: no score of the version before, and nobody's words.
+  // Counts, and places of remembered terms: no score of the version before, and nobody's words.
   expect(await comparison()).toEqual({
-    before: { answered: 1, realCount: 1, roleCorrectCount: 1, callYesCount: 1 },
+    before: {
+      answered: 1,
+      realCount: 1,
+      roleCorrectCount: 1,
+      callYesCount: 1,
+      pageWidth: 1240,
+      pageHeight: 1754,
+    },
     isSameJob: true,
     expiresAt: expect.any(Number),
     terms: [
-      { before: tally("Python", "target", 0), now: tally("Python", "target", 1) },
-      { before: tally("Salesforce", "decoy", 1), now: tally("Salesforce", "target", 1) },
+      { before: tally("Python", "target", 0), now: tally("Python", "target", 1, { ...box, y: 0.1 }) },
+      { before: tally("Salesforce", "decoy", 1), now: tally("Salesforce", "target", 1, box) },
       { before: tally("Terraform", "target", 0), now: tally("Terraform", "target", 0) },
       { before: tally("PostgreSQL", "target", 0), now: tally("PostgreSQL", "target", 0) },
       { before: tally("Kotlin", "decoy", 0), now: tally("Kotlin", "decoy", 0) },
-      { before: tally("Kubernetes", "target", 1), now: null },
+      { before: tally("Kubernetes", "target", 1, { ...box, y: 0.1 + 0.2 }), now: null },
     ],
   });
 
@@ -1028,6 +1036,49 @@ test("the comparison counts both versions and follows new answers", async () => 
     before: { answered: 1 },
     isSameJob: false,
   });
+});
+
+test("the comparison gives places, and not the image, key or words of the version before", async () => {
+  const t = startBackend();
+  const first = await createUserPage(t);
+  // Another picture, because the address of a stored file here depends on what is in it.
+  const pageStorageId = await storeFile(t, `${PAGE_BYTES} changed`, "image/webp");
+  const second = await createVersion(t, first.ownerKey, { pageStorageId });
+  const words = "Something with Python and a blue heading";
+  const ticket = await seePage(t, first.slug, REVIEWER_KEY, words);
+  await t.mutation(api.looks.answer, answerWith(ticket, []));
+
+  const before = await t.query(api.results.forOwner, { ownerKey: first.ownerKey });
+  expect(before?.answers[0]?.words).toBe(words);
+  const results = await t.query(api.results.forOwner, { ownerKey: second.ownerKey });
+  expect(results?.comparison).toMatchObject({
+    before: { realCount: 1, pageWidth: 1240, pageHeight: 1754 },
+    terms: expect.arrayContaining([
+      {
+        before: { label: "Python", kind: "target", remembered: 1, box: expect.any(Object) },
+        now: expect.anything(),
+      },
+      // Nobody remembered this one, so its place stays out.
+      {
+        before: { label: "Terraform", kind: "target", remembered: 0, box: null },
+        now: expect.anything(),
+      },
+    ]),
+  });
+  const sent = JSON.stringify(results);
+  const stored = await t.run(async (ctx) => {
+    const page = await ctx.db
+      .query("resumes")
+      .withIndex("by_ownerKey", (q) => q.eq("ownerKey", first.ownerKey))
+      .unique();
+    if (page === null) throw new Error("expected the version before");
+    return page;
+  });
+  const { pageStorageId: image, blurDataUrl } = stored;
+  for (const kept of [first.ownerKey, first.slug, words, before?.imageUrl, image, blurDataUrl]) {
+    expect(kept).toBeTruthy();
+    expect(sent).not.toContain(kept);
+  }
 });
 
 test("someone who saw one of the ten versions before is refused", async () => {

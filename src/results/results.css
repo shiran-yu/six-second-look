@@ -142,6 +142,38 @@
   }
 }
 
+/* Two blank sheets side by side, or one above the other where a label would not fit. */
+.results-sheets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.results-sheets > * {
+  flex: 1 1 12rem;
+  max-width: 15rem;
+}
+
+.results-sheets__label {
+  position: absolute;
+  max-width: 96%;
+  overflow: hidden;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results-by-term > * + * {
+  margin-top: var(--space-2);
+}
+
+.results-by-term summary {
+  padding-block: var(--space-3);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Two versions side by side. Terms are written as on the page, and every cell may wrap on a phone. */
 .results-comparison td {
   white-space: normal;

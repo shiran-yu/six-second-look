@@ -2,6 +2,7 @@
 
 import type { TermPair } from "../../shared/compare.ts";
 import type { Summary, TermKind } from "../../shared/score.ts";
+import type { FractionalBox } from "../ui/index.ts";
 
 /** Days on which something is deleted. */
 export const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
@@ -29,6 +30,9 @@ export type Totals = {
 
 // Below this many real answers the view gives counts only and says the numbers are small.
 export const FEWEST_ANSWERS_FOR_PERCENTAGES = 5;
+
+// Below this many real answers the reveal of an example does not show those of others.
+const FEWEST_ANSWERS_FOR_REVEAL = 3;
 
 /** "3 people", or "3 answers" on a demo, where one person can answer from two browsers. */
 export function answerers(count: number, kind: PageKind): string {
@@ -62,6 +66,18 @@ export function namedExtras<Term extends TermCounts>(terms: readonly Term[]): Te
   return terms
     .filter((term) => term.kind === "extra" && term.recalled > 0)
     .sort((first, second) => second.recalled - first.recalled);
+}
+
+/**
+ * The terms on the page that somebody remembered, with their places. Null when one has no place,
+ * because a page that is blank but for these would leave it out.
+ */
+export function stuckTerms<
+  Term extends { kind: TermKind; remembered: number; box: FractionalBox | null },
+>(terms: readonly Term[]): (Term & { box: FractionalBox })[] | null {
+  const remembered = terms.filter((term) => term.kind !== "decoy" && term.remembered > 0);
+  const placed = remembered.flatMap((term) => (term.box === null ? [] : [{ ...term, box: term.box }]));
+  return placed.length === remembered.length ? placed : null;
 }
 
 /** Terms that were never on the page, most often tapped or named first. */
@@ -211,6 +227,17 @@ export function lookingNowSentence(count: number): string {
   return count === 1 ? "1 person is looking right now." : `${count} people are looking right now.`;
 }
 
+/** On the reveal of an example, instead of results that rest on one or two answers. Null from three on. */
+export function tooFewAnswersWords(realCount: number, includesOwn: boolean): string | null {
+  if (realCount >= FEWEST_ANSWERS_FOR_REVEAL) return null;
+  const own = !includesOwn ? "" : realCount === 1 ? ", and it is yours" : ", yours included";
+  const soFar =
+    realCount === 0
+      ? "Nobody has answered this page yet."
+      : `This page has ${answerers(realCount, "demo")} so far${own}.`;
+  return `${soFar} The results show here from ${FEWEST_ANSWERS_FOR_REVEAL} answers on.`;
+}
+
 /** One version's side of the comparison. */
 export type VersionCounts = Pick<Summary, "realCount" | "roleCorrectCount" | "callYesCount"> & {
   answered: number; // everyone, while the other counts are of the newest answers
@@ -297,6 +324,12 @@ export function comparisonGroups(
       rows: terms.filter((pair) => pair.before === null || pair.now === null).map(termRow),
     },
   ].filter((group) => group.rows.length > 0);
+}
+
+/** The two blank sheets in a sentence, for people who cannot see them. */
+export function sheetsWords(before: number, now: number): string {
+  const amount = (count: number) => (count === 0 ? "none" : `${count}`);
+  return `Two sheets, blank except for the tested terms that someone remembered: ${amount(before)} on the version before, ${amount(now)} on this one. The tables below give each count.`;
 }
 
 /** One term's numbers, for the line under the page and for the mark's accessible name. */

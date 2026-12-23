@@ -56,15 +56,19 @@ const talliedTermValidator = v.object({
   label: v.string(),
   kind: termKindValidator,
   remembered: v.number(), // people who tapped it, named it, or both
+  box: v.union(boxValidator, v.null()), // null when nobody remembered it, or it has no place
 });
 
-// Only what the page shows: whoever has this page's key need not have the key of the version before.
+// Only what the page shows, which is counts and where the remembered terms stood. Whoever has this
+// page's key need not have the key of the version before, so its image and words stay out.
 const comparisonValidator = v.object({
   before: v.object({
     answered: v.number(), // everyone, while the counts below are of the newest answers
     realCount: v.number(),
     roleCorrectCount: v.number(),
     callYesCount: v.number(),
+    pageWidth: v.number(),
+    pageHeight: v.number(),
   }),
   isSameJob: v.boolean(),
   expiresAt: v.number(), // when the version before is deleted, and the comparison with it
@@ -196,11 +200,15 @@ async function newestAnswers(ctx: QueryCtx, resumeId: Id<"resumes">): Promise<Do
 }
 
 function tallied(terms: readonly Doc<"terms">[], answers: readonly Doc<"answers">[]) {
-  return terms.map((term) => ({
-    label: term.label,
-    kind: term.kind,
-    remembered: answers.filter((answer) => cameUp(term, answer)).length,
-  }));
+  return terms.map((term) => {
+    const remembered = answers.filter((answer) => cameUp(term, answer)).length;
+    return {
+      label: term.label,
+      kind: term.kind,
+      remembered,
+      box: remembered > 0 ? (term.box ?? null) : null,
+    };
+  });
 }
 
 /** This version beside the one before. `terms` and `answers` are this version's, without samples. */
@@ -222,6 +230,8 @@ async function comparisonOf(
       realCount: answersBefore.length,
       roleCorrectCount: answersBefore.filter((answer) => answer.roleChoice === before.roleAnswer).length,
       callYesCount: answersBefore.filter((answer) => answer.call === "yes").length,
+      pageWidth: before.pageWidth,
+      pageHeight: before.pageHeight,
     },
     isSameJob: isSameJob(titleOf(before), titleOf(resume)),
     expiresAt: before.expiresAt,

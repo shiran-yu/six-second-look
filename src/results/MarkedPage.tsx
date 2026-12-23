@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.ts";
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
+import { BlankPaper } from "./BlankPaper.tsx";
 import { Switch } from "./Switch.tsx";
 import type { Results } from "./types.ts";
-import { namedExtras, termReadout } from "./words.ts";
+import { namedExtras, stuckTerms, termReadout } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -14,7 +15,10 @@ export interface MarkedPageProps {
   onLink: (termId: string | null) => void;
 }
 
-/** The tested page with a highlighter mark on each term, as strong as it was remembered. */
+/**
+ * The tested page with a highlighter mark on each term, as strong as it was remembered. Once someone
+ * has answered it is at first blank except for the terms that were remembered.
+ */
 export function MarkedPage({
   results,
   imageUrl,
@@ -25,7 +29,10 @@ export function MarkedPage({
 }: MarkedPageProps) {
   // A visitor who has just placed a dot sees it at once.
   const [showGlances, setShowGlances] = useState(highlightAnswerId !== undefined);
-  const [imageFailed, setImageFailed] = useState(imageUrl === null);
+  const [image, setImage] = useState<"loading" | "ready" | "failed">(
+    imageUrl === null ? "failed" : "loading",
+  );
+  const [showsWhole, setShowsWhole] = useState(false);
 
   const targets = results.terms.filter((term) => term.kind === "target");
   const listed = [...targets, ...namedExtras(results.terms)];
@@ -33,7 +40,14 @@ export function MarkedPage({
   const unplacedCount = listed.length - placed.length;
   const linkedTerm = listed.find((term) => term.termId === linkedTermId);
 
-  const marks: HighlightBox[] = placed.map(({ term, box }) => ({
+  const stuck = results.realCount === 0 || image === "failed" ? null : stuckTerms(results.terms);
+  const isWhole = showsWhole || stuck === null;
+  const inView = isWhole ? placed : placed.filter(({ term }) => term.remembered > 0);
+  // Selecting a forgotten term in the list outlines its place on the blank page.
+  const marked = placed.filter((spot) => inView.includes(spot) || spot.term.termId === linkedTermId);
+  const linkedIsBlank = marked.length > inView.length;
+
+  const marks: HighlightBox[] = marked.map(({ term, box }) => ({
     id: term.termId,
     box,
     strength: term.shown === 0 ? 0 : term.remembered / term.shown,
@@ -67,7 +81,7 @@ export function MarkedPage({
     .filter((sentence) => sentence !== null)
     .join(" ");
   // Hiding the samples can leave no dots to draw while the switch is still on.
-  const glancesVisible = showGlances && glances.length > 0;
+  const glancesVisible = isWhole && showGlances && glances.length > 0;
 
   return (
     <figure className="results-page stack stack--tight">
@@ -77,13 +91,19 @@ export function MarkedPage({
         imageUrl={imageUrl ?? undefined}
         imageAlt="The page as reviewers saw it"
         fit="viewport"
-        onImageError={() => setImageFailed(true)}
+        onImageLoad={() => setImage("ready")}
+        onImageError={() => setImage("failed")}
       >
-        <HighlightLayer
-          boxes={marks}
-          description="Highlighter marks on the terms that were remembered. The list of terms gives each count."
-        />
-        {placed.map(({ term, box }) => (
+        {image === "ready" && stuck !== null && (
+          <BlankPaper boxes={stuck.map((term) => term.box)} isOff={isWhole} />
+        )}
+        {marks.length > 0 && (
+          <HighlightLayer
+            boxes={marks}
+            description={`Highlighter marks on the terms that were remembered${isWhole ? "" : ", on a page that is otherwise blank"}. The list of terms gives each count.`}
+          />
+        )}
+        {inView.map(({ term, box }) => (
           <SheetBox key={term.termId} box={box}>
             <button
               type="button"
@@ -102,18 +122,25 @@ export function MarkedPage({
 
       <figcaption className="results-caption stack stack--tight">
         {linkedTerm !== undefined ? (
-          <p>{termReadout(linkedTerm)}</p>
+          <p>
+            {termReadout(linkedTerm)}
+            {linkedIsBlank && " The outline shows where it is on the page."}
+          </p>
         ) : results.realCount === 0 ? (
           <p>
             Each outline is a term from the test. The highlighter fills in as answers arrive.
           </p>
+        ) : stuck?.length === 0 && !isWhole ? (
+          <p>No answer includes any of the terms, so the page is blank.</p>
         ) : (
           <p>
+            {!isWhole && "The page is blank except for what at least one answer includes. "}
             Remembered in <Mark tone="remembered">every answer</Mark> down to{" "}
             <Mark tone="remembered" strength={0.25}>
               a few
             </Mark>
-            . A thin outline means none. Select a mark to see its count, or read it in the list.
+            . {isWhole && "A thin outline means none. "}
+            Select a mark to see its count, or read it in the list.
           </p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}
@@ -124,10 +151,15 @@ export function MarkedPage({
               : `${unplacedCount} terms in the list could not be marked on the image.`}
           </p>
         )}
-        {imageFailed && <p>The page image did not load. The marks still show where each term is.</p>}
+        {image === "failed" && (
+          <p>The page image did not load. The marks still show where each term is.</p>
+        )}
       </figcaption>
 
-      {glances.length > 0 && (
+      {stuck !== null && (
+        <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+      )}
+      {isWhole && glances.length > 0 && (
         <Switch
           label="Show where people say they looked first"
           checked={showGlances}
