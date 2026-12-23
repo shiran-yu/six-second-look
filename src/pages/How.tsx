@@ -28,7 +28,8 @@ export default function How() {
           </p>
           <p>
             The terms come from the resume. Those the job posting also asks for are tested first,
-            and other terms from the page fill the rest. A new version of a page first keeps the terms
+            and other terms from the page fill the rest. A new version of a page is
+            tested first on up to two terms that were absent before and are on it now, then on the terms
             of the one before, where the page still says them. Mixed in are others that we did not find on
             the page. They fit the same job and are of the same kinds: a tool for a tool, an ability for an
             ability, an invented employer for an employer. Among these, tools and certificates
@@ -134,7 +135,7 @@ export default function How() {
             </li>
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to
-              about 40 days. Text you paste is not kept. What we found in it is deleted with the last
+              about 70 days. Text you paste is not kept. What we found in it is deleted with the last
               version of your page that uses it, or after a day if you never finish one.
             </li>
             <li>

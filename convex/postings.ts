@@ -147,9 +147,21 @@ export const request = mutation({
       }
     }
 
-    await enforceLimit(ctx, "readPosting", args.guestKey);
-    const budget = await firecrawlBudget.limit(ctx, "firecrawlPages");
-    if (!budget.ok) throw new ConvexError(CANNOT_READ);
+    try {
+      await enforceLimit(ctx, "readPosting", args.guestKey);
+      const budget = await firecrawlBudget.limit(ctx, "firecrawlPages");
+      if (!budget.ok) throw new ConvexError(CANNOT_READ);
+    } catch (refusal) {
+      // An older reading is better than none, and the page says when it was read.
+      const older = await ctx.db
+        .query("postings")
+        .withIndex("by_urlKey", (range) => range.eq("urlKey", urlKey))
+        .order("desc")
+        .filter((q) => q.eq(q.field("status"), "ready"))
+        .first();
+      if (older === null) throw refusal;
+      return { postingId: older._id };
+    }
 
     const postingId = await ctx.db.insert("postings", { urlKey, url, status: "reading", terms: [] });
     await postingPool.enqueueAction(

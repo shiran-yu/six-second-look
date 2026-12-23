@@ -18,8 +18,8 @@ const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 
 const PAGE_LIFETIME_MS = 30 * DAY;
-// Reused for 7 days, then shown for the 30 days a page lives. A later version can outlive it.
-const POSTING_LIFETIME_MS = 40 * DAY;
+// Long, because an old reading is used again when no new one can be made. A page lives 30 days.
+const POSTING_LIFETIME_MS = 70 * DAY;
 
 const IMAGE_TYPES = ["image/webp", "image/png", "image/jpeg"];
 export const MOST_IMAGE_BYTES = 400 * 1024;

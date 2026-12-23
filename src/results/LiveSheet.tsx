@@ -10,13 +10,15 @@ export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forExample>
 const LABEL_SIZE = 0.066; // a share of the sheet's width
 
 export interface LiveSheetProps {
-  page: LitPage;
+  page: Pick<LitPage, "terms" | "pageWidth" | "pageHeight"> & { isLocked?: boolean };
   /** Only for the owner: the page goes blank here too, and keeps a trace of its print. */
   imageUrl?: string | null;
+  /** Takes the place of the line above the sheet. */
+  caption?: string;
 }
 
 /** An empty sheet on which each term appears near its place as a reader names it. */
-export function LiveSheet({ page, imageUrl = null }: LiveSheetProps) {
+export function LiveSheet({ page, imageUrl = null, caption }: LiveSheetProps) {
   const names = page.terms.map(({ label }) => label).join(", ");
   const placed = page.terms.flatMap(({ termId, label, box }) =>
     box === null ? [] : [{ id: termId, label, box, strength: 1 }],
@@ -27,9 +29,9 @@ export function LiveSheet({ page, imageUrl = null }: LiveSheetProps) {
 
   return (
     <figure className="live-sheet stack stack--tight">
-      <figcaption role="status">{words}</figcaption>
+      <figcaption role="status">{caption ?? words}</figcaption>
       {/* On a photo or a scan no term has a known place, and an empty sheet would say "nothing". */}
-      {(placed.length > 0 || names === "") && (
+      {(placed.length > 0 || names === "" || imageUrl !== null) && (
         <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight} imageUrl={imageUrl ?? undefined}>
           {imageUrl === null ? <StuckLabels {...labels} /> : <BlankPaper {...labels} isOff={false} />}
         </Sheet>

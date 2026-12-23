@@ -224,6 +224,22 @@ const PAGE = `<html><script type="application/ld+json">${JSON.stringify({
     await expect(requestLink(`${LINK}-26`, "guest 26")).rejects.toThrow(CANNOT_READ);
   });
 
+  test("when no page can be read any more, an old reading of the same link is used again", async () => {
+    stubFetch(stubPage);
+    const old = await requestLink(LINK, "one guest");
+    await runScheduled();
+    vi.setSystemTime(Date.now() + 8 * DAY);
+    for (let page = 0; page < 25; page++) await requestLink(`${LINK}-${page}`, `guest ${page}`);
+    expect(await requestLink(LINK, "a judge")).toEqual(old);
+  });
+
+  test("a guest who has read many links is told to paste the text", async () => {
+    stubFetch(stubPage);
+    for (let page = 0; page < 15; page++) await requestLink(`${LINK}-${page}`, "one guest");
+    await expect(requestLink(`${LINK}-16`, "one guest")).rejects.toThrow("Paste the text instead.");
+    await expect(requestLink(`${LINK}-16`, "one guest")).rejects.toThrow("from this network today");
+  });
+
   test("pasted text becomes terms, and the text itself is not stored", async () => {
     const requests = stubFetch(stubPage);
     const { postingId } = await t.mutation(api.postings.paste, {

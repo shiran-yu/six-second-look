@@ -11,7 +11,8 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   uploadPagePerCaller: { kind: "token bucket", rate: 30, period: HOUR },
   uploadPageOverall: { kind: "token bucket", rate: 200, period: HOUR },
 
-  createPagePerCaller: { kind: "token bucket", rate: 30, period: HOUR },
+  // By the day, because each page keeps a picture for 30 days and the free plan stores 1 GB.
+  createPagePerCaller: { kind: "token bucket", rate: 100, period: DAY },
   createPageOverall: { kind: "token bucket", rate: 100, period: HOUR },
 
   beginLookPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
@@ -57,6 +58,11 @@ export type LimitedAction =
   | "renderFilm";
 
 const TOO_MANY_VOICES = "Many people are speaking right now. Type what you remember instead.";
+/** Where there is another way on, a refusal names it. */
+const INSTEAD: Partial<Record<LimitedAction, string>> = {
+  readPosting: "Many links were read from this network today. Paste the text instead.",
+  recordVoice: "Many answers were spoken on this network today. Type what you remember instead.",
+};
 const LONGEST_KEY = 64; // real keys have 32 characters
 
 /**
@@ -76,7 +82,8 @@ export async function enforceLimit(
   const own = await rateLimiter.limit(ctx, `${action}PerCaller`, { key: caller });
   if (!own.ok) {
     throw new ConvexError(
-      `That is a lot of tries in a short time. Try again in ${waitInWords(own.retryAfter)}.`,
+      INSTEAD[action] ??
+        `That is a lot of tries in a short time. Try again in ${waitInWords(own.retryAfter)}.`,
     );
   }
   const shared = await rateLimiter.limit(ctx, `${action}Overall`);

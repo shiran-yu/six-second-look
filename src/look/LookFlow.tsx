@@ -17,6 +17,7 @@ import type { Stretch } from "./onScreen.ts";
 import { Questions } from "./Questions.tsx";
 import { Thanks } from "./Thanks.tsx";
 import type { Reveal } from "./types.ts";
+import { useTimeAfter } from "./useTimeAfter.ts";
 import "./look.css";
 
 // "Now", because the server gives a real person's page again for about a minute only.
@@ -38,7 +39,7 @@ export interface LookFlowProps {
   chooseSlug: () => Promise<string>;
   memory: LookMemory;
   /** The start. `speaks` means that the reader has agreed to say the first answer. */
-  opening: (start: (speaks: boolean) => void, problem: string | null, canSpeak: boolean) => ReactNode;
+  opening: (start: (speaks: boolean) => void, problem: string | null, canSpeak: boolean | undefined) => ReactNode;
   /** Offers one more look after a demo. */
   offersAnother?: boolean;
   /** The room this look is taken in. Everybody types there, because a room is loud. */
@@ -67,7 +68,9 @@ export function LookFlow({
 
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
-  const speechEnabled = useQuery(api.assemblyai.enabled, roomCode === undefined ? {} : "skip") === true;
+  const speech = useQuery(api.assemblyai.enabled, roomCode === undefined ? {} : "skip");
+  const speechEnabled = speech === true;
+  const now = useTimeAfter(look ?? null); // the questions close by themselves
   // Asked for only when there is something to get, because every subscription costs calls.
   const questions = useQuery(
     api.looks.questions,
@@ -162,7 +165,7 @@ export function LookFlow({
   const isTooOld =
     look?.state === "closed" &&
     look.closesAt !== null &&
-    Date.now() > look.closesAt + ANSWER_WINDOW_MS;
+    now > look.closesAt + ANSWER_WINDOW_MS;
   // The ticket is remembered only once the page was on screen, so this person has seen it.
   if (phase.name === "over" && kind === "user" && (isTooOld || look === null)) {
     return (
@@ -200,7 +203,7 @@ export function LookFlow({
     const problem = phase.name === "opening" ? phase.problem : isTooOld ? TOO_OLD : null;
     return (
       <Page title={title} tagline={tagline} width={tagline === undefined ? "text" : "wide"}>
-        {opening((speaks) => void start(speaks), problem, speechEnabled)}
+        {opening((speaks) => void start(speaks), problem, roomCode === undefined ? speech : false)}
       </Page>
     );
   }

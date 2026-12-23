@@ -11,7 +11,8 @@ export interface CoverProps {
   problem: string | null;
   /** `speaks` means that the reader has agreed to say the first answer. */
   onStart: (speaks: boolean) => void;
-  canSpeak: boolean;
+  /** Undefined until the server has said it. Its line is kept free meanwhile. */
+  canSpeak: boolean | undefined;
   /** True on a real person's page, whose owner reads the answer. */
   ownerReads?: boolean;
   /** What lies on the desk beside the paper, or under it on a narrow screen. */
@@ -126,8 +127,13 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
                     </Button>
                     {voice === "refused" && <p role="alert">{NO_MICROPHONE}</p>}
                     <p className="muted look-cover__note">{note}</p>
-                    {canSpeak && voice === "idle" && (
-                      <button type="button" className="look-cover__speak" onClick={() => setVoice("asking")}>
+                    {canSpeak !== false && voice === "idle" && (
+                      <button
+                        type="button"
+                        className="look-cover__speak"
+                        style={canSpeak === undefined ? { visibility: "hidden" } : undefined}
+                        onClick={() => setVoice("asking")}
+                      >
                         Answer the first question by voice
                       </button>
                     )}

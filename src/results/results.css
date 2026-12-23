@@ -194,6 +194,11 @@
   max-width: 15rem;
 }
 
+/* The example has the whole width for its two pages. */
+.results-example .results-sheets > * {
+  max-width: 21rem;
+}
+
 .results-by-term > * + * {
   margin-top: var(--space-2);
 }

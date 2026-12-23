@@ -7,6 +7,8 @@ export interface LinksStepProps {
   slug: string;
   ownerKey: string;
   isNewVersion: boolean;
+  /** The made-up resume, which its owner has not learned by heart. */
+  isExample: boolean;
   onResultsLinkCopied: () => void;
 }
 
@@ -21,7 +23,7 @@ async function copied(link: string): Promise<boolean> {
 
 const COPY_FAILED = "Copying did not work. Select the link and copy it by hand.";
 
-export function LinksStep({ slug, ownerKey, isNewVersion, onResultsLinkCopied }: LinksStepProps) {
+export function LinksStep({ slug, ownerKey, isNewVersion, isExample, onResultsLinkCopied }: LinksStepProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [reviewOutcome, setReviewOutcome] = useState<string | null>(null);
   const [resultsOutcome, setResultsOutcome] = useState<string | null>(null);
@@ -103,6 +105,20 @@ export function LinksStep({ slug, ownerKey, isNewVersion, onResultsLinkCopied }:
           <span role="status">{resultsOutcome}</span>
         </div>
       </section>
+      {isExample && (
+        <section className="stack">
+          <h2>Or be the first reader yourself</h2>
+          <p>
+            This resume is made up, so nobody else is needed. Open the results, then take the look in a
+            second window beside them, and watch your own words arrive.
+          </p>
+          <p>
+            <a href={reviewLink} target="_blank" rel="noreferrer">
+              Take the look in a new window
+            </a>
+          </p>
+        </section>
+      )}
     </div>
   );
 }

@@ -16,7 +16,8 @@ export interface BlankPaperProps extends Omit<StuckLabelsProps, "size"> {
 
 /** A child of Sheet, over the page and its marks: white paper with a trace of the print and the remembered terms. */
 export function BlankPaper({ isOff, size = SIZE_ON_BLANK, ...labels }: BlankPaperProps) {
-  const [isFirst, setIsFirst] = useState(true);
+  // Paper that starts empty has no words to hold back, so the first one shows at once.
+  const [isFirst, setIsFirst] = useState(labels.terms.length > 0);
   useEffect(() => {
     const timer = setTimeout(() => setIsFirst(false), SWEEP_IS_OVER_AFTER_MS);
     return () => clearTimeout(timer);

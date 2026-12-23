@@ -14,7 +14,7 @@ import { ReviewLink } from "../results/ReviewLink.tsx";
 import { problemSentence } from "../results/problem.ts";
 import type { Results as ResultsData } from "../results/types.ts";
 import { siteUrl } from "../session.ts";
-import { Button, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
+import { Button, Link, Page, Skeleton, SlowNote, useLocation, useRouteParam } from "../ui/index.ts";
 
 interface MessageProps {
   heading: string;
@@ -74,6 +74,7 @@ function DemoResults({ slug }: { slug: string }) {
           <Button variant="quiet" to={`/look/${encodeURIComponent(slug)}?again`}>
             Look for six seconds yourself
           </Button>
+          <Link to="/before-and-after">See a changed page compared</Link>
         </div>
       </div>
       <ResultsView
@@ -164,7 +165,27 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
     page.current?.scrollIntoView({ block: "start" });
   };
   const script = verdictFor(results);
-  const reviewLink = <ReviewLink slug={results.slug} isFirstStep={nobodyAnswered} ownerKey={ownerKey} />;
+  const liveReaders = (
+    <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} saysWhatComes={linkComesFirst} />
+  );
+  const newVersion = (
+    <section className="stack">
+      <h2>Changed your page?</h2>
+      <p>
+        Test it again with new people. We ask about the same terms wherever the new page allows it,
+        and show both counts side by side.
+      </p>
+      <div className="cluster">
+        {/* After the #, as in the results link, so the key is never part of a request. */}
+        <Button variant="quiet" to={`/new#${ownerKey}`}>
+          Test a new version
+        </Button>
+        <Link to="/before-and-after">See an example</Link>
+      </div>
+    </section>
+  );
+  const hearIt = script !== null && <HearIt script={script} />;
+  const reviewLink = <ReviewLink slug={results.slug} isFirstStep={linkComesFirst} ownerKey={ownerKey} />;
 
   return (
     <div className="stack stack--loose">
@@ -174,35 +195,40 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
           Keep the address of this page. It is the only way back to your results, and anyone who
           has it can read and delete them.
         </p>
-        {script !== null && <HearIt script={script} />}
-        {linkComesFirst && !nobodyAnswered && (
-          <div>
-            <Button variant="quiet" onClick={showPage}>
-              {answerers(results.realCount, "user")} answered. See what stuck
-            </Button>
+        {!linkComesFirst && hearIt}
+      </div>
+      {/* Nothing new goes above the link, so that it stays under the pointer. */}
+      {linkComesFirst ? (
+        <>
+          <div className="live-row">
+            {reviewLink}
+            <div className="stack stack--loose">
+              {!nobodyAnswered && (
+                <div>
+                  <Button variant="quiet" onClick={showPage}>
+                    {answerers(results.realCount, "user")} answered. See what stuck
+                  </Button>
+                </div>
+              )}
+              {liveReaders}
+            </div>
           </div>
-        )}
-      </div>
-      <div className="live-row">
-        {linkComesFirst && reviewLink}
-        <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} saysWhatComes={linkComesFirst} />
-      </div>
+          {hearIt}
+        </>
+      ) : (
+        liveReaders
+      )}
       <div ref={page} tabIndex={-1} role="group" aria-label="What stuck">
-        <ResultsView results={results} imageUrl={results.imageUrl} ownerKey={ownerKey} />
+        <ResultsView
+          results={results}
+          imageUrl={results.imageUrl}
+          ownerKey={ownerKey}
+          next={nobodyAnswered ? undefined : newVersion}
+        />
       </div>
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
-      <section className="stack">
-        <h2>Changed your page?</h2>
-        <p>
-          Test it again with new people. We ask about the same terms wherever the new page allows it,
-          and show both counts side by side.
-        </p>
-        {/* After the #, as in the results link, so the key is never part of a request. */}
-        <Button variant="quiet" to={`/new#${ownerKey}`}>
-          Test a new version
-        </Button>
-      </section>
+      {nobodyAnswered && newVersion}
       {deletion}
     </div>
   );

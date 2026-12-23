@@ -110,6 +110,13 @@
   }
 }
 
+/* On a very low one the ring goes, because the words already say six seconds. */
+@media (min-width: 56rem) and (min-height: 36.01rem) and (max-height: 44rem) {
+  .look-desk:has(.look-example) .look-cover > .stopwatch {
+    display: none;
+  }
+}
+
 .look-cover__note {
   font-size: 0.9375rem;
 }

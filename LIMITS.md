@@ -25,7 +25,7 @@
 ## Two versions
 
 - **Two versions are meant for different people.** A small difference between them can be chance, and the app does not say which one is better. Someone who saw a version that has since been deleted, or who uses another browser, is not recognised. Someone who saw the new version can still answer the old link, and that answer counts for the old version.
-- **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 40 days, so a late version can lose the posting's name.
+- **A comparison lasts as long as the version before.** That one is deleted 30 days after it was made, and the comparison goes with it. A posting read from a link goes after about 70 days, so a late version can lose the posting's name.
 - **At most two added terms are tested in a new version.** Any others are only recognised when someone names them from memory.
 
 ## Rooms and /both

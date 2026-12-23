@@ -31,13 +31,13 @@
   align-items: start;
 }
 
-.live-row:empty {
-  display: none;
-}
-
 @media (min-width: 56rem) {
-  .live-row:has(> :not(.live-readers)),
-  .live-readers:only-child {
+  .live-row,
+  .live-readers {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .live-row .live-readers {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

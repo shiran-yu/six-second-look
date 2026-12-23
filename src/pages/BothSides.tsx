@@ -4,9 +4,13 @@ import { api } from "../../convex/_generated/api";
 import { chooseDemo } from "../look/demos.ts";
 import { LONGEST_WAIT_MS, glimpseAddress } from "../look/fetchPage.ts";
 import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
+import { cameUp } from "../look/types.ts";
+import type { Reveal } from "../look/types.ts";
+import { useTimeAfter } from "../look/useTimeAfter.ts";
 import { LiveSheet } from "../results/LiveSheet.tsx";
+import { siteUrl } from "../session.ts";
 import { Button, Link, Page, Sheet, Skeleton, SlowNote } from "../ui/index.ts";
-import { ANSWER_WINDOW_MS, STEPS, doneSteps, endOfLook } from "./serverSteps.ts";
+import { STEPS, doneSteps, endOfLook } from "./serverSteps.ts";
 import type { LookState } from "./serverSteps.ts";
 import "./both-sides.css";
 
@@ -51,18 +55,17 @@ function StepSign({ isDone, isNext }: { isDone: boolean; isNext: boolean }) {
   );
 }
 
-/** The time now, looked at again when nobody can answer this look any more. */
-function useTimeAfter(look: LookState | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  const endsAt = look?.state === "closed" && look.closesAt !== null ? look.closesAt + ANSWER_WINDOW_MS : null;
-
-  useEffect(() => {
-    if (endsAt === null) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, endsAt - Date.now()) + 1000);
-    return () => clearTimeout(timer);
-  }, [endsAt]);
-
-  return now;
+/** What the whole answer adds: the terms picked from the list, on a trace of the page. */
+function AnsweredSheet({ reveal }: { reveal: Reveal }) {
+  const terms = reveal.terms.filter((term) => term.kind !== "decoy" && cameUp(term));
+  const named = reveal.terms.filter((term) => term.kind === "target" && term.recalled).length;
+  return (
+    <LiveSheet
+      page={{ ...reveal, terms }}
+      imageUrl={siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`)}
+      caption={`${reveal.hits} of ${reveal.targets} remembered, ${named} of them named from memory.`}
+    />
+  );
 }
 
 /** Names a term only when the reader has named it. */
@@ -85,12 +88,15 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   const [lastLit, setLastLit] = useState(lit ?? null);
   if (lit != null && lit !== lastLit) setLastLit(lit);
   const isDone = look?.state === "answered";
+  const reveal = useQuery(api.looks.reveal, ticket !== null && isDone ? { ticket } : "skip");
   const ending = endOfLook(answered ?? live, ticket !== null, useTimeAfter(look));
   const done = doneSteps(look).length;
 
   return (
     <div className="both-owner">
-      {lastLit !== null ? (
+      {reveal != null ? (
+        <AnsweredSheet reveal={reveal} />
+      ) : lastLit !== null ? (
         <LiveSheet page={lastLit} />
       ) : (
         <figure className="live-sheet stack stack--tight">

@@ -328,6 +328,10 @@ async function bothSides(): Promise<void> {
   await results.waitFor();
   await page.waitForTimeout(1_500);
   await picture(page, "both-answered");
+  // The owner's side ends with the whole answer: also what was picked from the list.
+  const caught = (await reader.getByRole("heading", { name: /You caught/ }).textContent())?.match(/\d+ of \d+/)?.[0];
+  await page.locator(".live-sheet figcaption").getByText(`${caught} remembered`).waitFor();
+  assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".stuck-label").count());
   await noSidewaysScroll(page, "both sides");
   await page.setViewportSize({ width: 320, height: 568 });
   await picture(page, "both-answered-phone", true);
@@ -404,6 +408,7 @@ async function ownPage(): Promise<void> {
   await owner.getByRole("button", { name: "Create the test" }).click();
   await owner.getByRole("heading", { name: "Your page is ready" }).waitFor();
   await picture(owner, "owner-links");
+  assert.equal(await owner.getByText("Or be the first reader yourself").count(), 0, "only for the made-up resume");
   const links = await owner.locator(".new-link").allTextContents();
   const [reviewLink, resultsLink] = links;
   assert.ok(reviewLink !== undefined && resultsLink !== undefined, "both links are shown");
@@ -443,6 +448,7 @@ async function ownPage(): Promise<void> {
   // No reload: the answer has to arrive by itself.
   await owner.getByText(words).waitFor();
   await owner.getByRole("heading", { name: "Named without help" }).waitFor();
+  assert.deepEqual(await copyLink.boundingBox(), copyLinkAt, "the link stays when the answer is in");
   // Half named, so the row says so and the headline does not say that nobody named it.
   const halfNamedRow = owner.locator(".results-term").filter({ hasText: /month-end close/i });
   await halfNamedRow.getByText("1 named part of it").waitFor();
@@ -710,6 +716,7 @@ async function otherScreens(): Promise<void> {
     ["both", "/both"],
     ["room", "/room"],
     ["example", "/results/demo/demo-3"],
+    ["before-and-after", "/before-and-after"],
     ["not-found", "/nothing/here"],
   ] as const) {
     await page.goto(`${site}${path}`);

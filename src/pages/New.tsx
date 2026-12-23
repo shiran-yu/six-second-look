@@ -99,7 +99,7 @@ function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeave
           page from your results.{" "}
           {postingWasPasted
             ? "The posting you pasted goes with the last version that uses it."
-            : "The posting was read from a link and is kept for about 40 days, because others may use the same link."}
+            : "The posting was read from a link and is kept for about 70 days, because others may use the same link."}
         </p>
       </div>
       <div className="stack stack--tight">
@@ -337,6 +337,7 @@ export default function New() {
           slug={created.slug}
           ownerKey={created.ownerKey}
           isNewVersion={isNewVersion}
+          isExample={isExample}
           onResultsLinkCopied={() => setResultsLinkCopied(true)}
         />
       </Page>
@@ -463,7 +464,7 @@ export default function New() {
                 <>
                   <p>
                     {isNewVersion
-                      ? "Terms from the version before come first, where your page still says them, so that the two can be compared. What the posting asks for fills the places left."
+                      ? "Up to two terms that were absent before come first, then those of the version before, where your page still says them, so that the two can be compared. What the posting asks for fills the places left."
                       : "People are tested first on what the posting asks for and your page says. Other terms from your page fill the rest."}
                     {isExample &&
                       (readsLinks

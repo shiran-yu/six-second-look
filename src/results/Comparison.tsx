@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Sheet } from "../ui/index.ts";
 import type { FractionalBox } from "../ui/index.ts";
+import { BlankPaper } from "./BlankPaper.tsx";
 import { StuckLabels } from "./StuckLabels.tsx";
 import { LABEL_SIZE } from "./labelPlaces.ts";
+import { Switch } from "./Switch.tsx";
 import type { Results } from "./types.ts";
 import { comparisonGroups, longDate, nothingToCompare, sheetsWords, stuckTerms } from "./words.ts";
 import type { ComparisonGroup } from "./words.ts";
@@ -29,12 +32,19 @@ export function Comparison({ results }: { results: Results }) {
   );
 }
 
-interface SideBySideProps {
-  results: Results;
-  comparison: Exclude<Results["comparison"], "deleted" | null>;
+type Versions = Exclude<Results["comparison"], "deleted" | null>;
+
+export interface SideBySideProps {
+  results: Pick<Results, "realCount" | "pageWidth" | "pageHeight"> & {
+    summary: Pick<Results["summary"], "realCount" | "roleCorrectCount" | "callYesCount">;
+  };
+  comparison: Omit<Versions, "expiresAt">;
+  /** Only on the example. An owner's key to one version does not open the picture of the other. */
+  images?: { before: string; now: string };
 }
 
-function SideBySide({ results, comparison }: SideBySideProps) {
+export function SideBySide({ results, comparison, images }: SideBySideProps) {
+  const [showsWhole, setShowsWhole] = useState(false);
   const { before, isSameJob, terms } = comparison;
   const now = { ...results.summary, answered: results.realCount };
   const waiting = nothingToCompare(before, now);
@@ -63,9 +73,24 @@ function SideBySide({ results, comparison }: SideBySideProps) {
             role="img"
             aria-label={sheetsWords(stuckBefore.length, stuckNow.length)}
           >
-            <StuckSheet name="Before" page={before} terms={stuckBefore} />
-            <StuckSheet name="Now" page={{ ...results, realCount: now.realCount }} terms={stuckNow} />
+            <StuckSheet
+              name="Before"
+              page={before}
+              terms={stuckBefore}
+              imageUrl={images?.before}
+              showsWhole={showsWhole}
+            />
+            <StuckSheet
+              name="Now"
+              page={{ ...results, realCount: now.realCount }}
+              terms={stuckNow}
+              imageUrl={images?.now}
+              showsWhole={showsWhole}
+            />
           </div>
+          {images !== undefined && (
+            <Switch label="Show the whole pages" checked={showsWhole} onChange={setShowsWhole} />
+          )}
           <figcaption className="muted results-note">
             Only the tested terms that someone remembered, each near its place on the page. The
             stronger the yellow, the larger the share of people who remembered it.
@@ -73,8 +98,8 @@ function SideBySide({ results, comparison }: SideBySideProps) {
         </figure>
       )}
       {wholePage !== undefined && <CountsTable groups={[wholePage]} />}
-      {/* Without the sheets the terms would be nowhere in sight, so the list starts open. */}
-      <details className="results-by-term" open={!hasSheets}>
+      {/* Without the sheets the terms would be nowhere in sight, so the list starts open. On the example too. */}
+      <details className="results-by-term" open={!hasSheets || images !== undefined}>
         <summary>Every tested term, before and now</summary>
         <p className="muted">Remembered terms with the biggest gain come first.</p>
         <CountsTable groups={termGroups} />
@@ -87,28 +112,31 @@ interface StuckSheetProps {
   name: string;
   page: { pageWidth: number; pageHeight: number; realCount: number };
   terms: readonly { label: string; remembered: number; box: FractionalBox }[];
+  imageUrl: string | undefined;
+  showsWhole: boolean;
 }
 
 /** An empty sheet with the remembered terms written where they stand on the page. */
-function StuckSheet({ name, page, terms }: StuckSheetProps) {
+function StuckSheet({ name, page, terms, imageUrl, showsWhole }: StuckSheetProps) {
+  const labels = {
+    terms: terms.map(({ label, remembered, box }) => ({
+      id: label,
+      label,
+      box,
+      strength: remembered / page.realCount,
+    })),
+    pageWidth: page.pageWidth,
+    pageHeight: page.pageHeight,
+    size: LABEL_SIZE,
+  };
   return (
     <div className="stack stack--tight">
       <p>
         <strong>{name}</strong>
         {terms.length === 0 && ": no tested term was remembered"}
       </p>
-      <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight}>
-        <StuckLabels
-          terms={terms.map(({ label, remembered, box }) => ({
-            id: label,
-            label,
-            box,
-            strength: remembered / page.realCount,
-          }))}
-          pageWidth={page.pageWidth}
-          pageHeight={page.pageHeight}
-          size={LABEL_SIZE}
-        />
+      <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight} imageUrl={imageUrl}>
+        {imageUrl === undefined ? <StuckLabels {...labels} /> : <BlankPaper {...labels} isOff={showsWhole} />}
       </Sheet>
     </div>
   );

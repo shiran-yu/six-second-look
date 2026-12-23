@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { AnswersTable } from "./AnswersTable.tsx";
@@ -29,6 +30,8 @@ export interface ResultsViewProps {
   imageUrl: string | null;
   /** Given on the owner's page only. */
   ownerKey?: string;
+  /** What the owner can do with this. Stands under the summary. */
+  next?: ReactNode;
 }
 
 function LookingNow({ page }: { page: { slug: string } | { ownerKey: string } }) {
@@ -36,7 +39,7 @@ function LookingNow({ page }: { page: { slug: string } | { ownerKey: string } })
   return count === 0 ? null : <p className="results-looking">{lookingNowSentence(count)}</p>;
 }
 
-export default function ResultsView({ results, highlightAnswerId, imageUrl, ownerKey }: ResultsViewProps) {
+export default function ResultsView({ results, highlightAnswerId, imageUrl, ownerKey, next }: ResultsViewProps) {
   // The term under the pointer or the focus, shared by the mark on the page and its row.
   const [linkedTermId, setLinkedTermId] = useState<string | null>(null);
   const [sampleChoice, setSampleChoice] = useState<boolean | null>(null);
@@ -98,6 +101,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
         </section>
 
         <Comparison results={results} />
+        {next}
 
         <TermLists
           results={results}
