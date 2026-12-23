@@ -137,6 +137,18 @@ async function look(
     await reader.getByRole("button", { name: "Type instead" }).click();
     assert.equal(await reader.getByLabel("What do you remember?").inputValue(), words);
   }
+  await answerRest(page, name, chips, reader, unpicked);
+  return seconds;
+}
+
+/** From the end of the first answer to the last button. */
+async function answerRest(
+  page: Page,
+  name: string,
+  chips: number,
+  reader: Page | Frame = page,
+  unpicked?: string,
+): Promise<void> {
   await reader.getByRole("button", { name: "Next" }).click();
   await reader.getByRole("radio").first().check();
   await picture(page, `${name}-question-2`);
@@ -152,7 +164,6 @@ async function look(
   await reader.getByRole("button", { name: "Next" }).click();
   await reader.getByRole("radio", { name: "Maybe" }).check();
   await reader.getByRole("button", { name: "Finish" }).click();
-  return seconds;
 }
 
 const browser = await chromium.launch({
@@ -426,6 +437,8 @@ async function ownPage(): Promise<void> {
   await picture(friend, "friend-again");
 
   await newVersion(owner, friend, changedPdf);
+  await owner.goto(resultsLink);
+  await room(owner, named ?? "");
   // The first version still works without the second.
   await owner.goto(resultsLink);
   await owner.getByText(words).waitFor();
@@ -439,6 +452,59 @@ async function ownPage(): Promise<void> {
   assert.equal(await stranger.getByRole("button", { name: "Show me the resume" }).count(), 0);
   await picture(stranger, "stranger-after-delete");
   console.log("own page: created, looked at on a phone, answer arrived live, deleted");
+}
+
+/** Two phones look at the page at the same moment, and the big screen fills in. */
+async function room(screen: Page, named: string): Promise<void> {
+  await screen.getByRole("button", { name: "Show it to a whole room" }).click();
+  await screen.getByText("Nobody is in yet.").waitFor();
+  assert.ok(await screen.getByRole("button", { name: "Start for everyone" }).isDisabled());
+  const address = `${new URL(site as string).origin}/r/${await screen.locator(".room-address b").textContent()}`;
+  const phones = await Promise.all(
+    ["room-one", "room-two"].map((name) =>
+      open(browser, name, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+    ),
+  );
+  for (const phone of phones) {
+    await phone.goto(address);
+    await phone.getByRole("heading", { name: "You are in." }).waitFor();
+  }
+  await screen.getByText("2 people in the room.").waitFor();
+  await picture(screen, "room-open");
+  await picture(phones[0]!, "room-phone-waiting");
+
+  await screen.getByRole("button", { name: "Start for everyone" }).click();
+  const shownAt = await Promise.all(
+    phones.map(async (phone) => {
+      await phone.locator("main img").first().waitFor();
+      return Date.now();
+    }),
+  );
+  const apart = Math.abs(shownAt[0]! - shownAt[1]!) / 1000;
+  assert.ok(apart < 3, `the two phones began ${apart} s apart`);
+  await screen.getByText("Six seconds. Look at your own screen.").waitFor();
+  await Promise.all(
+    phones.map((phone, index) => phone.getByLabel("What do you remember?").fill(index === 0 ? named : `Excel, ${named}`)),
+  );
+  await screen.locator(".highlight").first().waitFor();
+  assert.equal(await screen.getByText(named, { exact: true }).count(), 0, "no word prompts the others");
+  await picture(screen, "room-marks");
+  await answerRest(phones[0]!, "room-one", 2);
+  await screen.getByText("1 done").waitFor();
+  assert.equal(await screen.getByText(named, { exact: true }).count(), 0, "the words wait for everybody");
+  await answerRest(phones[1]!, "room-two", 2);
+  await screen.getByRole("heading", { name: "This is what stuck." }).waitFor();
+  await screen.locator(".room-terms li").filter({ hasText: named }).getByText("2 of 2").waitFor();
+  await screen.waitForTimeout(1_500);
+  await picture(screen, "room-words");
+  await screen.getByRole("switch", { name: "Show the whole page" }).check();
+  await screen.waitForTimeout(1_000);
+  await picture(screen, "room-whole");
+  await screen.getByRole("button", { name: "Close the room" }).click();
+  await screen.getByRole("heading", { name: "This room is closed." }).waitFor();
+  await phones[0]!.goto(address);
+  await phones[0]!.getByRole("heading", { name: "This room is closed." }).waitFor();
+  console.log(`room: two phones saw the page ${apart.toFixed(1)} s apart, the words waited for both, closed`);
 }
 
 /** The owner's page after one answer: blank except for what stuck, then whole. */
@@ -595,6 +661,7 @@ async function otherScreens(): Promise<void> {
     ["new", "/new"],
     ["how", "/how"],
     ["both", "/both"],
+    ["room", "/room"],
     ["example", "/results/demo/demo-1"],
     ["not-found", "/nothing/here"],
   ] as const) {

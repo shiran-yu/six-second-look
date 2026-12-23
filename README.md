@@ -11,6 +11,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 - **Without opening the app:** [a film of 91 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, we chose the answers, and the spoken one is a synthetic voice.
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it. While you write or say what you remember, each term you name lights up there on an empty page, where it stands on the resume. The results follow once you have answered.
+- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, open a room, scan the code and press "Start for everyone". Every phone in the room shows the same page at the same moment, and the big screen fills in as people remember.
 - **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window, keep the results page beside it, and watch the terms light up as you name them.
 - **A new version of it:** press "Test a new version" on the results page. For the made-up resume, download [its new version](public/made-up-resume-2.pdf) and choose that file: it adds NetSuite and Power BI, which the posting asks for. Open the new review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
@@ -35,7 +36,7 @@ Four Convex components, each with one job:
 | Component | Job |
 |---|---|
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
-| `@convex-dev/rate-limiter` | Limits uploads, looks, postings, spoken answers and films |
+| `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings, spoken answers and films |
 | `@convex-dev/aggregate` | Counts finished looks per page |
 | `@convex-dev/workpool` | Reads two postings at a time and retries the ones that fail for a moment |
 
@@ -55,6 +56,10 @@ The example resumes can be looked at again. There one browser is one answer: a n
 What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
 
 "Six seconds" comes from an eye-tracking study whose methods are disputed. Here it is a short, fixed first look, not a claim about how recruiters read. The "How it works" page links the study and a critique.
+
+## A room
+
+`/room` puts one page in front of many people at once ([`convex/rooms.ts`](convex/rooms.ts)). The host's screen shows a code. Phones that open it wait, and one press on the host's screen reaches all of them through the same live query, so they count down together. Each phone then takes an ordinary look with its own ticket. The big screen marks the places of the terms people name. It writes the words only when everyone is done, or when the host asks for them, because words on a screen would prompt whoever is still answering. A room takes 60 people and closes after three hours.
 
 ## The score
 
@@ -93,6 +98,7 @@ The three example resumes, their job postings and their sample answers are inven
 - Firecrawl receives the posting's link and nothing about you.
 - While a reviewer writes or says the first answer, the words go to the server about once a second. It compares them with the terms of the page and stores only which terms were named. That note goes when the answer is in, or within two days.
 - Nothing is heard before the reviewer agrees. Whoever agrees before the look is heard only after the page is gone. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on what those servers receive. It gives no date for deleting it. Typing sends it nothing.
+- A room stores who is in it as the random key of each browser, how far each one is, and which terms they named. The big screen shows counts and no names. All of it is deleted when the host closes the room, or within an hour of its end after three hours. The answers stay with the page, as after any other look.
 - Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 
