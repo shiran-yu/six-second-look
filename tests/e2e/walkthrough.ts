@@ -556,8 +556,9 @@ async function blankResults(owner: Page): Promise<void> {
   await checkLabels(owner, ".results-page .sheet", "on the blank results at 1440 px");
   assert.equal(await owner.getByRole("switch", { name: /looked first/ }).count(), 0);
 
-  // Which terms are tested differs from run to run, so take one that nobody remembered.
-  await owner.locator("ol.results-terms .results-term").filter({ hasText: /\b0 of/ }).last().hover();
+  // The choices come in a random order and the friend picks the first four, so look for a term with no pick.
+  const forgotten = owner.locator(".meter__count", { hasText: /^0 of/ });
+  await owner.locator("ol.results-terms .results-term").filter({ has: forgotten }).last().hover();
   await owner.getByText("The outline shows where it is on the page.").waitFor();
   assert.equal(await missed.count(), 1, "the selected term is outlined on the blank page");
   await owner.waitForTimeout(1_000);
