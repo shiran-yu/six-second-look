@@ -37,6 +37,10 @@
   font-size: clamp(0.875rem, 1.3vw, 1.5rem);
 }
 
+.room-terms .mark {
+  white-space: normal;
+}
+
 .room-terms {
   display: grid;
   gap: var(--space-2);

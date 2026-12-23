@@ -6,7 +6,6 @@ import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { MOST_REMEMBERED_CHARACTERS, litBy, lookByTicket, lookToAnswer } from "./looks.ts";
 import { termsOf } from "./results.ts";
-import { noteInRoom } from "./rooms.ts";
 import { boxValidator } from "./schema.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 
@@ -38,7 +37,6 @@ export const write = mutation({
     // Every write runs the owner's query again, so one that changes nothing is skipped.
     if (isSame && lit.litAt < (look.litAt ?? 0) + STILL_THERE_EVERY_MS) return null;
     await ctx.db.patch("looks", look._id, lit);
-    if (!isSame) await noteInRoom(ctx, look, { termIds: lit.litTermIds });
     return null;
   },
 });

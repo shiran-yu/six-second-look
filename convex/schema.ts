@@ -28,7 +28,7 @@ export const callValidator = v.union(
 
 // How far one person in a room is.
 export const seatStageValidator = v.union(
-  v.literal("waiting"),
+  v.literal("waiting"), // also while the page is on its way
   v.literal("looking"),
   v.literal("writing"),
   v.literal("locked"), // the first answer is in
@@ -112,7 +112,7 @@ export default defineSchema({
     roomId: v.id("rooms"),
     reviewerKey: v.string(),
     stage: seatStageValidator,
-    termIds: v.array(v.id("terms")), // named from memory so far
+    termIds: v.array(v.id("terms")), // named from memory, once the first answer is in
   }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"]),
 
   answers: defineTable({

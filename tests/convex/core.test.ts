@@ -176,6 +176,7 @@ test("nothing about the questions leaks before the look is closed", async () => 
 
   const ticket = await beginLook(t, slug);
   expect(await t.query(api.looks.state, { ticket })).toEqual({
+    kind: "user",
     state: "ready",
     closesAt: null,
     remembered: null,

@@ -58,6 +58,9 @@ export function ReviewLink({ slug, isFirstStep, ownerKey }: ReviewLinkProps) {
         <span role="status">{outcome}</span>
       </div>
       <OpenRoom page={{ ownerKey }}>Show it to a whole room</OpenRoom>
+      <p className="muted">
+        Open the room before you connect the big screen, because this page shows your resume.
+      </p>
     </section>
   );
 }

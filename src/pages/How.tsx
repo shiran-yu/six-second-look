@@ -116,6 +116,11 @@ export default function How() {
               random key in the browser keeps it to one answer per browser.
             </li>
             <li>
+              A room keeps the random key of each browser in it, how far each one is and which terms
+              its first answer named. The big screen shows counts and no names. That goes when the host closes the
+              room, or within an hour after its three hours are over. The answers stay with the page.
+            </li>
+            <li>
               A page you add and its answers are deleted after 30 days, or when you press delete on
               your results page. A new version is stored with a link to the ones before it. Its
               results show the terms and counts of the last one and where its remembered terms stood,

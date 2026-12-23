@@ -37,6 +37,7 @@ export const open = internalMutation({
     const closesAt = openedAt + EXPOSURE_MS;
     await ctx.db.patch("looks", look._id, { state: "open", openedAt, closesAt });
     await ctx.scheduler.runAt(closesAt, internal.looks.close, { lookId: look._id });
+    await noteInRoom(ctx, look, { stage: "looking" });
     return { storageId: resume.pageStorageId };
   },
 });
@@ -75,8 +76,6 @@ export const begin = mutation({
   args: { slug: v.string(), reviewerKey: v.string(), roomCode: v.optional(v.string()) },
   returns: v.object({ ticket: v.string() }),
   handler: async (ctx, { slug, reviewerKey, roomCode }) => {
-    await enforceLimit(ctx, "beginLook", reviewerKey);
-
     const resume = await ctx.db
       .query("resumes")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
@@ -87,6 +86,8 @@ export const begin = mutation({
 
     // Only the newest look can be unanswered, because every new one replaces it.
     const previous = await newestLook(ctx, resume._id, reviewerKey);
+    // Everyone in a room begins at once and would wait for one counter. Joining has counted them.
+    if (roomCode === undefined || previous !== null) await enforceLimit(ctx, "beginLook", reviewerKey);
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
@@ -96,7 +97,10 @@ export const begin = mutation({
       if (isOver && resume.kind === "user") {
         throw new ConvexError(ALREADY_LOOKED);
       }
-      if (previous.state !== "answered") await ctx.db.delete("looks", previous._id);
+      if (previous.state !== "answered") {
+        await noteInRoom(ctx, previous, { stage: "waiting", termIds: [] });
+        await ctx.db.delete("looks", previous._id);
+      }
     }
     for (const earlierId of resume.earlierVersions ?? []) {
       const look = await newestLook(ctx, earlierId, reviewerKey);
@@ -127,6 +131,7 @@ export const state = query({
   returns: v.union(
     v.null(),
     v.object({
+      kind: v.union(v.literal("demo"), v.literal("user")),
       state: v.union(
         v.literal("ready"),
         v.literal("open"),
@@ -140,8 +145,10 @@ export const state = query({
   ),
   handler: async (ctx, { ticket }) => {
     const look = await lookByTicket(ctx, ticket);
-    if (look === null) return null;
+    const resume = look === null ? null : await ctx.db.get("resumes", look.resumeId);
+    if (look === null || resume === null) return null;
     return {
+      kind: resume.kind,
       state: look.state,
       closesAt: look.closesAt ?? null,
       remembered: look.remembered ?? null,

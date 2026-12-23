@@ -486,10 +486,11 @@ async function room(screen: Page, named: string): Promise<void> {
   await Promise.all(
     phones.map((phone, index) => phone.getByLabel("What do you remember?").fill(index === 0 ? named : `Excel, ${named}`)),
   );
-  await screen.locator(".highlight").first().waitFor();
-  assert.equal(await screen.getByText(named, { exact: true }).count(), 0, "no word prompts the others");
-  await picture(screen, "room-marks");
+  await screen.getByText("2 remembering").waitFor();
+  assert.equal(await screen.locator(".highlight").count(), 0, "a guess is not confirmed while it is typed");
   await answerRest(phones[0]!, "room-one", 2);
+  await screen.locator(".highlight").first().waitFor();
+  await picture(screen, "room-marks");
   await screen.getByText("1 done").waitFor();
   assert.equal(await screen.getByText(named, { exact: true }).count(), 0, "the words wait for everybody");
   await answerRest(phones[1]!, "room-two", 2);

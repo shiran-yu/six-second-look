@@ -53,10 +53,19 @@ async function withRoom(kind?: "user" | "demo") {
   return { t, hostKey, code, host, join, begin, start, named };
 }
 
+/** The page goes on screen. */
+async function openLook(t: Awaited<ReturnType<typeof withPage>>, ticket: string) {
+  await t.mutation(internal.looks.open, { ticket });
+}
+
+async function untilClosed(t: Awaited<ReturnType<typeof withPage>>) {
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+}
+
 /** The page has been on screen and the server has closed the look. */
 async function look(t: Awaited<ReturnType<typeof withPage>>, ticket: string) {
-  await t.mutation(internal.looks.open, { ticket });
-  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  await openLook(t, ticket);
+  await untilClosed(t);
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -82,13 +91,16 @@ test("the host sees how far everyone is, and how many named each term", async ()
   await start();
   const ann = await begin("ann");
   const ben = await begin("ben");
+  expect((await host()).stages).toEqual(["waiting", "waiting"]); // the page is on its way
+  await openLook(t, ann.ticket);
+  await openLook(t, ben.ticket);
   expect((await host()).stages).toEqual(["looking", "looking"]);
-  await look(t, ann.ticket);
-  await look(t, ben.ticket);
+  await untilClosed(t);
   expect((await host()).stages).toEqual(["writing", "writing"]);
 
+  // A mark while somebody still writes would tell them that the guess is right.
   await t.mutation(api.live.write, { ticket: ann.ticket, words: "python" });
-  expect(await named()).toEqual({ Python: 1, Terraform: 0 });
+  expect(await named()).toEqual({ Python: 0, Terraform: 0 });
   await t.mutation(api.looks.recall, { ticket: ann.ticket, remembered: "python, helm" });
   await t.mutation(api.looks.recall, { ticket: ben.ticket, remembered: "python and kotlin" });
   expect(await named()).toEqual({ Python: 2, Terraform: 0, Kotlin: 1, Helm: 1 });
@@ -103,6 +115,26 @@ test("the host sees how far everyone is, and how many named each term", async ()
   });
   expect((await host()).stages.toSorted()).toEqual(["done", "locked"]);
   expect((await named()).Python).toBe(2); // the count outlives the look
+});
+
+test("the big screen's address gives nothing away before the start", async () => {
+  const { host, start } = await withRoom();
+  expect(await host()).toMatchObject({ isStarted: false, slug: null, imageUrl: null, terms: [] });
+  await start();
+  const after = await host();
+  expect(after.slug).toBe(SLUG);
+  expect(after.imageUrl).not.toBeNull();
+  expect(after.terms.map(({ label }) => label)).toEqual(["Python", "Terraform"]);
+});
+
+test("a look that another one replaces does not hold the room up", async () => {
+  const { t, host, join, begin, start } = await withRoom("demo");
+  await join("ann");
+  await start();
+  await look(t, (await begin("ann")).ticket);
+  expect((await host()).stages).toEqual(["writing"]);
+  await t.mutation(api.looks.begin, { slug: SLUG, reviewerKey: "ann" }); // the same example, outside
+  expect((await host()).stages).toEqual(["waiting"]);
 });
 
 test("the review link of a real page opens no room", async () => {

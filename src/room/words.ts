@@ -4,7 +4,7 @@ export type Stage = "waiting" | "looking" | "writing" | "locked" | "done";
 
 export const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
 
-/** The people whose first answer is in: the counts on the page are of these. */
+/** The people whose first answer is in. What they named is counted, so every total is of these. */
 export function answeredFirst(stages: readonly Stage[]): number {
   return stages.filter((stage) => stage === "locked" || stage === "done").length;
 }

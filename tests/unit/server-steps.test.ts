@@ -4,10 +4,10 @@ import { demoPages } from "../../shared/demo/pages.ts";
 import { doneSteps, endOfLook, nextStep, secondsLeft } from "../../src/pages/serverSteps.ts";
 import type { LookState } from "../../src/pages/serverSteps.ts";
 
-const opened = { closesAt: 7_500, remembered: null, hasSpoken: false };
+const opened = { kind: "demo" as const, closesAt: 7_500, remembered: null, hasSpoken: false };
 const inOrder: (LookState | null)[] = [
   null,
-  { state: "ready", closesAt: null, remembered: null, hasSpoken: false },
+  { kind: "demo", state: "ready", closesAt: null, remembered: null, hasSpoken: false },
   { ...opened, state: "open" },
   { ...opened, state: "closed" },
   { ...opened, state: "closed", remembered: "Excel" },

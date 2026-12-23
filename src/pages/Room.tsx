@@ -21,8 +21,8 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
     <div className="stack">
       <h1>{wasClosed ? "This room is closed." : "Look together"}</h1>
       <p>
-        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone and
-        sees the same resume at the same moment, for six seconds. The big screen then fills in with
+        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone
+        or a laptop and sees the same resume at the same moment, for six seconds. The big screen then fills in with
         what the room remembers.
       </p>
       <p>To try it alone, use your own phone. A room closes after three hours.</p>
@@ -40,15 +40,15 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
 }
 
 /** The paper before the start: how to get in. */
-function Invitation({ room }: { room: RoomView }) {
-  const address = new URL(`/r/${room.code}`, window.location.origin).href;
+function Invitation({ code }: { code: string }) {
+  const address = new URL(`/r/${code}`, window.location.origin).href;
   return (
-    <Sheet pageWidth={room.pageWidth} pageHeight={room.pageHeight} fit="viewport">
+    <Sheet pageWidth={210} pageHeight={297} fit="viewport">
       <div className="room-invitation">
         <QrCode address={address} />
         <p>Scan this, or open</p>
         <p className="figure room-address">
-          {window.location.host}/r/<b>{room.code}</b>
+          {window.location.host}/r/<b>{code}</b>
         </p>
       </div>
     </Sheet>
@@ -68,9 +68,11 @@ function RoomPaper({ room, hasWords }: PaperProps) {
   const named = room.terms.flatMap(({ termId, label, box, named }) =>
     box === null || named === 0
       ? []
-      : [{ id: termId, label, box, strength: named / Math.max(total, named), note: `${named} of ${Math.max(total, named)}` }],
+      : [{ id: termId, label, box, strength: named / total, note: `${named} of ${total}` }],
   );
-  const imageUrl = room.imageUrl ?? siteUrl(`/api/page?demo=${encodeURIComponent(room.slug)}`);
+  // A blank page would leave out a term without a place, so then the page shows as it is.
+  const canBeBlank = !room.terms.some(({ kind, box, named }) => kind !== "decoy" && named > 0 && box === null);
+  const imageUrl = room.imageUrl ?? siteUrl(`/api/page?demo=${encodeURIComponent(room.slug ?? "")}`);
   const marks = named.map(({ id, box, strength }) => ({ id, box, strength }));
 
   return (
@@ -90,7 +92,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
               : `Yellow marks where ${marks.length} terms stand that somebody has named.`
           }
         />
-        {hasWords && (
+        {hasWords && canBeBlank && (
           <BlankPaper
             terms={named}
             pageWidth={room.pageWidth}
@@ -99,7 +101,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
           />
         )}
       </Sheet>
-      {hasWords && <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />}
+      {hasWords && canBeBlank && <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />}
     </div>
   );
 }
@@ -180,8 +182,10 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
             ) : (
               <>
                 <p>
-                  A mark appears where each term stands that somebody names. The words follow when
-                  everyone is done, so that nobody is prompted.
+                  {room.terms.some(({ box }) => box !== null) &&
+                    "Each answer that comes in marks the places of the terms it names. "}
+                  The words follow when everyone is done, so that nobody is prompted. If somebody
+                  has left, show them now.
                 </p>
                 {answeredFirst(room.stages) > 0 && (
                   <Button variant="quiet" onClick={() => setHasWords(true)}>
@@ -220,7 +224,7 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
           </Button>
         </div>
       </section>
-      {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation room={room} />}
+      {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation code={room.code} />}
     </div>
   );
 }

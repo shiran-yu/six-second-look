@@ -3,6 +3,7 @@
 
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
@@ -100,6 +101,7 @@ export const forReader = query({
   },
 });
 
+/** The big screen. Its address is in sight of the room, so what is on the page comes after the start. */
 export const forHost = query({
   args: { hostKey: v.string() },
   returns: v.union(
@@ -107,11 +109,10 @@ export const forHost = query({
     v.object({
       code: v.string(),
       kind: v.union(v.literal("demo"), v.literal("user")),
-      slug: v.string(),
-      title: v.string(),
+      slug: v.union(v.string(), v.null()),
       pageWidth: v.number(),
       pageHeight: v.number(),
-      imageUrl: v.union(v.string(), v.null()), // null on demos: /api/page?demo= serves those
+      imageUrl: v.union(v.string(), v.null()), // null on demos too: /api/page?demo= serves those
       isStarted: v.boolean(),
       stages: v.array(seatStageValidator), // one for each person
       terms: v.array(
@@ -131,18 +132,19 @@ export const forHost = query({
     const resume = room === null ? null : await ctx.db.get("resumes", room.resumeId);
     if (room === null || resume === null) return null;
     const seats = await seatsOf(ctx, room._id);
+    const isStarted = room.startedAt !== undefined;
+    const terms = isStarted ? await termsOf(ctx, resume._id) : [];
     const namedBy = (termId: Id<"terms">) => seats.filter((seat) => seat.termIds.includes(termId)).length;
     return {
       code: room.code,
       kind: resume.kind,
-      slug: resume.slug,
-      title: resume.roleOptions[resume.roleAnswer] ?? "",
+      slug: isStarted ? resume.slug : null,
       pageWidth: resume.pageWidth,
       pageHeight: resume.pageHeight,
-      imageUrl: resume.kind === "user" ? await ctx.storage.getUrl(resume.pageStorageId) : null,
-      isStarted: room.startedAt !== undefined,
+      imageUrl: isStarted && resume.kind === "user" ? await ctx.storage.getUrl(resume.pageStorageId) : null,
+      isStarted,
       stages: seats.map(({ stage }) => stage),
-      terms: (await termsOf(ctx, resume._id))
+      terms: terms
         .map(({ _id, label, kind, asked, box }) => ({
           termId: _id, label, kind, asked, box: box ?? null, named: namedBy(_id),
         }))
@@ -155,12 +157,13 @@ export const forHost = query({
 export const clearOld = internalMutation({
   args: {},
   returns: v.null(),
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<null> => {
     const old = await ctx.db
       .query("rooms")
       .withIndex("by_expiresAt", (q) => q.lte("expiresAt", Date.now()))
       .take(ROOM_BATCH);
     for (const room of old) await deleteRoom(ctx, room._id);
+    if (old.length === ROOM_BATCH) await ctx.scheduler.runAfter(0, internal.rooms.clearOld, {});
     return null;
   },
 });
@@ -187,7 +190,7 @@ export async function seatToLookFrom(
   if (room.startedAt === undefined) throw new ConvexError("The host has not started yet.");
   const seat = await seatIn(ctx, room._id, reviewerKey);
   if (seat === null) throw new ConvexError("Reload the page to join the room.");
-  await ctx.db.patch("seats", seat._id, { stage: "looking", termIds: [] });
+  await ctx.db.patch("seats", seat._id, { stage: "waiting", termIds: [] });
   return seat._id;
 }
 
