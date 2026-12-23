@@ -8,7 +8,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 
 ## For judges
 
-- **Without opening the app:** [a film of 87 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, we chose the answers, and the spoken one is a synthetic voice.
+- **Without opening the app:** [a film of 91 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, we chose the answers, and the spoken one is a synthetic voice.
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it. While you write or say what you remember, each term you name lights up there on an empty page, where it stands on the resume. The results follow once you have answered.
 - **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window, keep the results page beside it, and watch the terms light up as you name them.

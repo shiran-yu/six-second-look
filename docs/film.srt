@@ -1,63 +1,67 @@
 1
-00:00:08,634 --> 00:00:15,861
+00:00:08,664 --> 00:00:15,231
 You saw it too. Answer along with us.
 
 2
-00:00:15,861 --> 00:00:23,334
+00:00:15,231 --> 00:00:21,717
 Some of these are not on the page.
 
 3
-00:00:24,934 --> 00:00:28,934
+00:00:23,317 --> 00:00:27,317
 This is all that stuck.
 
 4
-00:00:28,934 --> 00:00:31,937
+00:00:27,317 --> 00:00:30,332
 Outlines were missed.
 
 5
-00:00:31,937 --> 00:00:36,937
+00:00:30,332 --> 00:00:35,332
 She runs a restaurant. It was two thirds down.
 
 6
-00:00:36,937 --> 00:00:38,437
+00:00:35,332 --> 00:00:36,832
 Now your own resume.
 
 7
-00:00:38,437 --> 00:00:42,637
+00:00:36,832 --> 00:00:41,032
 Contact details it recognises are covered first.
 
 8
-00:00:42,637 --> 00:00:46,824
+00:00:41,032 --> 00:00:45,254
 What the job posting asks for is tested first.
 
 9
-00:00:46,824 --> 00:00:51,824
+00:00:45,254 --> 00:00:50,254
 On your page, and decoys to catch careless tapping.
 
 10
-00:00:51,824 --> 00:00:55,061
+00:00:50,254 --> 00:00:54,907
 You send a link. Someone takes the look.
 
 11
-00:00:55,061 --> 00:01:02,567
-Answers can be spoken. AssemblyAI writes them down.
+00:00:54,907 --> 00:01:03,116
+Terms light up for you while they are being said.
 
 12
-00:01:02,567 --> 00:01:09,367
+00:01:03,116 --> 00:01:09,916
 You see the answer arrive. Nobody reloads.
 
 13
-00:01:09,367 --> 00:01:16,167
+00:01:09,916 --> 00:01:16,716
 Change the page, test again. Before, and now.
 
 14
-00:01:16,167 --> 00:01:22,349
-The server hands the page out once, then refuses.
+00:01:16,716 --> 00:01:22,095
+Or see both sides at once, on your own.
 
 15
-00:01:22,349 --> 00:01:24,049
-What would they remember of yours?
+00:01:22,095 --> 00:01:26,480
+The server hands the page out once, then refuses.
 
 16
-00:01:24,049 --> 00:01:26,849
+00:01:26,480 --> 00:01:28,180
+What would they remember of yours?
+
+17
+00:01:28,180 --> 00:01:30,980
 lovely-lion-470.convex.site
