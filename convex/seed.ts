@@ -145,7 +145,7 @@ export const clearRealAnswers = internalMutation({
       for (const answer of real) {
         await uncountFinishedLook(ctx, answer);
         await ctx.db.delete("answers", answer._id);
-        if (answer.lookId !== undefined) await deleteLook(ctx, answer.lookId);
+        if (answer.lookId !== undefined) await ctx.db.delete("looks", answer.lookId);
       }
       if (real.length === ANSWER_BATCH) mayHaveMore = true;
     }
