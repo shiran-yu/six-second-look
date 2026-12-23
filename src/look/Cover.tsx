@@ -23,25 +23,46 @@ export interface CoverProps {
 export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, ownerReads = false, children }: CoverProps) {
   const [voice, setVoice] = useState<"idle" | "asking" | "opening" | "refused">("idle");
   const voiceHeading = useRef<HTMLHeadingElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  const hasAsked = useRef(false);
+  const request = useRef(0); // goes up when the reader turns back, so a late yes starts nothing
 
   // The button that was pressed is gone, so focus moves to what took its place.
   useEffect(() => {
-    if (voice === "asking") voiceHeading.current?.focus();
+    if (voice === "asking") {
+      hasAsked.current = true;
+      voiceHeading.current?.focus();
+    } else if (hasAsked.current && voice !== "opening") {
+      choices.current?.querySelector("button")?.focus();
+    }
   }, [voice]);
+
+  useEffect(
+    () => () => {
+      request.current++;
+    },
+    [],
+  );
 
   const isAsking = voice === "asking" || voice === "opening";
 
   // The browser asks for the microphone now, so that nothing stands between the look and the answer.
   const allowAndStart = async () => {
+    const thisRequest = ++request.current;
     setVoice("opening");
     try {
       const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
       for (const track of microphone.getTracks()) track.stop(); // off during the look
     } catch {
-      setVoice("refused");
+      if (thisRequest === request.current) setVoice("refused");
       return;
     }
-    onStart(true);
+    if (thisRequest === request.current) onStart(true);
+  };
+
+  const typeInstead = () => {
+    request.current++;
+    setVoice("idle");
   };
 
   return (
@@ -76,7 +97,7 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
               </h1>
             </div>
           )}
-          <div className="stack stack--tight">
+          <div ref={choices} className="stack stack--tight">
             <p className="look-cover__note look-cover__turn">
               Turn your phone sideways first. The page is larger that way. Unlock rotation if it
               does not turn.
@@ -90,7 +111,7 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, owne
                 <Button size="large" busy={voice === "opening"} onClick={() => void allowAndStart()}>
                   Agree and start
                 </Button>
-                <Button variant="quiet" onClick={() => setVoice("idle")}>
+                <Button variant="quiet" onClick={typeInstead}>
                   I would rather type
                 </Button>
               </div>

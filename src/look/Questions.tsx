@@ -196,6 +196,7 @@ export function Questions({
               onWords={(words) => setRemembered(words.slice(0, LONGEST_MEMORY))}
               onBusy={setVoiceBusy}
               startsAtOnce={speaksFirst}
+              hasSpoken={hasSpoken}
             />
           )}
         </>

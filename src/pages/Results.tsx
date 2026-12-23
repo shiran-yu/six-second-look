@@ -102,12 +102,26 @@ function LiveReaders({ ownerKey }: { ownerKey: string }) {
 
   const here = pages.filter((page) => now <= page.activeAt + READER_LEFT_AFTER_MS);
   if (here.length === 0) return null;
+  const writing = here.filter((page) => !page.isLocked).length;
+  const count = writing || here.length;
+  const people = count === 1 ? "Someone" : `${count} people`;
   return (
     <section className="stack">
-      <h2>
-        {here.length === 1 ? "Someone is" : `${here.length} people are`} remembering your page
-      </h2>
-      <p>Terms from your page appear here as they name them, before they see any list.</p>
+      {writing > 0 ? (
+        <>
+          <h2>
+            {people} {count === 1 ? "is" : "are"} remembering your page
+          </h2>
+          <p>Terms from your page appear here as they name them, before they see any list.</p>
+        </>
+      ) : (
+        <>
+          <h2>
+            {people} {count === 1 ? "has" : "have"} answered from memory
+          </h2>
+          <p>They are at the other questions now.</p>
+        </>
+      )}
       <div className="cluster live-sheets">
         {here.map((page) => (
           <LiveSheet key={page.lookId} page={page} />

@@ -36,6 +36,8 @@ export interface VoiceNoteProps {
   onBusy: (busy: boolean) => void;
   /** The person agreed before the look, so the microphone opens at once. */
   startsAtOnce: boolean;
+  /** The server has counted a spoken answer for this look, so it would refuse another. */
+  hasSpoken: boolean;
 }
 
 type Stage =
@@ -48,7 +50,7 @@ type Stage =
   | { name: "failed"; problem: string; again: boolean }; // again: the one spoken answer is not used up
 
 /** One spoken answer per look. The words land in the text field, where they can be corrected. */
-export function VoiceNote({ ticket, typed, onWords, onBusy, startsAtOnce }: VoiceNoteProps) {
+export function VoiceNote({ ticket, typed, onWords, onBusy, startsAtOnce, hasSpoken }: VoiceNoteProps) {
   const [stage, setStage] = useState<Stage>(startsAtOnce ? { name: "opening" } : { name: "idle" });
   const hasStarted = useRef(false);
   const listening = useRef<Listening | null>(null);
@@ -153,7 +155,7 @@ export function VoiceNote({ ticket, typed, onWords, onBusy, startsAtOnce }: Voic
 
   return (
     <div ref={block} className="look-focus stack stack--tight" tabIndex={-1}>
-      {(stage.name === "idle" || (stage.name === "failed" && stage.again)) && (
+      {!hasSpoken && (stage.name === "idle" || (stage.name === "failed" && stage.again)) && (
         <Button variant="quiet" onClick={() => setStage({ name: "asking" })}>
           Say it instead
         </Button>

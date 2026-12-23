@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T03:08:47Z
+- **Last updated:** 2026-12-23T05:26:00Z
 
 ## Partner evidence
 
@@ -123,13 +123,13 @@ entry). Offline, the screens say they are waiting (`src/ui/SlowNote.tsx`).
 ### 2026-12-23 - 2b7119a: what one visitor alone could not see
 `/both` shows both ends of a test at once, from the live state of the look
 (`src/pages/BothSides.tsx`). Spoken answers appear while the person speaks: the
-browser streams to AssemblyAI's EU servers with a token from `speech.start`
+browser streams to AssemblyAI's EU servers with a token from `assemblyai.start`
 (`convex/assemblyai.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
 of two versions open blank except for what stuck (`src/results/MarkedPage.tsx`,
 `src/results/Comparison.tsx`). Half-named terms are shown as such
 (`shared/terms.ts`).
 
-### 2026-12-23 - @@SHA: the owner watches a memory being written
+### 2026-12-23 - f5b005a: the owner watches a memory being written
 The words of the first answer go to a mutation about once a second. It stores
 which terms they name, never the words, and the owner's page lights them up by a
 live query (`convex/live.ts`, `src/results/LiveSheet.tsx`). A reader can agree to
