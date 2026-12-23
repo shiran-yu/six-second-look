@@ -241,12 +241,22 @@
 }
 
 .look-questions {
-  --sheet-reserve: 21rem;
+  --sheet-reserve: 24rem;
 }
 
 @media (min-width: 56rem) {
   .look-questions {
     --sheet-reserve: 25.5rem;
+    width: 100%;
+    max-width: 55rem;
+    margin-inline: auto;
+    padding-inline-start: 5rem; /* the clock and the gap, so the paper stays where the resume was */
+  }
+
+  .look-emptied > * {
+    width: 100%;
+    max-width: 32rem;
+    margin-inline: auto;
   }
 }
 
@@ -288,8 +298,9 @@
   box-shadow: inset 4px 0 0 var(--ink);
 }
 
-/* White paper on white paper. */
+/* White paper on white paper. Small enough that Next stays in view, also in the frame of /both. */
 .look-emptied .sheet {
+  width: min(100%, max(11rem, calc((100dvh - var(--sheet-reserve)) * var(--page-ratio))));
   border-color: var(--paper-edge);
   box-shadow: none;
 }
@@ -360,7 +371,7 @@
   --sheet-reserve: 14rem;
 }
 
-/* Four lines on a phone and two beside the lists, so nothing below moves when the page is shown whole. */
+/* Four lines on a phone and two beside the list, so that little moves when the page is shown whole. */
 .look-result__caption {
   min-height: 6em;
 }
@@ -382,10 +393,6 @@
   }
 }
 
-.look-tally h2 {
-  font-size: var(--size-lede);
-}
-
 /* The sign of a missed term on the whole page. */
 .look-tally__open {
   padding: 0.05em 0.3em;
@@ -400,8 +407,7 @@
 
 .look-lists dt {
   margin-bottom: var(--space-1);
-  font-size: var(--size-small);
-  color: var(--ink-soft);
+  font-weight: 680;
 }
 
 .look-reveal .look-everyone {
@@ -412,10 +418,4 @@
 
 .look-how__next {
   gap: var(--space-4);
-}
-
-.look-how .look-lists dt {
-  font-size: inherit;
-  font-weight: 680;
-  color: inherit;
 }

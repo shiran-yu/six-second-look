@@ -6,27 +6,9 @@ import { LONGEST_WAIT_MS, glimpseAddress } from "../look/fetchPage.ts";
 import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
 import { LiveSheet } from "../results/LiveSheet.tsx";
 import { Button, Link, Page, Sheet, Skeleton, SlowNote } from "../ui/index.ts";
-import { ANSWER_WINDOW_MS, STEPS, doneSteps, endOfLook, secondsLeft } from "./serverSteps.ts";
+import { ANSWER_WINDOW_MS, STEPS, doneSteps, endOfLook } from "./serverSteps.ts";
 import type { LookState } from "./serverSteps.ts";
 import "./both-sides.css";
-
-/** Not read aloud: it changes every second, and the step before it says what happens. */
-function TimeLeft({ closesAt }: { closesAt: number }) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(timer);
-  }, []);
-
-  const seconds = secondsLeft(closesAt, now);
-  if (seconds === null) return null;
-  return (
-    <span className="figure" aria-hidden="true">
-      {seconds} s left
-    </span>
-  );
-}
 
 /** Sends the request for the page once more, with the ticket that was used. */
 function AskAgain({ ticket }: { ticket: string }) {
@@ -60,9 +42,9 @@ function AskAgain({ ticket }: { ticket: string }) {
   );
 }
 
-function StepSign({ isDone, isNow }: { isDone: boolean; isNow: boolean }) {
+function StepSign({ isDone, isNext }: { isDone: boolean; isNext: boolean }) {
   return (
-    <svg className={isDone ? "both-sign is-done" : isNow ? "both-sign is-now" : "both-sign"} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={isDone ? "both-sign is-done" : isNext ? "both-sign is-next" : "both-sign"} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="11" />
       {isDone && <path d="M7 12.5l3.5 3.5L17 9" />}
     </svg>
@@ -120,17 +102,14 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
         <div className="stack">
           <ol className="both-steps" role="list">
             {STEPS.map((step, index) => {
-              const isNow = index === done && ending === null;
+              const isNext = index === done && ending === null;
               return (
-                <li key={step} className={index < done || isNow ? "is-near" : undefined}>
-                  <StepSign isDone={index < done} isNow={isNow} />
+                <li key={step} className={index < done ? "is-done" : undefined}>
+                  <StepSign isDone={index < done} isNext={isNext} />
                   <span>
                     {index < done && <span className="visually-hidden">Done: </span>}
-                    {isNow && <span className="visually-hidden">Now: </span>}
+                    {isNext && <span className="visually-hidden">Next: </span>}
                     {step}
-                    {index === 1 && look?.state === "open" && look.closesAt !== null && (
-                      <TimeLeft closesAt={look.closesAt} />
-                    )}
                   </span>
                 </li>
               );
@@ -139,7 +118,7 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
           <p role="status" className="visually-hidden">
             {done > 0 && `Done: ${STEPS[done - 1]}`}
           </p>
-          {ending !== null && <p>{ending}</p>}
+          <p role="status">{ending}</p>
         </div>
       </div>
       {/* After the first answer, so that the page it is written on stays in view until then. */}

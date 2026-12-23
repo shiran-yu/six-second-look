@@ -44,13 +44,14 @@
   font-size: 1.75em;
 }
 
-.room-terms .mark {
-  white-space: normal;
+/* The type grows with the screen here too. A long term may take two lines, and its yellow with it. */
+.room .tally__group,
+.room .tally__fate {
+  font-size: 1em;
 }
 
-.room-terms {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
+.room .tally .mark {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
 }

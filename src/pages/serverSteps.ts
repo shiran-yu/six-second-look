@@ -24,10 +24,3 @@ export function endOfLook(look: LookState | null | undefined, hasTicket: boolean
 }
 
 export const ANSWER_WINDOW_MS = 15 * 60_000; // as on the server
-const LONGEST_LOOK_S = 8; // the server closes a look after 7.5 seconds
-
-/** Whole seconds until the server closes the look, or null when this device's clock is off. */
-export function secondsLeft(closesAt: number, now: number): number | null {
-  const seconds = Math.ceil((closesAt - now) / 1000);
-  return seconds >= 1 && seconds <= LONGEST_LOOK_S ? seconds : null;
-}

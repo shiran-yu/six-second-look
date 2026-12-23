@@ -37,12 +37,7 @@
   color: var(--ink-soft);
 }
 
-.both-steps .figure {
-  display: block;
-  font-weight: 400;
-}
-
-.both-steps li.is-near {
+.both-steps li.is-done {
   font-weight: 680;
   color: var(--ink);
 }
@@ -56,7 +51,7 @@
   stroke-width: 2;
 }
 
-.both-sign.is-now {
+.both-sign.is-next {
   stroke: var(--ink);
 }
 
@@ -78,7 +73,9 @@
 @media (min-width: 56rem) {
   .both-owner {
     /* The sheet's own width, as in live-sheet.css. */
-    grid-template-columns: min(22rem, max(15rem, calc((100svh - 24rem) * 210 / 297))) minmax(8rem, 1fr);
+    grid-template-columns:
+      minmax(0, min(22rem, max(15rem, calc((100svh - 24rem) * 210 / 297))))
+      minmax(8rem, 1fr);
   }
 
   .both-steps {

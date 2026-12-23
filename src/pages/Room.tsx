@@ -129,32 +129,43 @@ function RoomPaper({ room, hasWords }: PaperProps) {
 function Outcome({ room }: { room: RoomView }) {
   const total = answeredFirst(room.stages);
   const onPage = room.terms.filter(({ kind }) => kind !== "decoy");
-  const named = onPage.filter((term) => term.named > 0).sort((one, other) => other.named - one.named);
-  const missed = onPage.filter((term) => term.named === 0);
+  const ranked = [...onPage].sort((one, other) => other.named - one.named);
+  const groups = [
+    { heading: "The job asks for these", terms: ranked.filter((term) => term.asked) },
+    { heading: "Also on the page", terms: ranked.filter((term) => !term.asked) },
+  ].filter(({ terms }) => terms.length > 0);
   const invented = room.terms.filter(({ kind }) => kind === "decoy");
 
   return (
     <>
-      {named.length === 0 ? (
+      {ranked.every((term) => term.named === 0) ? (
         <p className="lede">Nobody named any of the terms in full.</p>
       ) : (
-        <div className="stack stack--tight">
-          <h2>Named from memory</h2>
-          <ul className="room-terms">
-            {named.map(({ termId, label, named }) => (
-              <li key={termId}>
-                <Mark tone="remembered">{label}</Mark> {named} of {total}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <h2>Named from memory</h2>
       )}
-      {missed.length > 0 && (
-        <div className="stack stack--tight">
-          <h2>On the page, and nobody named it</h2>
-          <p>{missed.map(({ label, asked }) => (asked ? `${label} (the job asks for it)` : label)).join(", ")}</p>
-        </div>
-      )}
+      <div className="tally on-paper stack">
+        {groups.map(({ heading, terms }) => (
+          <div key={heading}>
+            <h3 className="tally__group">{heading}</h3>
+            <ul className="tally__rows" role="list">
+              {terms.map(({ termId, label, named }) => (
+                <li key={termId} className="tally__row">
+                  {named > 0 ? (
+                    <Mark tone="remembered" strength={named / total}>
+                      {label}
+                    </Mark>
+                  ) : (
+                    <span>{label}</span>
+                  )}
+                  <span className="tally__fate">
+                    {named} of {total}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
       {invented.length > 0 && (
         <div className="stack stack--tight">
           <h2>Named, and never on the page</h2>

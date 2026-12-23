@@ -29,7 +29,7 @@ function wrongPickWords(hits: number, falseAlarms: number): string {
   return `${claimed} ${falseAlarms} that ${falseAlarms === 1 ? "was" : "were"} never there.`;
 }
 
-/** The same as a headline short enough for one line. */
+/** How many tested terms this person caught, as a short headline. */
 export function verdictWords({ hits, targets }: Omit<OwnNumbers, "falseAlarms">): string {
   const caught = hits === 0 ? `none of ${targets}` : hits === targets ? `all ${targets}` : `${hits} of ${targets}`;
   return `You caught ${caught}.`;
@@ -98,8 +98,8 @@ export function notReachedWords(count: number): string | null {
   return `${terms} never on your screen. The score still counts ${them} as not remembered.`;
 }
 
-// Below this many real answers the reveal of an example does not show those of others, and the
-// results of an example leave its page whole.
+// Below this many real answers the reveal of an example does not show those of others, and its
+// results are a preview with samples.
 export const FEWEST_ANSWERS_FOR_REVEAL = 3;
 
 /** On the reveal of an example, instead of results that rest on one or two answers. Null from three on. */

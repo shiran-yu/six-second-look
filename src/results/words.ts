@@ -29,7 +29,7 @@ export type Totals = {
   terms: readonly TermCounts[];
 };
 
-// Below this many real answers the view gives counts only and says the numbers are small.
+// Below this many real answers the view gives counts only and says that one more can change them.
 export const FEWEST_ANSWERS_FOR_PERCENTAGES = 5;
 
 /** "3 people", or "3 answers" on a demo, where one person can answer from two browsers. */

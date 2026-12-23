@@ -30,7 +30,7 @@
   animation: results-line 1000ms linear 700ms backwards;
 }
 
-/* On the first sweep each word waits for the line. A term that comes later does not. */
+/* On the first sweep each word waits for the line. A term that comes after the sweep does not. */
 .results-blank--first .stuck-label {
   animation-delay: calc(700ms + var(--y) * 1000ms);
 }
@@ -46,7 +46,7 @@
 
 @keyframes results-line {
   0% {
-    top: 0;
+    top: -3px;
     opacity: 0;
   }
   1%,

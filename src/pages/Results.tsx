@@ -64,8 +64,8 @@ function DemoResults({ slug }: { slug: string }) {
         <h1 className="lede">Example results: {results.title}</h1>
         <p>
           {results.realCount === 0
-            ? "The resume is made up, and so is every answer below. Yours would be the first real one."
-            : "The resume is made up. The grey answers are samples, and the others come from visitors to this site."}
+            ? "The resume is made up. No visitor has answered yet, so yours would be the first real answer."
+            : "The resume is made up. The real answers come from visitors to this site."}
         </p>
         {missedFacts[slug] !== undefined && <p>What a quick look misses here: {missedFacts[slug]}</p>}
         <div className="cluster">

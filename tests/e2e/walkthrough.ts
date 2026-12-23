@@ -275,7 +275,7 @@ async function demo(): Promise<void> {
   console.log("demo: terms below the window are shown as not reached");
 }
 
-/** One visitor sees the look and, beside it, what the server does and then the owner's results. */
+/** One visitor sees the look and, beside it, what the server does and what lights up for the owner. */
 async function bothSides(): Promise<void> {
   const page = await open(browser, "both");
   await page.addInitScript(
@@ -294,12 +294,12 @@ async function bothSides(): Promise<void> {
   await picture(page, "both-start");
 
   const results = page.getByRole("link", { name: "See the results of this page" });
-  const step = (state: "Done" | "Now", label: string) =>
+  const step = (state: "Done" | "Next", label: string) =>
     page.locator(".both-steps li").filter({ hasText: `${state}: ${label}` }).waitFor();
   const askAgain = page.getByRole("button", { name: "Ask for the page again" });
   const watchServer = async () => {
     await step("Done", "Page handed out, once");
-    await step("Now", "Look closed by the server");
+    await step("Next", "Look closed by the server");
     assert.equal(await askAgain.count(), 0, "nothing to ask for while the look is open");
     await picture(page, "both-open");
     await step("Done", "Look closed by the server");
@@ -517,7 +517,7 @@ async function room(screen: Page, named: string): Promise<void> {
   assert.equal(await screen.getByText(named, { exact: true }).count(), 0, "the words wait for everybody");
   await answerRest(phones[1]!, "room-two", 2);
   await screen.getByRole("heading", { name: "This is what stuck." }).waitFor();
-  await screen.locator(".room-terms li").filter({ hasText: named }).getByText("2 of 2").waitFor();
+  await screen.locator(".room .tally__row").filter({ hasText: named }).getByText("2 of 2").waitFor();
   await screen.waitForTimeout(3_000);
   await picture(screen, "room-words");
   await checkLabels(screen, ".room .sheet", "on the big screen");

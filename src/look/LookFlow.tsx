@@ -207,7 +207,7 @@ export function LookFlow({
 
   if (look?.state === "closed" && ticket !== null) {
     return (
-      <Page title={title} minimal>
+      <Page title={title} width="wide" minimal>
         <Questions
           key={ticket}
           ticket={ticket}
@@ -242,7 +242,7 @@ export function LookFlow({
   }
 
   return (
-    <Page title={title} minimal>
+    <Page title={title} width="wide" minimal>
       <div className="look-closing stack stack--tight">
         <p className="title" role="status">
           Closing the file

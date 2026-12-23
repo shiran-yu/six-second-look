@@ -101,10 +101,6 @@
   border-radius: 0;
 }
 
-.tally .meter__count {
-  font-size: 1rem;
-}
-
 .results-missing {
   padding: 0;
   list-style: none;
@@ -166,7 +162,18 @@
   white-space: normal;
 }
 
+/* While the place of a forgotten term is shown, the words written over it step back. */
+.results-page .sheet:has(> .sheet__box .results-spot) .results-blank:not(.results-blank--off) .stuck-label {
+  opacity: 0.3;
+}
+
 @media (max-width: 30rem) {
+  .results-answers th {
+    white-space: normal;
+    overflow-wrap: normal;
+    letter-spacing: 0;
+  }
+
   .results-answers th,
   .results-answers td {
     padding-inline: var(--space-1);

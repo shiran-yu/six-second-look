@@ -73,6 +73,7 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
     { heading: "The job asks for these", terms: targets.filter((term) => term.asked) },
     { heading: `Also on ${page === "this page" ? "the page" : page}`, terms: targets.filter((term) => !term.asked) },
   ].filter(({ terms }) => terms.length > 0);
+  const hasAnswers = results.realCount > 0 || (showSamples && results.sampleCount > 0);
   const linkedRow = (termId: string) => ({
     className: termId === linkedTermId ? "results-term is-linked" : "results-term",
     onPointerEnter: () => onLink(termId),
@@ -120,19 +121,17 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
       {missingComesFirst && missing}
 
       <section className="tally on-paper stack">
-        <h3>What was remembered</h3>
-        {results.realCount === 0 && !(showSamples && results.sampleCount > 0) ? (
-          <p>No answers yet.</p>
-        ) : (
+        <h3>{hasAnswers ? "What was remembered" : "The terms we test"}</h3>
+        {hasAnswers && (
           <p className="tally__fate">
-            Most remembered first. A pick from the list can be a good guess.
+            In each group, the most remembered comes first. A pick from the list can be a good guess.
             {someInPart && " A term named only in part does not count."}
             {someNotReached &&
               " Some terms were never on someone's screen. The score still counts them as not remembered."}
             {isPreview &&
               showSamples &&
               results.realCount > 0 &&
-              " A yellow strip is a term that a real answer remembered. Where there is none, no real answer did."}
+              " Where a term has no yellow strip, no real answer remembered it."}
           </p>
         )}
         {groups.map(({ heading, terms }) => (

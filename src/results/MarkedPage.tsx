@@ -172,7 +172,7 @@ export function MarkedPage({
         )}
         {linkedBlanks.length > 0 && (
           <HighlightLayer
-            boxes={linkedBlanks.map(markOf)}
+            boxes={linkedBlanks.map((spot) => ({ ...markOf(spot), label: undefined }))}
             description="An outline where the selected term is on the page."
           />
         )}

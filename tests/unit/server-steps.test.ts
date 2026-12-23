@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
-import { STEPS, doneSteps, endOfLook, secondsLeft } from "../../src/pages/serverSteps.ts";
+import { STEPS, doneSteps, endOfLook } from "../../src/pages/serverSteps.ts";
 import type { LookState } from "../../src/pages/serverSteps.ts";
 
 const opened = { kind: "demo" as const, closesAt: 7_500, remembered: null, hasSpoken: false };
@@ -31,14 +31,6 @@ test("the steps name no term of an example", () => {
   for (const { label } of demoPages.flatMap((page) => page.terms)) {
     assert.ok(!STEPS.join(" ").includes(label), label);
   }
-});
-
-test("the time left is shown only when this device's clock makes sense", () => {
-  assert.equal(secondsLeft(7_500, 0), 8);
-  assert.equal(secondsLeft(7_500, 6_600), 1);
-  assert.equal(secondsLeft(7_500, 7_500), null);
-  assert.equal(secondsLeft(7_500, -60_000), null);
-  assert.equal(secondsLeft(7_500, 60_000), null);
 });
 
 test("a look that was replaced or never answered says so", () => {

@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import type { AnswerRow } from "./types.ts";
 
 const callWords = { yes: "Yes", maybe: "Maybe", no: "No" } as const;
-const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const dayOfYear = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 // Kept short so that five columns fit a phone: the time today, the day before that.
