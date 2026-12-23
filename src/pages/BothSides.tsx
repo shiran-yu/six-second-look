@@ -109,14 +109,15 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
           </li>
         )}
       </ol>
+      {/* After the first answer, so that the page it is written on stays in view until then. */}
+      {ticket !== null && (look?.state === "answered" || (isAnswering && look.remembered !== null)) && (
+        <AskAgain ticket={ticket} />
+      )}
       {isAnswering && lit != null && (
         <section className="stack stack--tight">
           <h3>What the reader names, live</h3>
           <LiveSheet page={lit} />
         </section>
-      )}
-      {ticket !== null && (isAnswering || look?.state === "answered") && (
-        <AskAgain ticket={ticket} />
       )}
       {look?.state === "answered" && (
         <iframe
