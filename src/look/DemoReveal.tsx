@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { BlankPaper } from "../results/BlankPaper.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Mark, Sheet, Skeleton } from "../ui/index.ts";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { blankPath, notReachedWords, pageWords, placeOnPage, verdictWords } from "./words.ts";
+import { notReachedWords, pageWords, placeOnPage, tooFewAnswersWords, verdictWords } from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -54,8 +55,8 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const canBlank = image !== "failed" && stuck.length === remembered.length + extras.length;
   const isWhole = showsWhole || !canBlank;
   const shownMarks = isWhole ? marks : stuck;
-  const isFirstAnswer =
-    results?.realCount === 1 && results.answers.some((row) => row.answerId === reveal.answerId);
+  const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
+  const tooFewAnswers = results == null ? null : tooFewAnswersWords(results.realCount, isAmongAnswers);
 
   return (
     <div className="stack look-reveal">
@@ -180,14 +181,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             onImageError={() => setImage("failed")}
           >
             {image === "ready" && canBlank && (
-              <svg
-                className={isWhole ? "look-blank look-blank--off" : "look-blank"}
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d={blankPath(stuck.map((mark) => mark.box))} fillRule="evenodd" />
-              </svg>
+              <BlankPaper boxes={stuck.map((mark) => mark.box)} isOff={isWhole} />
             )}
             {image !== "loading" && shownMarks.length > 0 && (
               <HighlightLayer
@@ -230,14 +224,12 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       </section>
 
       <section className="stack look-everyone">
-        <h2 className="title">
-          {results?.realCount === 0 ? "What results look like" : "Everyone who looked at this page"}
-        </h2>
+        <h2 className="title">Everyone who looked at this page</h2>
         {results === undefined && <Skeleton lines={5} />}
         {results === null && <p>The results of this page are not available.</p>}
-        {isFirstAnswer && (
+        {tooFewAnswers !== null && (
           <>
-            <p>You are the first to answer this page. New answers appear here live.</p>
+            <p>{tooFewAnswers}</p>
             <p>
               <Link to={`/results/demo/${encodeURIComponent(reveal.slug)}`}>
                 See the results of this page
@@ -245,7 +237,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             </p>
           </>
         )}
-        {results != null && !isFirstAnswer && (
+        {results != null && tooFewAnswers === null && (
           <Suspense fallback={<Skeleton lines={5} />}>
             <ResultsView
               results={results}

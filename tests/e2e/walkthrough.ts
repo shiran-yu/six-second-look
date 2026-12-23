@@ -178,7 +178,7 @@ async function demo(): Promise<void> {
   await page.getByRole("heading", { name: /You caught/ }).waitFor();
 
   const missed = page.locator(".look-result .highlight--unmarked");
-  await page.locator(".look-blank").waitFor();
+  await page.locator(".look-result .results-blank").waitFor();
   const namedList = page.locator(".look-lists > div").filter({ hasText: "Named without help" });
   await namedList.getByText(untested, { exact: true }).waitFor();
   const fromMemory = page.locator(".look-lists > div").filter({ hasText: "before you saw the list" });
@@ -199,15 +199,25 @@ async function demo(): Promise<void> {
   await noSidewaysScroll(page, "the blank page at 360 px");
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.getByRole("switch", { name: "Show the whole page" }).check();
+  // The results below can have a switch of the same name.
+  await page.locator(".look-result").getByRole("switch", { name: "Show the whole page" }).check();
   await missed.first().waitFor();
   await page.waitForTimeout(1_000);
   await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
   await noSidewaysScroll(page, "the reveal");
-  await page.locator(".results-answers").waitFor();
+  // Below three real answers the reveal gives their number and a link, not the results.
+  const answers = page.locator(".results-answers");
+  const tooFew = page.getByText("The results show here from 3 answers on.");
+  await answers.or(tooFew).waitFor();
   const ownRow = page.locator(".results-answers .is-own");
   assert.equal(await ownRow.count(), 0, "the robot's answer is not among those of visitors");
+  if (await tooFew.isVisible()) {
+    assert.equal(await answers.count(), 0, "one or two answers are not shown as a result");
+    await page.getByRole("link", { name: "See the results of this page" }).click();
+    await answers.waitFor();
+    await picture(page, "demo-results", true);
+  }
   console.log(`demo: on screen for ${seconds.toFixed(1)} s, came back blank, then whole`);
 
   // A low window that is never scrolled, and one tap: some of the missed terms were never on screen.
@@ -374,7 +384,7 @@ async function ownPage(): Promise<void> {
   assert.doesNotMatch((await owner.getByRole("heading", { name: /1 person has looked/ }).textContent()) ?? "", /month-end/i);
   await halfNamedRow.scrollIntoViewIfNeeded();
   await picture(owner, "owner-half-named");
-  await picture(owner, "owner-results", true);
+  await blankResults(owner);
 
   await friend.goto(reviewLink);
   await friend.waitForTimeout(1_500);
@@ -394,6 +404,71 @@ async function ownPage(): Promise<void> {
   assert.equal(await stranger.getByRole("button", { name: "Show me the resume" }).count(), 0);
   await picture(stranger, "stranger-after-delete");
   console.log("own page: created, looked at on a phone, answer arrived live, deleted");
+}
+
+/** The owner's page after one answer: blank except for what stuck, then whole. */
+async function blankResults(owner: Page): Promise<void> {
+  const marked = owner.locator(".results-page .highlight");
+  const missed = owner.locator(".results-page .highlight--unmarked");
+  const spots = owner.locator(".results-page .results-spot");
+  await owner.locator(".results-page .results-blank").waitFor();
+  await owner.waitForTimeout(2_000);
+  await picture(owner, "owner-results", true);
+  assert.equal(await missed.count(), 0, "the blank page shows no forgotten term");
+  assert.ok((await marked.count()) > 0, "what the friend named is marked");
+  assert.equal(await spots.count(), await marked.count(), "no button lies over the blank");
+  assert.equal(await owner.getByRole("switch", { name: /looked first/ }).count(), 0);
+
+  // The list is ranked, so its last term is one that nobody remembered.
+  await owner.locator("ol.results-terms .results-term").last().hover();
+  await owner.getByText("The outline shows where it is on the page.").waitFor();
+  assert.equal(await missed.count(), 1, "the selected term is outlined on the blank page");
+  await owner.waitForTimeout(1_000);
+  await picture(owner, "owner-results-selected");
+  await owner.mouse.move(0, 0);
+
+  await owner.emulateMedia({ colorScheme: "dark" });
+  await owner.setViewportSize({ width: 320, height: 640 });
+  await picture(owner, "owner-results-dark-phone", true);
+  await noSidewaysScroll(owner, "the blank results at 320 px");
+  await owner.emulateMedia({ colorScheme: null });
+  await owner.setViewportSize({ width: 1440, height: 900 });
+
+  await owner.getByRole("switch", { name: "Show the whole page" }).check();
+  await missed.first().waitFor();
+  await owner.getByRole("switch", { name: /looked first/ }).check();
+  await owner.locator(".results-page .glance__dot").waitFor();
+  await owner.waitForTimeout(1_000);
+  await picture(owner, "owner-results-whole");
+}
+
+/** The two blank sheets: no picture of a page, readable labels, none over another or cut off. */
+async function checkSheets(owner: Page, where: string): Promise<void> {
+  assert.equal(await owner.locator(".results-sheets .sheet").count(), 2);
+  assert.equal(await owner.locator(".results-sheets img").count(), 0, "no page image on the sheets");
+  const faults = await owner.locator(".results-sheets .sheet").evaluateAll((sheets) =>
+    sheets.flatMap((sheet) => {
+      const page = sheet.getBoundingClientRect();
+      const labels = [...sheet.querySelectorAll(".results-sheets__label")];
+      const places = labels.map((label) => label.getBoundingClientRect());
+      return labels.flatMap((label, index) => {
+        const one = places[index]!;
+        const size = Number.parseFloat(getComputedStyle(label).fontSize);
+        const isCut = one.right > page.right || one.bottom > page.bottom + 1;
+        const overlaps = places
+          .slice(index + 1)
+          .some(
+            (other) =>
+              one.left < other.right - 1 &&
+              other.left < one.right - 1 &&
+              one.top < other.bottom - 1 &&
+              other.top < one.bottom - 1,
+          );
+        return size < 11 || isCut || overlaps ? [`${label.textContent} at ${size} px`] : [];
+      });
+    }),
+  );
+  assert.deepEqual(faults, [], `labels on the sheets ${where}`);
 }
 
 /** From the results of the first version. The friend has seen that one, so someone new has to look. */
@@ -433,12 +508,26 @@ async function newVersion(owner: Page, friend: Page, changedPdf: Buffer): Promis
 
   // No reload here either.
   await owner.getByRole("row", { name: "People who answered 1 1" }).waitFor();
+  const nowSheet = owner.locator(".results-sheets .sheet").nth(1);
+  await nowSheet.getByText("Power BI", { exact: true }).waitFor();
+  await checkSheets(owner, "at 1440 px");
+  const [before, now] = await owner
+    .locator(".results-sheets .sheet")
+    .evaluateAll((sheets) => sheets.map((sheet) => sheet.getBoundingClientRect().left));
+  assert.ok(before !== undefined && now !== undefined && before < now, "the sheets are side by side");
+  await owner.locator(".results-sheets").scrollIntoViewIfNeeded();
+  await picture(owner, "version-sheets");
+  await owner.getByText("Every tested term, before and now").click();
   await owner.getByRole("row", { name: /^Power BI (?:\d of 1 picked it|not tested) 1 of 1$/ }).waitFor();
   await picture(owner, "version-results", true);
   await owner.emulateMedia({ colorScheme: "dark" });
   await owner.setViewportSize({ width: 360, height: 740 });
   await picture(owner, "version-results-dark-phone", true);
   await noSidewaysScroll(owner, "the comparison at 360 px");
+  await checkSheets(owner, "at 360 px");
+  await owner.setViewportSize({ width: 320, height: 640 });
+  await noSidewaysScroll(owner, "the comparison at 320 px");
+  await checkSheets(owner, "at 320 px");
   await owner.emulateMedia({ colorScheme: null });
   await owner.setViewportSize({ width: 1440, height: 900 });
 

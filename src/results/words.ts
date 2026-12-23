@@ -2,6 +2,7 @@
 
 import type { TermPair } from "../../shared/compare.ts";
 import type { Summary, TermKind } from "../../shared/score.ts";
+import type { FractionalBox } from "../ui/index.ts";
 
 /** Days on which something is deleted. */
 export const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
@@ -63,6 +64,18 @@ export function namedExtras<Term extends TermCounts>(terms: readonly Term[]): Te
   return terms
     .filter((term) => term.kind === "extra" && term.recalled > 0)
     .sort((first, second) => second.recalled - first.recalled);
+}
+
+/**
+ * The terms on the page that somebody remembered, with their places. Null when one has no place,
+ * because a page that is blank but for these would leave it out.
+ */
+export function stuckTerms<
+  Term extends { kind: TermKind; remembered: number; box: FractionalBox | null },
+>(terms: readonly Term[]): (Term & { box: FractionalBox })[] | null {
+  const remembered = terms.filter((term) => term.kind !== "decoy" && term.remembered > 0);
+  const placed = remembered.flatMap((term) => (term.box === null ? [] : [{ ...term, box: term.box }]));
+  return placed.length === remembered.length ? placed : null;
 }
 
 /** Terms that were never on the page, most often tapped or named first. */
@@ -302,6 +315,12 @@ export function comparisonGroups(
 
 function partlyWords({ partly, remembered }: TermCounts): string {
   return `${partly} ${remembered > 0 ? "more " : ""}named part of it`;
+}
+
+/** The two blank sheets in a sentence, for people who cannot see them. */
+export function sheetsWords(before: number, now: number): string {
+  const amount = (count: number) => (count === 0 ? "none" : `${count}`);
+  return `Two sheets, blank except for the tested terms that someone remembered: ${amount(before)} on the version before, ${amount(now)} on this one. The tables below give each count.`;
 }
 
 /** One term's numbers, for the line under the page and for the mark's accessible name. */
