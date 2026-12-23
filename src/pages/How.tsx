@@ -112,7 +112,7 @@ export default function How() {
             <li>
               Answers are stored with the page, and so is the part of the page that was on the
               reviewer's screen, which tells the owner which terms nobody scrolled to. The words a reviewer types or says from memory are stored too, and
-              only the page's owner sees them. We do not ask reviewers for a name. A
+              only the page's owner sees them. While the first answer is being given, the owner sees which terms of the page it names so far. We do not ask reviewers for a name. A
               random key in the browser keeps it to one answer per browser.
             </li>
             <li>

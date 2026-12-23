@@ -19,7 +19,7 @@
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/assemblyai.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 
 ## How it works
 
@@ -28,7 +28,7 @@
 - **What is measured:** reviewers write what they remember before they see any terms, and the server sends the terms only once it has that answer. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Terms come from word lists and rules (`shared/terms.ts`).
 - **What the job asks for:** what the posting asks for is tested first, and the owner sees which requirements we did not find on the page (`shared/posting.ts`).
 - **See it alone:** `/both` shows the look and the owner's side at once: the server closing the look, the refused second request, then the results (`src/pages/BothSides.tsx`).
-- **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
+- **Live:** while the reader writes or says what they remember, each term they name lights up on an empty page in front of the owner (`convex/live.ts`). The finished answer arrives without a reload (`convex/results.ts`).
 - **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, and the job titles. Pages go after 30 days or on request.
 - **Built, not active:** a Hedra film of the results (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`). The wallet is not funded, and it has made no film.
 - **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.
@@ -46,7 +46,7 @@ opens the questions, live results, deletion after 30 days, rate limits, and
 uploads checked for type and size (`convex/looks.ts`, `convex/http.ts`,
 `convex/results.ts`, `convex/resumes.ts`). The Firecrawl reader, the optional
 AssemblyAI answer, and the Hedra film, which is off (`convex/postings.ts`,
-`convex/speech.ts`, `convex/verdicts.ts`). Convex features: queries, mutations,
+`convex/assemblyai.ts`, `convex/verdicts.ts`). Convex features: queries, mutations,
 actions, HTTP actions, scheduled functions, crons, file storage.
 
 The look, upload and results screens. Three invented example resumes with
@@ -62,7 +62,7 @@ Checks on every push, with a browser walk through the whole app
 and what is not (`CLAIMS.md`, `LIMITS.md`). AssemblyAI is on in the live app: the
 first recording, 6 seconds of a synthetic voice, came back as text in about 4
 seconds, and the same request without the speaker's agreement was refused
-(`convex/speech.ts`).
+(`convex/assemblyai.ts`).
 
 ### 2026-12-22 - 812f0f7: fair absent terms, and a second version
 A review of our own test found that many absent terms were on the page in other
@@ -124,7 +124,16 @@ entry). Offline, the screens say they are waiting (`src/ui/SlowNote.tsx`).
 `/both` shows both ends of a test at once, from the live state of the look
 (`src/pages/BothSides.tsx`). Spoken answers appear while the person speaks: the
 browser streams to AssemblyAI's EU servers with a token from `speech.start`
-(`convex/speech.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
+(`convex/assemblyai.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
 of two versions open blank except for what stuck (`src/results/MarkedPage.tsx`,
 `src/results/Comparison.tsx`). Half-named terms are shown as such
 (`shared/terms.ts`).
+
+### 2026-12-23 - @@SHA: the owner watches a memory being written
+The words of the first answer go to a mutation about once a second. It stores
+which terms they name, never the words, and the owner's page lights them up by a
+live query (`convex/live.ts`, `src/results/LiveSheet.tsx`). A reader can agree to
+the microphone before the look, so it opens by itself when the page is gone
+(`src/look/Cover.tsx`). A term counts only when its words stand together
+(`shared/terms.ts`). The words on the blank page are large enough for a phone
+(`src/results/StuckLabels.tsx`).

@@ -10,8 +10,8 @@ You put your resume in front of a real person for six seconds. Then you see what
 
 - **Without opening the app:** [a film of 87 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, we chose the answers, and the spoken one is a synthetic voice.
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
-- **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it, and the results page once you have answered.
-- **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
+- **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it. While you write or say what you remember, each term you name lights up there on an empty page, where it stands on the resume. The results follow once you have answered.
+- **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window, keep the results page beside it, and watch the terms light up as you name them.
 - **A new version of it:** press "Test a new version" on the results page. For the made-up resume, download [its new version](public/made-up-resume-2.pdf) and choose that file: it adds NetSuite and Power BI, which the posting asks for. Open the new review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
@@ -22,9 +22,9 @@ The app runs on a cloud development deployment. AssemblyAI is on there, and [rea
 
 | Partner | What it does | File |
 |---|---|---|
-| Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
+| Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | Firecrawl | Reads a job posting from its link. What the posting asks for is tested first; other terms from the page fill the rest | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
-| AssemblyAI | Optional. Writes down a spoken "what do you remember" while the person speaks | [`convex/speech.ts`](convex/speech.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
+| AssemblyAI | Optional. Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
 
 Built but not active: Hedra would film a spoken summary of the results ([`convex/verdicts.ts`](convex/verdicts.ts)). Our wallet there is not funded, so it has made no film and we do not count it as a partner.
 
@@ -46,7 +46,7 @@ Four Convex components, each with one job:
 3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back. On `/both`, "Ask for the page again" sends that second request and shows the server's reply.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
+6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`). Until then the browser sends the words about once a second, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown which words were right.
 7. The answer is accepted once, within 15 minutes.
 8. The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. That try can be used once, whenever the page is requested.
 
@@ -91,7 +91,8 @@ The three example resumes, their job postings and their sample answers are inven
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
-- Nothing is heard before the reviewer agrees. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on what those servers receive. It gives no date for deleting it. Typing sends it nothing.
+- While a reviewer writes or says the first answer, the words go to the server about once a second. It compares them with the terms of the page and stores only which terms were named. That note goes when the answer is in, or within two days.
+- Nothing is heard before the reviewer agrees. Whoever agrees before the look is heard only after the page is gone. A spoken answer goes from the browser straight to AssemblyAI's servers in the EU, and only the words come back. We never have the sound. AssemblyAI [says](https://www.assemblyai.com/docs/data-retention-and-model-training) it does not train its models on what those servers receive. It gives no date for deleting it. Typing sends it nothing.
 - Films are off. If they were switched on, Hedra would receive a drawn portrait and the text of the summary, which names up to four terms from your page. It would never receive the picture of your page.
 - Requests are counted by network address to limit misuse. The counts are deleted every day.
 
