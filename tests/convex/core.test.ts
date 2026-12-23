@@ -1030,7 +1030,7 @@ test("the comparison counts both versions and follows new answers", async () => 
   });
 });
 
-test("someone who saw an earlier version is refused, however far back it was", async () => {
+test("someone who saw one of the ten versions before is refused", async () => {
   const t = startBackend();
   const first = await createUserPage(t);
   const second = await createVersion(t, first.ownerKey);

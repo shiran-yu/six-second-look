@@ -82,10 +82,10 @@ function everyone(all: number, kind: PageKind): string {
 
 function roleSentence(correct: number, all: number, kind: PageKind): string {
   if (kind === "demo") {
-    if (all === 1) return `The only answer so far names the ${correct === 1 ? "right" : "wrong"} job.`;
-    if (correct === 0) return `None of the ${all} answers names the right job.`;
-    if (correct === all) return `${everyone(all, kind)} name the right job.`;
-    return `${correct} of ${all} answers ${correct === 1 ? "names" : "name"} the right job.`;
+    if (all === 1) return `The only answer so far picks the ${correct === 1 ? "right" : "wrong"} job.`;
+    if (correct === 0) return `None of the ${all} answers picks the right job.`;
+    if (correct === all) return `${everyone(all, kind)} pick the right job.`;
+    return `${correct} of ${all} answers ${correct === 1 ? "picks" : "pick"} the right job.`;
   }
   if (all === 1) {
     return correct === 1
@@ -276,7 +276,7 @@ export function comparisonGroups(
       rows: [
         { label: "People who answered", before: answeredWords(before), now: answeredWords(now) },
         {
-          label: "Named the right job",
+          label: "Picked the right job",
           before: words(before.roleCorrectCount, before),
           now: words(now.roleCorrectCount, now),
         },

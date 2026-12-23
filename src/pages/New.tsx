@@ -90,7 +90,7 @@ function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeave
             page
           </li>
           <li>What the posting asks for and we did not find on your page</li>
-          <li>A random key for this browser, to limit misuse</li>
+          <li>A random key for this browser</li>
           {isNewVersion && <li>The results key of the version before, to link the two</li>}
           <li>The posting was already sent, to read what the job asks for</li>
         </ul>

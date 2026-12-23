@@ -32,7 +32,7 @@ export default defineSchema({
     kind: v.union(v.literal("demo"), v.literal("user")),
     slug: v.string(), // review link
     ownerKey: v.string(), // results link, secret
-    guestKey: v.string(), // for rate limits only; on a demo, the version of the page
+    guestKey: v.string(), // stands in for a missing network address in rate limits; on a demo, the version of the page
     roleOptions: v.array(v.string()),
     roleAnswer: v.number(), // index into roleOptions
     pageStorageId: v.id("_storage"),
@@ -40,7 +40,7 @@ export default defineSchema({
     pageHeight: v.number(),
     blurDataUrl: v.string(), // tiny unreadable thumbnail for the "where did you look" tap
     postingId: v.optional(v.id("postings")),
-    missingTerms: v.array(v.string()), // the posting asks, the page never says
+    missingTerms: v.array(v.string()), // the posting asks, and we did not find it on the page
     earlierVersions: v.optional(v.array(v.id("resumes"))), // newest first, some may be deleted
     expiresAt: v.number(),
   })

@@ -39,7 +39,7 @@ function SideBySide({ results, comparison }: SideBySideProps) {
     <>
       {!isSameJob && (
         <p>
-          The two versions were tested for different jobs, so "Named the right job" and "Would call"
+          The two versions were tested for different jobs, so "Picked the right job" and "Would call"
           are not the same questions.
         </p>
       )}

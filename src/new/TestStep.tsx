@@ -21,7 +21,7 @@ export interface TestStepProps {
 }
 
 const SAID_IN_OTHER_WORDS =
-  " Remove any that your page says in other words, because a reader who recognises it would be counted as guessing.";
+  " Remove any that your page says in other words, because a reader who recognises it would get a wrong pick.";
 
 function untestedWords(count: number): string {
   if (count === 0) return "No other terms from your page are sent";

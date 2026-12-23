@@ -8,7 +8,8 @@
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://lovely-lion-470.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter, @convex-dev/aggregate, @convex-dev/workpool
-- **Partner stack:** convex, firecrawl, assemblyai, hedra
+- **Partner stack:** convex, firecrawl, assemblyai
+- **Built, not active:** a Hedra film of the results; the wallet is not funded, and it has made no film
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
 - **AI models:** no language model; universal-2 (AssemblyAI speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
@@ -19,8 +20,8 @@
 
 - **Convex:** schema, one-time looks closed by a scheduled function, page images over HTTP actions, live results, crons, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with a recorded run (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `tests/data/partner-runs.json`)
-- **Hedra:** wired but off, because the wallet is not funded; it would film a spoken summary, reads the balance before anything that costs money, and has made no film (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
+- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with two recorded runs (`convex/speech.ts`, `src/look/VoiceNote.tsx`, `tests/data/partner-runs.json`)
+- **Hedra, not active:** it would film a spoken summary, and reads the balance before anything that costs money (`convex/verdicts.ts`, `src/results/HedraFilm.tsx`)
 
 ## How it works
 
@@ -125,13 +126,13 @@ alone kept the first question ahead of the list of terms; now `looks.recall`
 stores that answer, and `looks.questions` returns nothing before it
 (`convex/looks.ts`). The link field shows only where Firecrawl has a key
 (`postings.enabled`). A slow test machine showed that every function built the
-whole word index as it loaded; it is now built on first use, about 20 ms in
-place of 100 (`shared/terms.ts`). A real AssemblyAI run is recorded, and its
+whole word index as it loaded; it is now built on first use (`shared/terms.ts`). A real AssemblyAI run is recorded, and its
 stray comma showed that "food, hygiene" was not credited as "food hygiene". It is
 now (`tests/e2e/partners.ts`, `tests/data/partner-runs.json`).
 
 ### 2026-12-22 - the posting reader, measured on real postings
-Two AI readers marked what 64 public job postings ask for. The reader found 39% of
+Two AI readers marked what 64 public job postings ask for; the 32 kept aside are
+published. The reader found 39% of
 what both had marked, and took headings such as "Minimum Qualifications" for
 certificates. It now also reads the grammar of the lines: lists after "experience
 with", the objects of duties, licences by the work they are for

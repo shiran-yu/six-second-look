@@ -88,15 +88,15 @@ test("no sentence on a demo speaks of people", () => {
   });
   assert.equal(
     headline(demo(4, 1, 0, terms)),
-    "1 of 4 answers names the right job. Python was remembered most, in 3 of 4.",
+    "1 of 4 answers picks the right job. Python was remembered most, in 3 of 4.",
   );
   assert.equal(
     headline(demo(4, 4, 0, forgotten)),
-    "All 4 answers name the right job. No answer includes SQL.",
+    "All 4 answers pick the right job. No answer includes SQL.",
   );
   assert.equal(
     headline(demo(1, 0, 0, [target("Python", 1, 1), target("SQL", 1, 0)])),
-    "The only answer so far names the wrong job. It does not include SQL.",
+    "The only answer so far picks the wrong job. It does not include SQL.",
   );
   assert.equal(callSentence(demo(4, 1, 0, terms)), "No answer says yes to a call.");
   assert.equal(callSentence(demo(4, 1, 1, terms)), "1 of 4 says yes to a call.");

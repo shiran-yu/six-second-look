@@ -6,7 +6,7 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
-| The page is on screen for six seconds | MEASURED, 5.9 to 6.4 s in fourteen browser walkthroughs of 2026-12-22. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
+| The page is on screen for six seconds | MEASURED, 5.9 to 6.5 s in 34 browser walkthroughs up to 2026-12-23 01:16 UTC. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
 | An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
 | Tapping every term scores 0 | MEASURED | `tests/unit/score.test.ts` |
@@ -18,9 +18,9 @@ Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <ad
 | A page, its picture and its answers go after 30 days, or on request | MEASURED | "a page goes after 30 days, a demo stays" and "removing a page leaves nothing behind" in `tests/convex/core.test.ts` |
 | A new version of an unchanged page gets the same terms | MEASURED on nine invented resumes | "a new version of the same page gets the same test, whatever the seed" in `tests/unit/terms.test.ts` |
 | An absent term that the owner adds to the page is tested in the new version | MEASURED on nine invented resumes, one term added at a time | "an absent term that was added to the page is tested in the new version" in `tests/unit/terms.test.ts` |
-| A browser that opened one of the ten versions before is refused the next one | MEASURED | "someone who saw an earlier version is refused, however far back it was" in `tests/convex/core.test.ts` |
+| A browser that opened one of the ten versions before is refused the next one | MEASURED | "someone who saw one of the ten versions before is refused" in `tests/convex/core.test.ts` |
 | Pasted posting text is not stored | MEASURED | "pasted text becomes terms, and the text itself is not stored" in `tests/convex/partners.test.ts` |
-| AssemblyAI turns a spoken answer into text | Two recorded runs on the live app. 2026-12-22 21:42 UTC: 6.5 seconds of a synthetic voice came back as text in 3.9 seconds. Every word was right but for "license" in place of "licence", and one comma was added. 2026-12-23 00:09 UTC: 5 seconds, with "CIM" for the spelled-out "CIMA" and the rest right. Without the agreement the server answered 400 | `tests/data/partner-runs.json`, `tests/e2e/partners.ts`, `convex/speech.ts` |
+| AssemblyAI turns a spoken answer into text | Two recorded runs on the live app. 2026-12-22 21:42 UTC: a synthetic voice came back as text in 3.9 seconds. Every word was right but for "license" in place of "licence", and one comma moved. 2026-12-23 00:09 UTC: "CIM" for the spelled-out "CIMA" and the rest right. Without the agreement the server answered 400 | `tests/data/partner-runs.json`, `tests/e2e/partners.ts`, `convex/speech.ts` |
 | Firecrawl and Hedra are called as the code says | Tested against stand-ins, not against the services | `tests/convex/partners.test.ts` |
 | Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
 

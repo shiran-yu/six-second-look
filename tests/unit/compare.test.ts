@@ -47,7 +47,7 @@ test("the comparison gives counts side by side, the biggest gain first", () => {
       heading: "The whole page",
       rows: [
         { label: "People who answered", before: "4", now: "5" },
-        { label: "Named the right job", before: "1 of 4", now: "3 of 5" },
+        { label: "Picked the right job", before: "1 of 4", now: "3 of 5" },
         { label: "Would call", before: "1 of 4", now: "3 of 5" },
       ],
     },
@@ -84,7 +84,7 @@ test("everyone who answered is counted, also when only the newest answers are co
   const [page] = comparisonGroups(people(100, 40, 130), people(6, 3), []);
   assert.deepEqual(page?.rows.slice(0, 2), [
     { label: "People who answered", before: "130, newest 100 counted", now: "6" },
-    { label: "Named the right job", before: "40 of 100 (40%)", now: "3 of 6 (50%)" },
+    { label: "Picked the right job", before: "40 of 100 (40%)", now: "3 of 6 (50%)" },
   ]);
 });
 

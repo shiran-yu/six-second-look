@@ -1,6 +1,6 @@
 # Six Second Look
 
-You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and what they only thought they saw.
+You put your resume in front of a real person for six seconds. Then you see what they remembered, which of it the job posting asks for, and which terms they gave that were never on the page.
 
 **Live app: <https://lovely-lion-470.convex.site>**
 
@@ -15,7 +15,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 - **What is proven and what is not:** [`CLAIMS.md`](CLAIMS.md) and [`LIMITS.md`](LIMITS.md).
 
-The app runs on a cloud development deployment. AssemblyAI is on there, and [a real run](tests/data/partner-runs.json) is recorded. Firecrawl and Hedra have not been called from a running deployment.
+The app runs on a cloud development deployment. AssemblyAI is on there, and [two real runs](tests/data/partner-runs.json) are recorded. Firecrawl has not been called from a running deployment yet.
 
 ## Partners
 
@@ -24,7 +24,8 @@ The app runs on a cloud development deployment. AssemblyAI is on there, and [a r
 | Convex | Database, live results, the server clock, page images, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | Firecrawl | Reads a job posting from its link. What the posting asks for is tested first; other terms from the page fill the rest | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 | AssemblyAI | Optional. Turns a spoken "what do you remember" into text | [`convex/speech.ts`](convex/speech.ts) |
-| Hedra | Optional, and off: the wallet is not funded, so it has made no film. Films a spoken summary of the results | [`convex/verdicts.ts`](convex/verdicts.ts) |
+
+Built but not active: Hedra would film a spoken summary of the results ([`convex/verdicts.ts`](convex/verdicts.ts)). Our wallet there is not funded, so it has made no film and we do not count it as a partner.
 
 The app works on Convex alone. Without a Firecrawl key, the link field is hidden and visitors paste the text of the posting. Without an AssemblyAI key, reviewers type. Without a funded Hedra wallet there is no film button, and from three answers on a button reads the summary in the device's own voice, where it has an English one.
 

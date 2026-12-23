@@ -188,7 +188,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
             {image !== "loading" && isWhole && ownGlance !== undefined && (
               <GlanceDots
                 points={[{ id: "own", ...ownGlance, tone: "own" }]}
-                description={`Your eye went first to the ${placeOnPage(ownGlance)} of the page`}
+                description={`You said your eye went first to the ${placeOnPage(ownGlance)} of the page`}
               />
             )}
           </Sheet>
