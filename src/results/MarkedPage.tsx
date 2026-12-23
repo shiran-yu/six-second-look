@@ -129,7 +129,7 @@ export function MarkedPage({
 
       {glances.length > 0 && (
         <Switch
-          label="Show where eyes went first"
+          label="Show where people say they looked first"
           checked={showGlances}
           onChange={setShowGlances}
         />

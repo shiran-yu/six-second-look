@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Call } from "../../shared/score.ts";
@@ -32,6 +32,8 @@ export interface QuestionsProps {
   onScreen: Stretch | null;
   /** True on a real person's page, whose owner is shown the first answer. */
   ownerReads: boolean;
+  /** True when an answer can be spoken. */
+  speechEnabled: boolean;
 }
 
 export function Questions({
@@ -41,6 +43,7 @@ export function Questions({
   leftTab,
   onScreen,
   ownerReads,
+  speechEnabled,
 }: QuestionsProps) {
   const memoryLocked = firstAnswer !== null;
   const [stepIndex, setStepIndex] = useState(memoryLocked ? 1 : 0);
@@ -55,7 +58,6 @@ export function Questions({
 
   const recall = useMutation(api.looks.recall);
   const answer = useMutation(api.looks.answer);
-  const speechEnabled = useQuery(api.speech.enabled, {}) === true;
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
 

@@ -89,12 +89,12 @@ function roleSentence(correct: number, all: number, kind: PageKind): string {
   }
   if (all === 1) {
     return correct === 1
-      ? "1 person has looked, and could name the job."
-      : "1 person has looked, and could not name the job.";
+      ? "1 person has looked, and picked the right job."
+      : "1 person has looked, and picked the wrong job.";
   }
-  if (correct === 0) return `None of the ${all} people could name the job.`;
-  if (correct === all) return `${everyone(all, kind)} could name the job.`;
-  return `${correct} of ${all} people could name the job.`;
+  if (correct === 0) return `None of the ${all} people picked the right job.`;
+  if (correct === all) return `${everyone(all, kind)} picked the right job.`;
+  return `${correct} of ${all} people picked the right job.`;
 }
 
 function nobodyRemembered(all: number, kind: PageKind): string {

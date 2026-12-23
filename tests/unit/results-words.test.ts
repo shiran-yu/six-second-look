@@ -152,7 +152,7 @@ test("untested terms appear only when somebody named them, and never in the head
     rankedTargets(terms).map((term) => term.label),
     ["SQL"],
   );
-  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people could name the job.");
+  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people picked the right job.");
   assert.equal(
     termReadout(extra("Xero", 1)),
     "Xero: named without help by 1 of 4. Not part of the score.",
@@ -178,7 +178,7 @@ test("an untested term says that the posting asks for it, and not twice who name
 test("the headline does not say a term was forgotten when nobody had it on screen", () => {
   const unseen = (label: string): TermCounts => ({ ...target(label, 3, 0), notReached: 3 });
   const headlineOf = (...terms: TermCounts[]) =>
-    headline(totals(3, 3, 0, 0.5, terms)).replace("All 3 people could name the job. ", "");
+    headline(totals(3, 3, 0, 0.5, terms)).replace("All 3 people picked the right job. ", "");
   const [python, sql] = [target("Python", 3, 2), target("SQL", 3, 0)];
 
   assert.equal(
@@ -216,7 +216,7 @@ test("the headline names the count and one forgotten term", () => {
   const terms = [target("Python", 6, 5), target("BSc Physics", 6, 0)];
   assert.equal(
     headline(totals(6, 4, 2, 0.4, terms)),
-    "4 of 6 people could name the job. Nobody named or picked BSc Physics.",
+    "4 of 6 people picked the right job. Nobody named or picked BSc Physics.",
   );
 });
 
@@ -225,7 +225,7 @@ test("the headline names forgotten terms the posting asks for first", () => {
   const terms = [target("Excel", 5, 0), target("SQL", 5, 0), asked, target("Python", 5, 5)];
   assert.equal(
     headline(totals(5, 5, 0, 0.2, terms)),
-    "All 5 people could name the job. Nobody named or picked Tableau, Excel or 1 other term.",
+    "All 5 people picked the right job. Nobody named or picked Tableau, Excel or 1 other term.",
   );
 });
 
@@ -233,7 +233,7 @@ test("the headline for one answer does not say nobody", () => {
   const terms = [target("Python", 1, 1), target("SQL", 1, 0)];
   assert.equal(
     headline(totals(1, 0, 0, 0.5, terms)),
-    "1 person has looked, and could not name the job. They did not name or pick SQL.",
+    "1 person has looked, and picked the wrong job. They did not name or pick SQL.",
   );
 });
 
@@ -241,24 +241,24 @@ test("the headline names the best term when none was forgotten", () => {
   const terms = [target("SQL", 4, 1), target("Python", 4, 3)];
   assert.equal(
     headline(totals(4, 0, 0, 0.5, terms)),
-    "None of the 4 people could name the job. Python was remembered most, by 3 of 4.",
+    "None of the 4 people picked the right job. Python was remembered most, by 3 of 4.",
   );
 });
 
 test("the headline when every term was remembered by everyone, and by no one", () => {
   assert.equal(
     headline(totals(3, 3, 3, 1, [target("SQL", 3, 3), target("Python", 3, 3, 3)])),
-    "All 3 people could name the job. Everyone remembered every term.",
+    "All 3 people picked the right job. Everyone remembered every term.",
   );
   assert.equal(
     headline(totals(3, 1, 0, 0, [target("SQL", 3, 0), target("Python", 3, 0)])),
-    "1 of 3 people could name the job. Nobody named or picked any of the terms.",
+    "1 of 3 people picked the right job. Nobody named or picked any of the terms.",
   );
 });
 
 test("the headline says nothing about terms when they all tie", () => {
   const terms = [target("SQL", 4, 2), target("Python", 4, 2)];
-  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people could name the job.");
+  assert.equal(headline(totals(4, 2, 0, 0.5, terms)), "2 of 4 people picked the right job.");
 });
 
 test("no sentence in the view carries a percentage below five answers", () => {

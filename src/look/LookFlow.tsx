@@ -72,6 +72,8 @@ export function LookFlow({
 
   const forTicket = ticket === null ? "skip" : { ticket };
   const look = useQuery(api.looks.state, forTicket);
+  // Asked during the look, so that the button does not push the others down when it arrives.
+  const speechEnabled = useQuery(api.speech.enabled, ticket === null ? "skip" : {}) === true;
   // Asked for only when there is something to get, because every subscription costs calls.
   const questions = useQuery(
     api.looks.questions,
@@ -207,6 +209,7 @@ export function LookFlow({
           leftTab={leftTab}
           onScreen={onScreen}
           ownerReads={kind === "user"}
+          speechEnabled={speechEnabled}
         />
       </Page>
     );
