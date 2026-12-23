@@ -27,6 +27,8 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, chil
     if (voice === "asking") voiceHeading.current?.focus();
   }, [voice]);
 
+  const isAsking = voice === "asking" || voice === "opening";
+
   // The browser asks for the microphone now, so that nothing stands between the look and the answer.
   const allowAndStart = async () => {
     setVoice("opening");
@@ -46,13 +48,26 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, chil
       <div className="look-paper on-paper">
         <div className="look-cover">
           <StopwatchRing deadline={null} size="small" />
-          <div className="stack stack--tight">
-            {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
-            {purpose !== undefined && <p>{purpose}</p>}
-            <h1 className="look-cover__line">
-              You are the recruiter. <span>You have six seconds.</span>
-            </h1>
-          </div>
+          {isAsking ? (
+            <div className="stack stack--tight">
+              <h1 ref={voiceHeading} className="title look-focus" tabIndex={-1}>
+                Say what you saw
+              </h1>
+              <VoiceTerms />
+              <p>
+                The microphone stays off while you look. It opens when the page is gone, for 20
+                seconds at most.
+              </p>
+            </div>
+          ) : (
+            <div className="stack stack--tight">
+              {eyebrow !== undefined && <p className="eyebrow">{eyebrow}</p>}
+              {purpose !== undefined && <p>{purpose}</p>}
+              <h1 className="look-cover__line">
+                You are the recruiter. <span>You have six seconds.</span>
+              </h1>
+            </div>
+          )}
           <div className="stack stack--tight">
             <p className="look-cover__note look-cover__turn">
               Turn your phone sideways first. The page is larger that way. Unlock rotation if it
@@ -62,21 +77,15 @@ export function Cover({ eyebrow, purpose, note, problem, onStart, canSpeak, chil
               The resume is a picture, so a screen reader cannot read it, and the questions cannot be
               answered without seeing it.
             </p>
-            {voice === "asking" || voice === "opening" ? (
-              <>
-                <h2 ref={voiceHeading} className="look-focus" tabIndex={-1}>Say what you saw</h2>
-                <VoiceTerms />
-                <p>
-                  The microphone stays off while you look. It opens when the page is gone, for 20
-                  seconds at most.
-                </p>
+            {isAsking ? (
+              <div className="cluster">
                 <Button size="large" busy={voice === "opening"} onClick={() => void allowAndStart()}>
-                  Agree and show me the resume
+                  Agree and start
                 </Button>
                 <Button variant="quiet" onClick={() => setVoice("idle")}>
                   I would rather type
                 </Button>
-              </>
+              </div>
             ) : (
               <>
                 <Button size="large" onClick={() => onStart(false)}>

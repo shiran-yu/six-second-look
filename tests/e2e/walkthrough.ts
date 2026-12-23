@@ -104,9 +104,9 @@ async function look(
 ): Promise<number> {
   if (speaks) {
     await reader.getByRole("button", { name: "Or say what you saw" }).click();
-    await reader.getByRole("button", { name: "Agree and show me the resume" }).waitFor();
+    await reader.getByRole("button", { name: "Agree and start" }).waitFor();
     await picture(page, `${name}-voice-start`);
-    await reader.getByRole("button", { name: "Agree and show me the resume" }).click();
+    await reader.getByRole("button", { name: "Agree and start" }).click();
   } else {
     await reader.getByRole("button", { name: "Show me the resume" }).click();
   }
