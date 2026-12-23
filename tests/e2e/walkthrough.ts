@@ -12,6 +12,8 @@ import { demoPages } from "../../shared/demo/pages.ts";
 
 const site = process.argv[2];
 if (site === undefined) throw new Error("Give the site address as the first argument.");
+// A local backend has no AssemblyAI key, so nobody can speak there. A deployed app must offer it.
+const canSpeak = new URL(site).hostname !== "localhost";
 const pictures = process.argv[3] ?? "test-results";
 mkdirSync(pictures, { recursive: true });
 
@@ -240,7 +242,8 @@ async function demo(): Promise<void> {
   // By way of another page, because a reload of this one returns to the finished look.
   await page.goto(`${site}/how`);
   await page.goto(site as string);
-  await look(page, "demo-low", "Not much.", 1, { speaks: true });
+  await look(page, "demo-low", "Not much.", 1, { speaks: canSpeak });
+  if (!canSpeak) console.log("demo-low: typed, because a local backend has no key for speech");
   await page.getByText(/tested terms? (was|were) never on your screen/).waitFor();
   await picture(page, "demo-low-reveal", true);
   console.log("demo: terms below the window are shown as not reached");
