@@ -72,9 +72,9 @@
 
 @media (min-width: 56rem) {
   .both-owner {
-    /* The sheet's own width, as in live-sheet.css. */
+    /* Small enough that the server's reply has room beside the sheet. */
     grid-template-columns:
-      minmax(0, min(22rem, max(15rem, calc((100svh - 24rem) * 210 / 297))))
+      minmax(0, min(17rem, max(15rem, calc((100svh - 24rem) * 210 / 297))))
       minmax(8rem, 1fr);
   }
 

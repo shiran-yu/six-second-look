@@ -89,48 +89,46 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
   const done = doneSteps(look).length;
 
   return (
-    <>
-      <div className="both-owner">
-        {lastLit !== null ? (
-          <LiveSheet page={lastLit} />
-        ) : (
-          <figure className="live-sheet stack stack--tight">
-            <figcaption>Blank until you name something.</figcaption>
-            <Sheet pageWidth={595} pageHeight={842} />
-          </figure>
+    <div className="both-owner">
+      {lastLit !== null ? (
+        <LiveSheet page={lastLit} />
+      ) : (
+        <figure className="live-sheet stack stack--tight">
+          <figcaption>Blank until you name something.</figcaption>
+          <Sheet pageWidth={595} pageHeight={842} />
+        </figure>
+      )}
+      <div className="stack">
+        <ol className="both-steps" role="list">
+          {STEPS.map((step, index) => {
+            const isNext = index === done && ending === null;
+            return (
+              <li key={step} className={index < done ? "is-done" : undefined}>
+                <StepSign isDone={index < done} isNext={isNext} />
+                <span>
+                  {index < done && <span className="visually-hidden">Done: </span>}
+                  {isNext && <span className="visually-hidden">Next: </span>}
+                  {step}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p role="status" className="visually-hidden">
+          {done > 0 && `Done: ${STEPS[done - 1]}`}
+        </p>
+        <p role="status">{ending}</p>
+        {/* After the first answer, so that the page it is written on stays in view until then. */}
+        {ticket !== null && (isDone || (isAnswering && look.remembered !== null)) && (
+          <AskAgain ticket={ticket} />
         )}
-        <div className="stack">
-          <ol className="both-steps" role="list">
-            {STEPS.map((step, index) => {
-              const isNext = index === done && ending === null;
-              return (
-                <li key={step} className={index < done ? "is-done" : undefined}>
-                  <StepSign isDone={index < done} isNext={isNext} />
-                  <span>
-                    {index < done && <span className="visually-hidden">Done: </span>}
-                    {isNext && <span className="visually-hidden">Next: </span>}
-                    {step}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p role="status" className="visually-hidden">
-            {done > 0 && `Done: ${STEPS[done - 1]}`}
-          </p>
-          <p role="status">{ending}</p>
-        </div>
+        {isDone && (
+          <Button variant="quiet" to={`/results/demo/${encodeURIComponent(slug)}`}>
+            See the results of this page
+          </Button>
+        )}
       </div>
-      {/* After the first answer, so that the page it is written on stays in view until then. */}
-      {ticket !== null && (isDone || (isAnswering && look.remembered !== null)) && (
-        <AskAgain ticket={ticket} />
-      )}
-      {isDone && (
-        <Button variant="quiet" to={`/results/demo/${encodeURIComponent(slug)}`}>
-          See the results of this page
-        </Button>
-      )}
-    </>
+    </div>
   );
 }
 
