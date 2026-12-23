@@ -86,8 +86,15 @@ function DemoResults({ slug }: { slug: string }) {
 
 const READER_LEFT_AFTER_MS = 2 * 60_000; // nothing written for so long, and the sheet goes away
 
+interface LiveReadersProps {
+  ownerKey: string;
+  imageUrl: string | null;
+  /** Says what will happen here while nobody is answering. */
+  saysWhatComes: boolean;
+}
+
 /** One sheet for each person who is giving their first answer right now. */
-function LiveReaders({ ownerKey, imageUrl }: { ownerKey: string; imageUrl: string | null }) {
+function LiveReaders({ ownerKey, imageUrl, saysWhatComes }: LiveReadersProps) {
   const pages = useQuery(api.live.forOwner, { ownerKey }) ?? [];
   const [now, setNow] = useState(() => Date.now());
   const isWatching = pages.length > 0;
@@ -100,7 +107,18 @@ function LiveReaders({ ownerKey, imageUrl }: { ownerKey: string; imageUrl: strin
   }, [isWatching]);
 
   const here = pages.filter((page) => now <= page.activeAt + READER_LEFT_AFTER_MS);
-  if (here.length === 0) return null;
+  if (here.length === 0) {
+    if (!saysWhatComes) return null;
+    return (
+      <section className="stack">
+        <h2>Watch them remember</h2>
+        <p>
+          Keep this page open. When somebody names a term from your page, it appears here while they
+          are still answering.
+        </p>
+      </section>
+    );
+  }
   const writing = here.filter((page) => !page.isLocked).length;
   const count = writing || here.length;
   const people = count === 1 ? "Someone" : `${count} people`;
@@ -167,7 +185,7 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
       </div>
       <div className="live-row">
         {linkComesFirst && reviewLink}
-        <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} />
+        <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} saysWhatComes={linkComesFirst} />
       </div>
       <div ref={page} tabIndex={-1} role="group" aria-label="What stuck">
         <ResultsView results={results} imageUrl={results.imageUrl} ownerKey={ownerKey} />

@@ -22,7 +22,8 @@
   width: min(calc(50% - var(--space-3)), 16rem);
 }
 
-/* Whoever is answering stands beside the link, or alone with the words beside the sheet. */
+/* Whoever is answering stands beside the link, or alone with the words beside the sheet. The link
+   keeps its half while nobody does, so that it does not move under the pointer. */
 .live-row,
 .live-readers {
   display: grid;
@@ -35,7 +36,7 @@
 }
 
 @media (min-width: 56rem) {
-  .live-row:has(> :nth-child(2)),
+  .live-row:has(> :not(.live-readers)),
   .live-readers:only-child {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

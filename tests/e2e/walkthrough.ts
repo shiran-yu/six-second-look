@@ -414,6 +414,8 @@ async function ownPage(): Promise<void> {
   await owner.goto(resultsLink);
   await owner.waitForTimeout(1_500);
   await picture(owner, "owner-waiting", true);
+  const copyLink = owner.getByRole("button", { name: "Copy link" });
+  const copyLinkAt = await copyLink.boundingBox();
 
   const friend = await open(browser, "friend", {
     viewport: { width: 390, height: 844 },
@@ -431,6 +433,7 @@ async function ownPage(): Promise<void> {
     await owner.locator(".live-sheet").getByText(named ?? "", { exact: true }).waitFor();
     await owner.waitForTimeout(700);
     await picture(owner, "owner-live");
+    assert.deepEqual(await copyLink.boundingBox(), copyLinkAt, "the link stays where it was");
   };
   await look(friend, "friend", words, 4, { unpicked: "month-end close", whileWriting: seeItLive });
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
