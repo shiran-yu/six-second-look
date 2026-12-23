@@ -53,6 +53,7 @@ const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 // The page's own fault, whatever the status says. Asking again would not help.
 const SITE_FAULTS = new Set([
   "SCRAPE_ALL_ENGINES_FAILED",
+  "SCRAPE_SITE_ERROR",
   "SCRAPE_SSL_ERROR",
   "SCRAPE_DNS_RESOLUTION_ERROR",
 ]);
@@ -104,8 +105,11 @@ export const read = internalAction({
     const pageStatus = data?.metadata?.statusCode ?? 200;
     if (pageStatus === 404 || pageStatus === 410) return { error: PAGE_MISSING };
     if (pageStatus >= 400) return { error: SITE_REFUSES };
-    if (landedElsewhere(args.url, data?.metadata?.url)) return { error: PAGE_MISSING };
     const posting = parsePosting({ html: data?.rawHtml, markdown: data?.markdown, url: args.url });
+    // A page that describes one job in its data is a job, wherever the link landed.
+    if (posting.source !== "jsonld" && landedElsewhere(args.url, data?.metadata?.url)) {
+      return { error: PAGE_MISSING };
+    }
     return posting.terms.length === 0 ? { error: NO_JOB_FOUND } : posting;
   },
 });

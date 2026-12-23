@@ -122,20 +122,27 @@ function WhatLeaves({ textWasPasted, postingWasPasted, isNewVersion }: WhatLeave
 
 interface PostingEffectProps {
   tested: readonly { label: string }[];
+  untested: readonly { label: string }[];
   lacking: readonly string[];
 }
 
 /** What the posting did to the test, and what it asks for in vain. */
-function PostingEffect({ tested, lacking }: PostingEffectProps) {
+function PostingEffect({ tested, untested, lacking }: PostingEffectProps) {
   return (
     <>
       <p>
         <strong>Asked for and on your page, so in the test:</strong>{" "}
         {tested.length > 0
           ? tested.map((term) => term.label).join(", ")
-          : "nothing we found, so the test uses other terms from your page"}
+          : "none. The test uses other terms from your page"}
         .
       </p>
+      {untested.length > 0 && (
+        <p>
+          <strong>Asked for and on your page, but not in the test:</strong>{" "}
+          {untested.map((term) => term.label).join(", ")}.
+        </p>
+      )}
       {lacking.length > 0 && (
         <p>
           <strong>Asked for and not found on your page:</strong> {lacking.join(", ")}.
@@ -448,14 +455,16 @@ export default function New() {
               )}
               {posting?.status === "failed" && (
                 <Notice tone="problem" title="The posting could not be read">
-                  {posting.error ?? "The site did not let us read the page. Paste the text instead."}
+                  {posting.error ?? "The site did not let us read the page. Paste the text instead."}{" "}
+                  The same link can be tried again ten minutes after it failed.
                 </Notice>
               )}
               {!isPostingRead && (
                 <>
                   <p>
-                    People are tested first on what the posting asks for and your page says. Other
-                    terms from your page fill the rest.
+                    {isNewVersion
+                      ? "Terms from the version before come first, where your page still says them, so that the two can be compared. What the posting asks for fills the places left."
+                      : "People are tested first on what the posting asks for and your page says. Other terms from your page fill the rest."}
                     {isExample &&
                       (readsLinks
                         ? " Both postings here are made up, like the resume. The link is for a payroll officer, the text for a management accountant. You can use your own link: this is an accountant's resume, so an accounting job shows the most."
@@ -464,10 +473,10 @@ export default function New() {
                   <PostingStep
                     key={isExample ? "example" : "own"}
                     initialLink={
-                      posting?.status === "failed"
-                        ? (posting.url ?? "")
-                        : isExample
-                          ? siteUrl("/made-up-job.html")
+                      isExample
+                        ? siteUrl("/made-up-job.html")
+                        : posting?.status === "failed"
+                          ? (posting.url ?? "")
                           : ""
                     }
                     initialText={isExample ? EXAMPLE_POSTING : ""}
@@ -518,6 +527,7 @@ export default function New() {
                   {built?.ok ? (
                     <PostingEffect
                       tested={terms.filter((term) => term.kind === "target" && term.asked)}
+                      untested={terms.filter((term) => term.kind === "extra" && term.asked)}
                       lacking={lacking}
                     />
                   ) : (

@@ -7,7 +7,6 @@ import { mutation, query } from "./_generated/server";
 import { MOST_REMEMBERED_CHARACTERS, litBy, lookByTicket, lookToAnswer } from "./looks.ts";
 import { termsOf } from "./results.ts";
 import { boxValidator } from "./schema.ts";
-import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 
 const MOST_READERS = 6; // shown at once
 const STILL_THERE_EVERY_MS = 20_000;
@@ -58,7 +57,6 @@ export const forOwner = query({
       .take(MOST_READERS);
     const terms = await termsOf(ctx, resume._id);
     return looks
-      .filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY)
       .reverse()
       .map((look) => litPage(resume, terms, look));
   },

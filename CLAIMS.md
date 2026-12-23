@@ -6,7 +6,7 @@
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
-| The page is on screen for six seconds | MEASURED, 5.7 to 6.5 s in 37 browser walkthroughs up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts` |
+| The page is on screen for six seconds | MEASURED, 5.7 to 6.5 s in 37 browser walkthroughs up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s. The single times are not in this repository | `tests/e2e/walkthrough.ts` |
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |
 | An answer counts once and is scored on the server | MEASURED | "an answer counts once and is scored on the server" in `tests/convex/core.test.ts` |
 | Half-named terms are shown apart and not scored | MEASURED on 59 answers typed by an AI for the 3 examples and 12 invented resumes: 43 terms named in full, 32 in part, 3 of those absent terms, which are not shown. The same AI wrote the rule and judged the results. No person took part | `tests/unit/partly-named.test.ts`, `tests/convex/core.test.ts` |

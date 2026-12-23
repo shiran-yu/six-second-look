@@ -5,7 +5,6 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema.ts";
-import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
 
 const modules = import.meta.glob("../../convex/**/*.*s");
 const TICKET = "ticket-of-the-look";
@@ -13,7 +12,7 @@ const OWNER = "owner-key";
 
 type State = "open" | "closed" | "answered";
 
-async function startWithLook(options: { kind?: "user" | "demo"; state?: State; reviewerKey?: string } = {}) {
+async function startWithLook(options: { kind?: "user" | "demo"; state?: State } = {}) {
   const t = convexTest(schema, modules);
   aggregateTest.register(t);
   rateLimiterTest.register(t);
@@ -39,7 +38,7 @@ async function startWithLook(options: { kind?: "user" | "demo"; state?: State; r
     await ctx.db.insert("looks", {
       resumeId,
       ticket: TICKET,
-      reviewerKey: options.reviewerKey ?? "reviewer",
+      reviewerKey: "reviewer",
       state: options.state ?? "closed",
       chipOrder: [],
       closesAt: Date.now(),
@@ -100,10 +99,9 @@ test("nothing can be written while the page is open, or when the look is over", 
   await expect(late.write("python")).rejects.toThrow("This look is over");
 });
 
-test("the owner sees no test robot, and nothing with a wrong key", async () => {
-  const { t, write, lit } = await startWithLook({ reviewerKey: ROBOT_REVIEWER_KEY });
+test("nothing is shown with a wrong key", async () => {
+  const { t, write } = await startWithLook();
   await write("python");
-  expect(await lit()).toBeUndefined();
   expect(await t.query(api.live.forOwner, { ownerKey: "wrong" })).toEqual([]);
 });
 

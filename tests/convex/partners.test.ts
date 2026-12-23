@@ -71,7 +71,10 @@ afterEach(() => {
 });
 
 describe("postings, with a stubbed Firecrawl", () => {
-  const PAGE = `<html><script type="application/ld+json">${JSON.stringify({
+  // What a closed job often leads to: the employer's list of jobs.
+const LIST =
+  "<html><h1>Jobs</h1><h3>Requirements</h3><ul><li>Kubernetes</li><li>Terraform</li><li>Python</li></ul></html>";
+const PAGE = `<html><script type="application/ld+json">${JSON.stringify({
     "@type": "JobPosting",
     title: "Platform Engineer",
     hiringOrganization: { "@type": "Organization", name: "Fictional Freight" },
@@ -133,6 +136,7 @@ describe("postings, with a stubbed Firecrawl", () => {
     { status: 403, body: { success: false, error: "stub: site not supported" }, error: SITE_REFUSES },
     { status: 402, body: { success: false, code: "insufficient_credits" }, error: CANNOT_READ },
     { status: 500, body: { success: false, code: "SCRAPE_ALL_ENGINES_FAILED" }, error: NOT_OPENED },
+    { status: 500, body: { success: false, code: "SCRAPE_SITE_ERROR" }, error: NOT_OPENED },
     { status: 200, body: { success: false, code: "SCRAPE_DNS_RESOLUTION_ERROR" }, error: NOT_OPENED },
   ])("a stubbed $status is final and is not tried again", async ({ status, body, error }) => {
     const requests = stubFetch(() => json(body, status));
@@ -150,11 +154,12 @@ describe("postings, with a stubbed Firecrawl", () => {
   });
 
   test.each([
-    { landed: "https://jobs.fictional-board.com/?error=true", status: "failed" },
-    { landed: "https://careers.fictional-board.com/role/8412250", status: "ready" },
-    { landed: undefined, status: "ready" },
-  ])("a link that lands on $landed is $status", async ({ landed, status }) => {
-    stubFetch(() => json({ data: { rawHtml: PAGE, metadata: { statusCode: 200, url: landed } } }));
+    { landed: "https://jobs.fictional-board.com/?error=true", html: LIST, status: "failed" },
+    { landed: "https://careers.fictional-board.com/role/8412250", html: LIST, status: "ready" },
+    { landed: "https://jobs.fictional-board.com/platform-engineer", html: PAGE, status: "ready" },
+    { landed: undefined, html: LIST, status: "ready" },
+  ])("a link that lands on $landed is $status", async ({ landed, html, status }) => {
+    stubFetch(() => json({ data: { rawHtml: html, metadata: { statusCode: 200, url: landed } } }));
     const { postingId } = await requestLink("https://jobs.fictional-board.com/jobs/8412250");
     await runScheduled();
     expect(await t.query(api.postings.get, { postingId })).toMatchObject({ status });

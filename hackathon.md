@@ -13,18 +13,17 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T15:57:52Z
+- **Last updated:** 2026-12-23T16:21:34Z
 
 ## Partner evidence
 
 - **Convex:** one transaction opens a look, a scheduled function closes it, live queries fill the owner's page and carry the start to a whole room, HTTP actions serve the page image, crons delete old pages, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/live.ts`, `convex/rooms.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
-- **Firecrawl:** reads a job posting from its link, and what the posting asks for is tested first; pasted text works without it; not yet called from a running deployment (`convex/postings.ts`, `shared/posting.ts`)
 - **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/assemblyai.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 
 ## Measured
 
 - **One look:** two requests with one ticket, and only one gets the page (`tests/convex/core.test.ts`).
-- **Six seconds:** on screen for 5.7 to 6.5 s in 37 browser walkthroughs, up to 2026-12-23 03:31 UTC.
+- **Six seconds:** on screen for 5.7 to 6.5 s in 37 browser walkthroughs, up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s (`tests/e2e/walkthrough.ts`). The single times are not in this repository.
 - **A room:** 60 clients on one computer had the page within 0.4 s of each other (`tests/e2e/room.ts`).
 - **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. It has not been tried with job seekers or recruiters (`LIMITS.md`).
 
@@ -33,8 +32,8 @@
 - **One look:** a ticket gets the page image once. The transaction that opens the look also sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`).
 - **The score:** reviewers write what they remember, and only then does the server send up to twelve terms: about seven from the page, the rest not on it. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). What the job posting asks for is tested first (`shared/posting.ts`).
 - **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and the refused second request.
-- **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, and the job titles. Pages go after 30 days or on request.
-- **Built, not active:** a Hedra film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
+- **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. Pages go after 30 days or on request.
+- **Built, not active:** Firecrawl reads a job posting from its link. It has not yet been called from a running deployment, and pasted text works without it (`convex/postings.ts`, `shared/posting.ts`). Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
 - **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.
 
 ## Log
@@ -83,7 +82,9 @@ remembered terms can be saved as a picture, drawn in the browser
 of 1.01, on the green one 7.2 (`src/styles/tokens.css`).
 
 ### 2026-12-23 - e3e9d1e: the link says what it did
-After a posting is read, the owner sees where it was read and when, which terms of the test it
-asked for, and which it asks for in vain (`src/pages/New.tsx`, `convex/postings.ts`). A closed job
-that redirects to the employer's list of jobs is refused, not read as a posting. The results name
+For any posting the owner now sees which terms of the test it asked for, and which it asks for
+in vain. Once Firecrawl is switched on, a posting read from a link also shows where it was read
+and when (`src/pages/New.tsx`, `convex/postings.ts`). A link with a long job number that lands on
+an address without it is refused, because closed jobs often redirect to the employer's list of
+jobs (tested against stand-ins). The results name
 the posting first (`src/results/TermLists.tsx`). High contrast, print and long terms repaired.

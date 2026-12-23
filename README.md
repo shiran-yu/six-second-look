@@ -6,7 +6,7 @@
 
 *Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4) ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on an empty page in front of you. A Convex live query brings it, without a reload.
@@ -47,10 +47,10 @@ The live app runs on a cloud development deployment.
 1. The button on a review link gives the reviewer a ticket, and the browser asks `/api/glimpse` for the page image with it.
 2. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image. Any later request with that ticket gets `410 Gone`, also after a reload.
 3. The browser shows the page for six seconds from the moment it appears. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-4. The reviewer writes or says what they remember. On a real page and on `/both` the server keeps which terms the words name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
+4. The reviewer writes or says what they remember. On a real page and on `/both` the browser sends the words about once a second meanwhile, and the server keeps only which terms they name, for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 5. The first answer is locked (`looks.recall`). Only then does the server send the jobs and the terms to choose from. The whole answer is accepted once, within 15 minutes.
 
-If the image never arrived, the same browser can start one more try within a minute of the closing time, but not after its first answer is in. The example resumes can be looked at again, and a new answer replaces the earlier one.
+The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. The server does not check whether the image arrived. The example resumes can be looked at again, and a new answer replaces the earlier one.
 
 What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
 
@@ -77,7 +77,7 @@ Each reviewer sees up to twelve terms: about seven from the page (targets), the 
 
 ## Privacy
 
-- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the terms with their places, and what the posting asks for that the page does not say.
+- The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted, and the results link is a separate secret.
 - Nothing is heard before the reviewer agrees. The sound goes straight to AssemblyAI's servers in the EU and never to us.
 - A page you add, its picture and its answers go after 30 days, or when you press delete. Answers on the example resumes stay until that example changes.
@@ -143,4 +143,4 @@ One person's entry, started on 22 December 2026. Most of the code and text was w
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE). The Atkinson Hyperlegible fonts in `public/fonts` have their own licence, included beside them.
+MIT, see [`LICENSE`](LICENSE). The Atkinson Hyperlegible fonts in `public/fonts` have their own licence, included beside them. The voice in `tests/data/spoken-answer.wav` was made with the speech synthesiser built into Windows. It is test data and not covered by the MIT licence.

@@ -179,7 +179,9 @@ export const lookingNow = query({
       .query("looks")
       .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
       .take(MOST_LOOKING_NOW);
-    return open.filter((look) => look.reviewerKey !== ROBOT_REVIEWER_KEY).length;
+    return open.filter(
+      (look) => resume.kind === "user" || look.reviewerKey !== ROBOT_REVIEWER_KEY,
+    ).length;
   },
 });
 

@@ -5,7 +5,7 @@ import { internalMutation } from "./_generated/server";
 import type { ActionCtx, MutationCtx } from "./_generated/server";
 import { networkOf, waitInWords } from "../shared/callers.ts";
 
-// Personal limits count by network address, which a whole office or judging room can share, so
+// Personal limits count by network address, which a whole office or classroom can share, so
 // they are generous. Every action also has one limit shared by everybody.
 const rateLimiter = new RateLimiter(components.rateLimiter, {
   uploadPagePerCaller: { kind: "token bucket", rate: 30, period: HOUR },
@@ -30,7 +30,7 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   joinRoomPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
   joinRoomOverall: { kind: "token bucket", rate: 1500, period: HOUR },
 
-  recordVoicePerCaller: { kind: "token bucket", rate: 20, period: HOUR },
+  recordVoicePerCaller: { kind: "fixed window", rate: 30, period: DAY, start: MINUTE },
   // A free AssemblyAI account may open five sessions a minute.
   recordVoiceOverall: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 2 },
   // Its free credit is spent by open time, so one day has an end too.

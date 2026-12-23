@@ -28,7 +28,8 @@ export default function How() {
           </p>
           <p>
             The terms come from the resume. Those the job posting also asks for are tested first,
-            and other terms from the page fill the rest. Mixed in are others that we did not find on
+            and other terms from the page fill the rest. A new version of a page first keeps the terms
+            of the one before, where the page still says them. Mixed in are others that we did not find on
             the page. They fit the same job and are of the same kinds: a tool for a tool, an ability for an
             ability, an invented employer for an employer. Among these, tools and certificates
             the posting asks for come first. Some people tap whatever they expect to see, and these catch the
