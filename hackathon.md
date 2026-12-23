@@ -26,13 +26,13 @@
 ## How it works
 
 - **Try it first:** the first screen is the test itself, on an invented resume. No account, no setup.
-- **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`). The browser counts the six seconds from the moment the page is on screen (`src/look/Glimpse.tsx`).
-- **What is measured:** reviewers write what they remember before they see any terms, and the server sends the terms only once it has that answer. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Tapping everything scores 0. Terms come from word lists and rules, not from a language model (`shared/terms.ts`).
+- **One look:** a ticket gets the page image once. The same transaction that opens the look sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`).
+- **What is measured:** reviewers write what they remember before they see any terms, and the server sends the terms only once it has that answer. Then they pick from up to twelve: about seven are on the page, the rest are not and catch careless tapping. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). Terms come from word lists and rules (`shared/terms.ts`).
 - **What the job asks for:** what the posting asks for is tested first, and the owner sees which requirements we did not find on the page (`shared/posting.ts`).
+- **See it alone:** `/both` shows the look and the owner's side at once: the server closing the look, the refused second request, then the results (`src/pages/BothSides.tsx`).
 - **Live:** each answer appears on the owner's page as it is given, without a reload (`convex/results.ts`).
-- **Privacy:** the file and its text stay in the browser. Contact details are found and covered there, and the server gets a picture with the covers painted in and a short list of terms. Pages are deleted after 30 days or on request.
-- **Limits, said plainly:** it cannot stop a screenshot, a second phone or a second browser. With fewer than five answers it shows counts, not percentages.
-- **Tests:** parsing, scoring and redaction (`tests/unit/`), one-time looks and deletion (`tests/convex/core.test.ts`), and a browser walk through the whole app (`tests/e2e/walkthrough.ts`), on every push to `main` (`.github/workflows/check.yml`).
+- **Privacy:** the file and its text stay in the browser. The server gets a picture with contact details covered and a list of terms. Pages go after 30 days or on request.
+- **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.
 
 ## Log
 
@@ -163,3 +163,12 @@ section headings (`shared/phrases.ts`).
 A look cannot start again once its first answer is in (`convex/looks.ts`), and
 AssemblyAI transcribes 21 seconds at most (`convex/speech.ts`). Offline, the
 screens say they are waiting (`src/ui/SlowNote.tsx`).
+
+### 2026-12-23 - what one visitor alone could not see
+`/both` shows both ends of a test at once, from the live state of the look
+(`src/pages/BothSides.tsx`). Spoken answers appear while the person speaks: the
+browser streams to AssemblyAI's EU servers with a token from `speech.start`
+(`convex/speech.ts`, `src/look/liveWords.ts`). The owner's page and the comparison
+of two versions open blank except for what stuck (`src/results/MarkedPage.tsx`,
+`src/results/Comparison.tsx`). "month-end" for "month-end close" is no longer
+called not named (`shared/terms.ts`). The film is in `docs/`.

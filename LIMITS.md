@@ -14,10 +14,12 @@
 - **A clever guesser scores well.** Two AI readers who never saw the page guessed from the list alone and averaged 62 and 53 out of 100 on 12 invented resumes. The terms of a real page fit together, and the absent ones do not quite. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
 - **Some absent terms are not quite absent.** On the same 12 resumes, 7 of 60 absent terms were hinted at by the page, such as Python beside PySpark. Two AI readers judged them, no person did. The owner is asked to remove such terms before sending.
 - **The list of what the posting asks for and we did not find** is a search for words. It can name something the page says in another way.
-- **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" is not credited for "Notary Public".
+- **Typed answers are matched by rules.** Short forms and half names can be missed: "notary" for "Notary Public" is shown as named in part and not credited, and "payroll" for "Payroll processing" gets nothing. Answers given before 2026-12-23 are not marked for half names.
 - **Covering a page and taking the look both need sight.** The page is a picture, and a screen reader cannot read it.
 - **It works in English and tests page one of a file.**
 - **Names are not found.** The app covers contact details it recognises by pattern. The owner has to cover a name by hand and is asked to check the page before it is sent.
+- **Labels on the two blank sheets are moved a little** so that they do not cover each other. A term stands near its place, not exactly on it.
+- **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. The seconds left there follow the clock of the device.
 - **A photo or a scan gets no automatic covers.** It has no text to search, so the owner places every cover.
 - **Some sites block readers.** LinkedIn is refused before anything is sent to Firecrawl. The posting's text can be pasted instead.
 

@@ -10,6 +10,7 @@ You put your resume in front of a real person for six seconds. Then you see what
 
 - **Without opening the app:** [a film of 76 seconds](docs/film.mp4), recorded on the live app. It has no sound, and its captions are also [a text file](docs/film.srt). The resumes are made up, and we chose the answers.
 - **One minute, no account:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
+- **Both ends at once, alone:** open [/both](https://lovely-lion-470.convex.site/both). You take the look on one side. The other side shows live what the server does with it, and the results page once you have answered.
 - **Your own page:** press "Test your own resume on real people" under the start screen. "Try it with a made-up resume" gives you one if you have none at hand. Open the review link in a second window and watch the answer arrive.
 - **A new version of it:** press "Test a new version" on the results page. Open its review link in a private window, because a browser that opened the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
@@ -42,7 +43,7 @@ Four Convex components, each with one job:
 
 1. Pressing the button on a review link gives the reviewer a ticket. The ticket is `ready`.
 2. The browser asks `/api/glimpse` for the page image with that ticket. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image.
-3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back.
+3. Any later request with the same ticket gets `410 Gone`. Reloading does not bring the page back. On `/both`, "Ask for the page again" sends that second request and shows the server's reply.
 4. The browser shows the page for six seconds from the moment it appears, then removes it.
 5. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
 6. The server first takes what the reviewer remembers without help. Only then does it send the jobs and the terms to choose from, and the first answer can no longer be changed (`looks.recall`).
@@ -63,7 +64,7 @@ Each reviewer is shown up to twelve terms. About seven are on the page (targets)
 score = targets remembered / targets shown - decoys tapped or named / decoys shown
 ```
 
-A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and gives 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0.
+A target counts once, whether it was named from memory, tapped, or both. Someone who remembers 4 of 7 targets and gives 1 of 5 decoys scores 57% - 20% = 37%. Tapping everything scores 0. A term that someone named only in part, such as "month-end" for "month-end close", is shown as named in part and does not count.
 
 This catches careless tapping, not clever guessing. On 12 invented resumes, two AI readers who never saw the page and guessed from the list alone averaged 62% and 53%. So the results show what each person named from memory, before they saw the list, separately. The resumes, the terms and every verdict are in [`tests/data/absent-terms.json`](tests/data/absent-terms.json).
 
@@ -73,18 +74,20 @@ No language model is involved. Terms come from word lists and rules in [`shared/
 
 With fewer than five answers the page gives counts only. From five on it adds the score out of 100, which is about the tested terms and not the whole page. The comparison of two versions adds percentages of people once both have five.
 
+From the first real answer on, the results page opens blank except for the terms someone remembered, and a switch shows the whole page. After a look at an example, the answers of others are shown from three real answers on.
+
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 
 ## Testing a new version
 
-"Test a new version" on the results page starts a second test with the same posting and job title. Up to two terms that were absent before and are on the page now are tested first. The other places go to the same terms as before, wherever the new page still says them. The results show the counts of both versions side by side. A browser that opened one of the ten versions before it is refused, because its reader would remember the page.
+"Test a new version" on the results page starts a second test with the same posting and job title. Up to two terms that were absent before and are on the page now are tested first. The other places go to the same terms as before, wherever the new page still says them. The results show two blank sheets, before and now, with only the tested terms someone remembered, and the counts of both versions side by side. The sheets are left out when a remembered term has no known place on its page. A browser that opened one of the ten versions before it is refused, because its reader would remember the page.
 
 ## Privacy
 
 - The resume file and its full text stay in the browser. The server receives a picture of one page with your covers painted in, a tiny blurred copy, the tested terms, up to twelve other terms from the page, where each one is, what the posting asks for and the page does not say, the job titles offered, and a random key for this browser.
 - Review links are unlisted. The results link is a separate secret, and the address of the page picture does not contain it.
-- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the counts of that version, never its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
-- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and deleted when the answer is given, or within two days if none is given.
+- A new version is stored with a link to the versions before it. Making that link takes the results key of the version before. The new results show the counts of that version, the size of its page and where its remembered terms stood, never its picture, its key or anyone's words. The old results do not mention the new version, because whoever holds the old key may not be meant to have the new one.
+- The part of the page that was on the reviewer's screen is stored with the answer. What a reviewer types or says is stored too and shown only to the page's owner. On the example resumes the words are compared with the terms and deleted when the answer is given, or within two days if none is given. Which terms were named, in full or in part, is kept.
 - A page you add, its picture and its answers are deleted after 30 days, or when you press delete on the results page. Answers on the example resumes are kept until that example changes.
 - Pasted posting text is not stored, only the title, the employer and the terms found in it. Those go with the last version of the page that uses them, or after a day if no page was made. A posting read from a link is public and is kept for about 40 days.
 - Firecrawl receives the posting's link and nothing about you.
