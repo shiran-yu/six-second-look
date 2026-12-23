@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import type { ActionCtx, MutationCtx } from "./_generated/server";
+import { networkOf, waitInWords } from "../shared/callers.ts";
 
 // Personal limits count by network address, which a whole office or judging room can share, so
 // they are generous. Every action also has one limit shared by everybody.
@@ -95,20 +96,6 @@ export async function giveBackVoice(ctx: MutationCtx): Promise<void> {
   await rateLimiter.credit(ctx, "recordVoiceToday", { count: 1 });
 }
 
-// One home gets a whole IPv6 network, so only its first four groups count. IPv4 stays as it is.
-function networkOf(ip: string): string {
-  if (!ip.includes(":") || ip.includes(".")) return ip;
-  const [head = "", tail] = ip.split("::");
-  const groups = head.split(":");
-  // "::" stands for as many zero groups as make eight in all.
-  if (tail !== undefined) {
-    const last = tail.split(":");
-    while (groups.length + last.length < 8) groups.push("0");
-    groups.push(...last);
-  }
-  return groups.slice(0, 4).join(":");
-}
-
 /** Deletes every counter, and the addresses in them. Runs at 00:01 UTC. */
 export const forgetCallers = internalMutation({
   args: {},
@@ -118,11 +105,3 @@ export const forgetCallers = internalMutation({
     return null;
   },
 });
-
-function waitInWords(milliseconds: number): string {
-  const minutes = Math.ceil(milliseconds / MINUTE);
-  if (minutes <= 1) return "a minute";
-  if (minutes < 60) return `${minutes} minutes`;
-  const hours = Math.ceil(minutes / 60);
-  return hours === 1 ? "an hour" : `${hours} hours`;
-}

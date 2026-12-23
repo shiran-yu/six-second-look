@@ -1,8 +1,7 @@
 // While a reader writes or says what they remember, the terms they name light up on a blank page in
 // front of the owner. Term ids are kept here for that time, never the words.
 
-import { v } from "convex/values";
-import type { Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { MOST_REMEMBERED_CHARACTERS, litBy, lookByTicket, lookToAnswer } from "./looks.ts";

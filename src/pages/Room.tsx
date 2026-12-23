@@ -201,6 +201,11 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
               {room.kind === "demo" ? "A made-up resume" : "The resume"} appears on every phone for
               six seconds. Then the page here fills in with what the room remembers.
             </p>
+          </>
+        )}
+        {problem !== null && <p role="alert">{problem}</p>}
+        <div className="cluster">
+          {!room.isStarted && (
             <Button
               size="large"
               disabled={room.stages.length === 0}
@@ -209,12 +214,11 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
             >
               Start for everyone
             </Button>
-          </>
-        )}
-        {problem !== null && <p role="alert">{problem}</p>}
-        <Button variant="quiet" onClick={() => void press(end)}>
-          Close the room
-        </Button>
+          )}
+          <Button variant="quiet" onClick={() => void press(end)}>
+            Close the room
+          </Button>
+        </div>
       </section>
       {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation room={room} />}
     </div>

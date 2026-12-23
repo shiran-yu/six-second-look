@@ -1,12 +1,9 @@
 {
   "name": "six-second-look",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Show your resume to a real person for six seconds and see what they remember.",
-  "engines": {
-    "node": ">=22.18"
-  },
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "vite",
     "dev:backend": "convex dev",

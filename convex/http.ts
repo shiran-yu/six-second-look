@@ -5,12 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { httpAction } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import {
-  checkImageBytes,
-  checkImageType,
-  IMAGE_TOO_LARGE,
-  MOST_IMAGE_BYTES,
-} from "./resumes.ts";
+import { checkImageBytes, checkImageType, IMAGE_TOO_LARGE, MOST_IMAGE_BYTES } from "./resumes.ts";
 
 // convex.config.ts mounts these routes under /api.
 const http = httpRouter();
@@ -34,11 +29,7 @@ function refusal(status: number, message: string): Response {
   });
 }
 
-async function image(
-  ctx: ActionCtx,
-  storageId: Id<"_storage">,
-  cacheControl: string,
-): Promise<Response> {
+async function image(ctx: ActionCtx, storageId: Id<"_storage">, cacheControl: string): Promise<Response> {
   const blob = await ctx.storage.get(storageId);
   if (blob === null) return refusal(404, "This page is no longer available.");
   return new Response(blob, {
