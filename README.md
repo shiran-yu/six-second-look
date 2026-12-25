@@ -6,7 +6,7 @@
 
 *Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://lovely-lion-470.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload.
@@ -15,10 +15,10 @@
 
 ## For judges
 
-- **One minute:** open the [live app](https://lovely-lion-470.convex.site) and press "Show me the resume". You are the recruiter.
-- **Both ends, alone:** [/both](https://lovely-lion-470.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
-- **With your phone:** open [/room](https://lovely-lion-470.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
-- **What it is for:** [/before-and-after](https://lovely-lion-470.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
+- **One minute:** open the [live app](https://canny-snail-500.convex.site) and press "Show me the resume". You are the recruiter.
+- **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
+- **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
+- **What it is for:** [/before-and-after](https://canny-snail-500.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
 - **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one. Open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 
@@ -28,9 +28,9 @@
 |---|---|---|
 | Convex | Database, live results, the server clock, page images, rooms, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/rooms.ts`](convex/rooms.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | AssemblyAI | Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said. On in the live app, with [recorded runs](tests/data/partner-runs.json) | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
-| Firecrawl | **Built, not yet run on the live app.** Reads a job posting from its link, so that what the posting asks for is tested first. Until then the link field is hidden and visitors paste the text | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
+| Firecrawl | Reads a job posting from its link, so that what the posting asks for is tested first. On in the live app: on 2026-12-25 it read 11 of 12 real postings in 1.4 to 4.5 seconds each, and the twelfth page was gone ([recorded runs](tests/data/partner-runs.json)) | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 
-Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. The app works on Convex alone.
+Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. Without the keys of its partners the app still works, on Convex alone.
 
 Four Convex components, each with one job:
 
@@ -39,9 +39,7 @@ Four Convex components, each with one job:
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
 | `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings, spoken answers and films |
 | `@convex-dev/aggregate` | Counts finished looks per page |
-| `@convex-dev/workpool` | For Firecrawl: two postings at a time, with retries. Idle until Firecrawl is switched on |
-
-The live app runs on a cloud development deployment.
+| `@convex-dev/workpool` | Reads two postings at a time through Firecrawl, and tries again when one fails for a moment |
 
 ## How the one-time look works
 

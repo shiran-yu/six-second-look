@@ -3,12 +3,12 @@
 - **Project:** Six Second Look
 - **Event:** Build Break
 - **What it does:** Shows your resume to a real person for six seconds, once, and then shows you what they remembered and how much of it the job posting asks for.
-- **Live app:** https://lovely-lion-470.convex.site
-- **Repo:** private
+- **Live app:** https://canny-snail-500.convex.site
+- **Repo:** https://github.com/shiran-yu/six-second-look
 - **Frontend:** Convex static hosting
-- **Convex deployment:** https://lovely-lion-470.convex.cloud
+- **Convex deployment:** https://canny-snail-500.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter, @convex-dev/aggregate, @convex-dev/workpool
-- **Partner stack:** convex, assemblyai
+- **Partner stack:** convex, firecrawl, assemblyai
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
@@ -18,6 +18,7 @@
 ## Partner evidence
 
 - **Convex:** one transaction opens a look, a scheduled function closes it, live queries fill the owner's page and carry the start to a whole room, HTTP actions serve the page image, crons delete old pages, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/live.ts`, `convex/rooms.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
+- **Firecrawl:** reads a job posting from its link into the terms that are tested first, through a workpool with retries; on in the live app since 2026-12-25, when it read 11 of 12 real postings (`convex/postings.ts`, `shared/posting.ts`, `tests/data/partner-runs.json`)
 - **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/assemblyai.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 
 ## Measured
@@ -33,7 +34,7 @@
 - **The score:** reviewers write what they remember, and only then does the server send up to twelve terms: about seven from the page, the rest not on it. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). What the job posting asks for is tested first (`shared/posting.ts`).
 - **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and the refused second request.
 - **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. Pages go after 30 days or on request.
-- **Built, not active:** Firecrawl reads a job posting from its link. It has not yet been called from a running deployment, and pasted text works without it (`convex/postings.ts`, `shared/posting.ts`). Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
+- **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
 - **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.
 
 ## Log

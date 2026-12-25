@@ -1,6 +1,6 @@
 # Claims and how to check them
 
-26 claims: 23 measured by a test or a run, one from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
+27 claims: 23 measured by a test or a run, two from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
 
 | Claim | Label | Where it is checked |
 |---|---|---|
@@ -28,7 +28,8 @@
 | In a room all phones show the page together, and the big screen writes no word before everyone who began is done or has been away for three minutes, unless the host asks | MEASURED. On every push: two phones, less than 3 s apart. On the live site, 60 clients on one computer, 2026-12-23: 0.10 to 0.37 s apart in four first rounds, with all 60 first answers counted. In a second round 8.60 s before a fix and 0.19 s after it | "room" in `tests/e2e/walkthrough.ts`, `tests/e2e/room.ts` (run by hand), "a phone that has left does not hold the words back" in `tests/convex/rooms.test.ts` |
 | "Save as a picture" draws the remembered terms, their counts where several people answered, a heading, a foot line and the address, in the browser, and never the page | MEASURED: a PNG of 1080 by 1350 arrives. What is on it is read from the code | "savedPicture" in `tests/e2e/walkthrough.ts`, `src/results/picture.ts` |
 | Without the speaker's agreement no token is asked for, and a look gets one | MEASURED | "without agreement nothing is asked for, and agreeing afterwards still works" and "a closed look gets one token, for the EU servers, and our key stays here" in `tests/convex/partners.test.ts` |
-| Firecrawl and Hedra are called as the code says | Tested against stand-ins, not against the services | `tests/convex/partners.test.ts` |
+| Firecrawl reads postings from their links on the live app | MEASURED once, on 2026-12-25: 11 of 12 real postings in 1.4 to 4.5 s, and one page was gone | `tests/data/partner-runs.json`, `tests/e2e/partners.ts` (run by hand) |
+| Hedra is called as the code says | Tested against stand-ins, not against the service | `tests/convex/partners.test.ts` |
 | Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
 
 No claim is made about how recruiters read, or that a better score gets anyone an interview. See [`LIMITS.md`](LIMITS.md).
