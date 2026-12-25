@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-23T18:04:42Z
+- **Last updated:** 2026-12-25T22:14:25Z
 
 ## Partner evidence
 
@@ -102,3 +102,10 @@ so (`src/pages/BeforeAndAfter.tsx`). `/both` ends with the whole answer on both 
 made-up resume, one person can be owner and reader (`src/new/LinksStep.tsx`). Two faults fixed:
 the first term named waited for the sweep over the page, and a link read more than seven days ago
 was refused when no page could be read that day. Its old reading is used now (`convex/postings.ts`).
+
+### 2026-12-25 - fc8778b: postings are read from their links
+Firecrawl is on in the live app, which now runs on the production deployment. It read 11 of 12
+real postings, and the twelfth page was gone. Three tests were then made from links and answered:
+a posting by Affirm put month-end close, balance sheet reconciliations and Excel into the test, and
+told the owner of 11 things it asks for that the resume does not say
+(`tests/data/partner-runs.json`, `convex/postings.ts`).

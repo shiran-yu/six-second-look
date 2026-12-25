@@ -19,7 +19,7 @@
 - **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
 - **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
 - **What it is for:** [/before-and-after](https://canny-snail-500.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
-- **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one. Open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
+- **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one. Press "Read the link" at step 3, with the link that stands there or that of a real job, and see what the job changes in the test. Create it, open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
 
 ## Built with
@@ -29,6 +29,14 @@
 | Convex | Database, live results, the server clock, page images, rooms, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/rooms.ts`](convex/rooms.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | AssemblyAI | Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said. On in the live app, with [recorded runs](tests/data/partner-runs.json) | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
 | Firecrawl | Reads a job posting from its link, so that what the posting asks for is tested first. On in the live app: on 2026-12-25 it read 11 of 12 real postings in 1.4 to 4.5 seconds each, and the twelfth page was gone ([recorded runs](tests/data/partner-runs.json)) | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
+
+What a link does to the test of [the made-up resume](public/made-up-resume.pdf), on the live app, 2026-12-25:
+
+| Posting | Asked for and on the page, so tested | Asked for and not on the page |
+|---|---|---|
+| [Senior Accountant, Affirm](https://job-boards.greenhouse.io/affirm/jobs/8220084003) | month-end close, balance sheet reconciliations, Excel | CPA, GAAP, NetSuite, variance analysis and 7 more |
+| Accountant, SpaceX | Excel | CPA license, GAAP, SQL, fixed assets and 6 more |
+| [Payroll Officer](https://canny-snail-500.convex.site/made-up-job.html), made up by us | accounts payable, VAT returns, Sage, Xero, bookkeeping | CIPP |
 
 Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. Without the keys of its partners the app still works, on Convex alone.
 
