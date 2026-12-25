@@ -108,9 +108,9 @@ export function tooFewAnswersWords(realCount: number, includesOwn: boolean): str
   const own = !includesOwn ? "" : realCount === 1 ? ", and it is yours" : ", yours included";
   const soFar =
     realCount === 0
-      ? "Nobody has answered this page yet."
-      : `This page has ${realCount === 1 ? "1 answer" : `${realCount} answers`} so far${own}.`;
-  return `${soFar} The results show here from ${FEWEST_ANSWERS_FOR_REVEAL} answers on.`;
+      ? ""
+      : `This page has ${realCount === 1 ? "1 answer" : `${realCount} answers`} so far${own}. `;
+  return `${soFar}The results show here from ${FEWEST_ANSWERS_FOR_REVEAL} answers on.`;
 }
 
 const MARKER_STEP = 0.05;

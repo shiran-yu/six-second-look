@@ -64,6 +64,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const shownMarks = isWhole ? marks : marks.filter((mark) => mark.strength > 0);
   const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
   const tooFewAnswers = results == null ? null : tooFewAnswersWords(results.realCount, isAmongAnswers);
+  const leadsToBoth = tooFewAnswers !== null && !isFramed; // on /both this page stands in a frame
 
   return (
     <div className="stack look-reveal">
@@ -163,13 +164,24 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       </section>
 
       <section className="stack look-everyone">
-        <h2 className="title">Everyone who looked at this page</h2>
+        <h2 className="title">
+          {leadsToBoth ? "Now see the owner's side" : "Everyone who looked at this page"}
+        </h2>
         {results === undefined && <Skeleton lines={5} />}
         {results === null && <p>The results of this page are not available.</p>}
         {tooFewAnswers !== null && (
           <>
-            <p>{tooFewAnswers}</p>
-            <p>
+            {leadsToBoth && (
+              <>
+                <p>
+                  Look once more, with the owner's page beside you. What you name lights up there
+                  while you write.
+                </p>
+                <Button to="/both">See both sides at once</Button>
+              </>
+            )}
+            <p className="muted">
+              {tooFewAnswers}{" "}
               <Link to={`/results/demo/${encodeURIComponent(reveal.slug)}`}>
                 See the results of this page
               </Link>

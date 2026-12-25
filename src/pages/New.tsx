@@ -482,14 +482,14 @@ export default function New() {
                       : "People are tested first on what the posting asks for and your page says. Other terms from your page fill the rest."}
                     {isExample &&
                       (readsLinks
-                        ? " Both postings here are made up, like the resume. The link is for a payroll officer, the text for a management accountant. You can use your own link: this is an accountant's resume, so an accounting job shows the most."
+                        ? " Both postings here are made up, like the resume. The link is for a finance manager, the text for a management accountant. You can use your own link: this is an accountant's resume, so an accounting job shows the most."
                         : " This posting is made up, like the resume. You can use it as it is.")}
                   </p>
                   <PostingStep
                     key={isExample ? "example" : "own"}
                     initialLink={
                       isExample
-                        ? siteUrl("/made-up-job.html")
+                        ? siteUrl("/made-up-posting.html")
                         : posting?.status === "failed"
                           ? (posting.url ?? "")
                           : ""

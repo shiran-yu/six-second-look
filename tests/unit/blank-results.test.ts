@@ -28,7 +28,7 @@ test("the page is not blanked when a remembered term has no place on it", () => 
 test("the reveal of an example shows the results from three real answers on", () => {
   assert.equal(
     tooFewAnswersWords(0, false),
-    "Nobody has answered this page yet. The results show here from 3 answers on.",
+    "The results show here from 3 answers on.",
   );
   assert.equal(
     tooFewAnswersWords(1, true),

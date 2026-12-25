@@ -113,14 +113,24 @@ test("the second made-up resume is read as a new version of the first, and its t
 });
 
 test("the made-up posting behind the example link changes what the same resume is tested on", () => {
-  const html = readFileSync(new URL("../../public/made-up-job.html", import.meta.url), "utf8");
-  const posting = parsePosting({ html, markdown: null, url: "https://site.example/made-up-job.html" });
-  assert.equal(posting.title, "Payroll Officer");
+  const html = readFileSync(new URL("../../public/made-up-posting.html", import.meta.url), "utf8");
+  const posting = parsePosting({ html, markdown: null, url: "https://site.example/made-up-posting.html" });
+  assert.equal(posting.title, "Finance Manager");
   assert.equal(posting.employer, "Pellworth Bakeries");
   const resumeText = pageText(redactLines(lines, coversOf(lines)));
-  const built = buildTest({ resumeText, posting, roleTitle: "Payroll Officer", seed: 0.5 });
+  const built = buildTest({ resumeText, posting, roleTitle: "Finance Manager", seed: 0.5 });
   assert.ok(built.ok);
   const asked = built.terms.filter((term) => term.kind === "target" && term.asked);
   assert.ok(asked.length >= 5, asked.map((term) => term.label).join(", "));
+  // Payroll is left out only when one of the three other job titles would give it away.
+  let leftOut = 0;
+  for (let seed = 0; seed < 100; seed++) {
+    const other = buildTest({ resumeText, posting, roleTitle: "Finance Manager", seed });
+    assert.ok(other.ok);
+    if (other.terms.some((term) => term.kind === "target" && term.label === "payroll")) continue;
+    assert.match(other.roleOptions.join(), /Payroll/, `seed ${seed}`);
+    leftOut += 1;
+  }
+  assert.ok(leftOut < 25, `${leftOut} of 100`);
   assert.deepEqual(neverSaid(built.missingTerms, resumeText), ["CIPP"]);
 });
