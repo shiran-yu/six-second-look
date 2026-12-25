@@ -6,7 +6,7 @@
 
 *Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 99 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 97 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload.

@@ -1,75 +1,71 @@
 1
-00:00:08,751 --> 00:00:15,302
+00:00:08,910 --> 00:00:15,686
 You saw it too. Answer along with us.
 
 2
-00:00:15,302 --> 00:00:21,668
+00:00:15,686 --> 00:00:22,249
 Some of these are not on the page.
 
 3
-00:00:23,268 --> 00:00:27,268
+00:00:23,849 --> 00:00:27,849
 This is all that stuck.
 
 4
-00:00:27,268 --> 00:00:30,271
-Outlines were missed.
+00:00:27,849 --> 00:00:30,849
+The outlined terms were missed.
 
 5
-00:00:30,271 --> 00:00:35,271
-She runs a restaurant. It was two thirds down.
+00:00:30,849 --> 00:00:35,849
+General Manager, team of 26. Two thirds down.
 
 6
-00:00:35,271 --> 00:00:36,771
+00:00:35,849 --> 00:00:38,349
 Now your own resume.
 
 7
-00:00:36,771 --> 00:00:40,971
+00:00:38,349 --> 00:00:42,549
 Contact details it recognises are covered first.
 
 8
-00:00:40,971 --> 00:00:45,142
+00:00:42,549 --> 00:00:46,709
 What the job posting asks for is tested first.
 
 9
-00:00:45,142 --> 00:00:50,142
-On your page, and decoys to catch careless tapping.
-
-10
-00:00:50,142 --> 00:00:55,700
+00:00:46,709 --> 00:00:51,670
 You send a link. Someone takes the look.
 
+10
+00:00:51,670 --> 00:00:57,825
+AssemblyAI writes as they speak. The terms light up.
+
 11
-00:00:55,700 --> 00:01:03,740
-Terms light up for you while they are being said.
+00:00:57,825 --> 00:01:04,625
+Convex pushes the answer. Nobody reloads.
 
 12
-00:01:03,740 --> 00:01:10,540
-You see the answer arrive. Nobody reloads.
+00:01:04,625 --> 00:01:11,425
+ACCA moved up, Power BI added. Before, and now.
 
 13
-00:01:10,540 --> 00:01:17,340
-Change the page, test again. Before, and now.
-
-14
-00:01:17,340 --> 00:01:21,840
+00:01:11,425 --> 00:01:15,325
 Or a whole room looks at the same moment.
 
-15
-00:01:21,840 --> 00:01:25,635
-Each answer marks the big screen. No words yet.
+14
+00:01:15,325 --> 00:01:19,120
+Each answer marks the big screen.
 
-16
-00:01:25,635 --> 00:01:29,735
+15
+00:01:19,120 --> 00:01:23,220
 Then the room sees what stuck.
 
-17
-00:01:29,735 --> 00:01:34,128
-The server hands the page out once, then refuses.
+16
+00:01:23,220 --> 00:01:28,813
+Convex hands the page out once, then refuses.
 
-18
-00:01:34,128 --> 00:01:35,828
+17
+00:01:28,813 --> 00:01:32,213
 What would they remember of yours?
 
-19
-00:01:35,828 --> 00:01:38,628
-lovely-lion-470.convex.site
+18
+00:01:32,213 --> 00:01:36,813
+Six Second Look: canny-snail-500.convex.site

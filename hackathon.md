@@ -11,9 +11,9 @@
 - **Partner stack:** convex, firecrawl, assemblyai
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage, realtime queries, components
 - **Auth:** none
-- **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text); elevenlabs-flash-v2 and hedra-avatar (Hedra film), off
+- **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-25T22:14:25Z
+- **Last updated:** 2026-12-25T22:33:22Z
 
 ## Partner evidence
 
@@ -111,3 +111,9 @@ without a word about the job, and Firecrawl finds 16 terms in it. Three tests we
 a posting by Affirm put month-end close, balance sheet reconciliations and Excel into the test, and
 told the owner of 11 things it asks for that the resume does not say
 (`tests/data/partner-runs.json`, `convex/postings.ts`).
+
+### 2026-12-25 - ea6e680: the solo look leads to the owner's side
+A single visitor's look used to end on the results of a page that few have answered. Below three
+answers it now leads to `/both`, where the words light up for the owner (`src/look/DemoReveal.tsx`).
+The form accounts for every term a posting asks for (`src/pages/New.tsx`), and the title of the
+made-up posting no longer keeps "payroll" out of the test (`tests/unit/new-example.test.ts`).
