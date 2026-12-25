@@ -28,7 +28,7 @@
 |---|---|---|
 | Convex | Database, live results, the server clock, page images, rooms, scheduled deletion and hosting | [`convex/looks.ts`](convex/looks.ts), [`convex/live.ts`](convex/live.ts), [`convex/rooms.ts`](convex/rooms.ts), [`convex/results.ts`](convex/results.ts), [`convex/http.ts`](convex/http.ts) |
 | AssemblyAI | Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said. On in the live app, with [recorded runs](tests/data/partner-runs.json) | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
-| Firecrawl | Reads a job posting from its link, so that what the posting asks for is tested first. On in the live app: on 2026-12-25 it read 11 of 12 real postings in 1.4 to 4.5 seconds each, and the twelfth page was gone ([recorded runs](tests/data/partner-runs.json)) | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
+| Firecrawl | Reads a job posting from its link, so that what the posting asks for is tested first. On in the live app: on 2026-12-25 it read 11 of 12 real postings in 1.4 to 4.5 seconds each, and the twelfth page was gone. One of them, by Duolingo, sends a plain request 3 KB without a word about the job, and Firecrawl finds 16 terms ([recorded runs](tests/data/partner-runs.json)) | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 
 What a link does to the test of [the made-up resume](public/made-up-resume.pdf), on the live app, 2026-12-25:
 

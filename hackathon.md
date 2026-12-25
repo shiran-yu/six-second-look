@@ -104,9 +104,10 @@ made-up resume, one person can be owner and reader (`src/new/LinksStep.tsx`). Tw
 the first term named waited for the sweep over the page, and a link read more than seven days ago
 was refused when no page could be read that day. Its old reading is used now (`convex/postings.ts`).
 
-### 2026-12-25 - fc8778b: postings are read from their links
+### 2026-12-25 - a7f1539: postings are read from their links
 Firecrawl is on in the live app, which now runs on the production deployment. It read 11 of 12
-real postings, and the twelfth page was gone. Three tests were then made from links and answered:
+real postings, and the twelfth page was gone. Duolingo's page sends a plain request 3 KB
+without a word about the job, and Firecrawl finds 16 terms in it. Three tests were then made from links:
 a posting by Affirm put month-end close, balance sheet reconciliations and Excel into the test, and
 told the owner of 11 things it asks for that the resume does not say
 (`tests/data/partner-runs.json`, `convex/postings.ts`).
