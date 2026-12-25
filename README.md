@@ -36,7 +36,7 @@ What a link does to the test of [the made-up resume](public/made-up-resume.pdf),
 |---|---|---|
 | [Senior Accountant, Affirm](https://job-boards.greenhouse.io/affirm/jobs/8220084003) | month-end close, balance sheet reconciliations, Excel | CPA, GAAP, NetSuite, variance analysis and 7 more |
 | Accountant, SpaceX | Excel | CPA license, GAAP, SQL, fixed assets and 6 more |
-| [Payroll Officer](https://canny-snail-500.convex.site/made-up-job.html), made up by us | accounts payable, VAT returns, Sage, Xero, bookkeeping | CIPP |
+| [Finance Manager](https://canny-snail-500.convex.site/made-up-posting.html), made up by us | accounts payable, VAT returns, payroll, Sage, Xero, bookkeeping | CIPP |
 
 Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. Without the keys of its partners the app still works, on Convex alone.
 

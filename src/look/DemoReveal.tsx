@@ -5,6 +5,7 @@ import { BlankPaper } from "../results/BlankPaper.tsx";
 import { SavePicture } from "../results/SavePicture.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
+import { isFramed } from "../router.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Sheet, Skeleton } from "../ui/index.ts";
 import { missedFacts } from "./demos.ts";

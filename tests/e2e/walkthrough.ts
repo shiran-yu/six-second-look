@@ -257,6 +257,7 @@ async function demo(): Promise<void> {
   assert.equal(await ownRow.count(), 0, "the robot's answer is not among those of visitors");
   if (await tooFew.isVisible()) {
     assert.equal(await answers.count(), 0, "one or two answers are not shown as a result");
+    await page.getByRole("link", { name: "See both sides at once" }).waitFor();
     await page.getByRole("link", { name: "See the results of this page" }).click();
     await answers.waitFor();
     await picture(page, "demo-results", true);
