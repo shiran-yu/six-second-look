@@ -26,13 +26,14 @@
 - **One look:** two requests with one ticket, and only one gets the page (`tests/convex/core.test.ts`).
 - **Six seconds:** on screen for 5.7 to 6.5 s in 37 browser walkthroughs, up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s (`tests/e2e/walkthrough.ts`). The single times are not in this repository.
 - **A room:** 60 clients on one computer had the page within 0.4 s of each other (`tests/e2e/room.ts`).
-- **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. It has not been tried with job seekers or recruiters (`LIMITS.md`).
+- **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. So the results show apart what a reader named from memory before seeing any term. It has not been tried with job seekers or recruiters (`LIMITS.md`).
 
 ## How it works
 
 - **One look:** a ticket gets the page image once. The transaction that opens the look also sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`).
 - **The score:** reviewers write what they remember, and only then does the server send up to twelve terms: about seven from the page, the rest not on it. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). What the job posting asks for is tested first (`shared/posting.ts`).
 - **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and the refused second request.
+- **Interface:** React and Vite, for computers and phones, light and dark. The browser walk goes through the screens in both sizes and checks that they do not scroll sideways at 360 px (`src/`, `tests/e2e/walkthrough.ts`). Taking a look needs sight, because the page is a picture (`LIMITS.md`).
 - **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. Pages go after 30 days or on request.
 - **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
 - **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.

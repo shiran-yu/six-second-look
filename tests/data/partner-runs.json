@@ -503,5 +503,15 @@
       "SQL",
       "requested documentation"
     ]
+  },
+  {
+    "partner": "AssemblyAI",
+    "site": "https://canny-snail-500.convex.site",
+    "at": "2026-12-25T22:20:31.311Z",
+    "spoken": "She does the month end close in Xero, and I saw A C C A and payroll.",
+    "transcript": "She does the month-end close in Xero, and I saw a CCAN payroll.",
+    "firstWordsAfter": 1.2,
+    "spokenFor": 6.5,
+    "lastWordsAfter": 7.8
   }
 ]

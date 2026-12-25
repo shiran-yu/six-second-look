@@ -13,7 +13,7 @@ const http = httpRouter();
 const baseHeaders = {
   "Access-Control-Allow-Origin": "*",
   "X-Content-Type-Options": "nosniff",
-  // Opened on its own, an SVG page is a document: it may style itself and nothing else.
+  // An SVG opened on its own may style itself and nothing else.
   "Content-Security-Policy":
     "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; sandbox",
 };
@@ -68,7 +68,7 @@ function json(status: number, body: object): Response {
   return Response.json(body, { status, headers: { ...baseHeaders, "Cache-Control": "no-store" } });
 }
 
-// The request body as a file, or a sentence for the visitor when it is empty or too large.
+// The request body as a file, or a sentence for the visitor.
 async function bodyOf(request: Request, mostBytes: number, tooLarge: string): Promise<Blob> {
   if (Number(request.headers.get("Content-Length") ?? 0) > mostBytes) {
     throw new ConvexError(tooLarge);
