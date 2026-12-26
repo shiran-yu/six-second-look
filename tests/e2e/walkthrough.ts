@@ -577,6 +577,34 @@ async function room(screen: Page, named: string): Promise<void> {
   console.log(`room: two phones saw the page ${apart.toFixed(1)} s apart, the words waited for both, closed`);
 }
 
+/** A host who is alone fills a room with made-up readers. They take no look, so nothing is left behind. */
+async function practiceRoom(): Promise<void> {
+  const screen = await open(browser, "practice room");
+  await screen.goto(`${site}/room`);
+  await screen.getByRole("button", { name: /^Open a room/ }).first().click();
+  await screen.getByText("Nobody is in yet.").waitFor();
+  const send = screen.getByRole("button", { name: "Send in five practice readers" });
+  await send.click();
+  const note = screen.getByText("5 practice readers, made up.");
+  await note.waitFor();
+  assert.equal(await send.count(), 0, "they come once");
+  await picture(screen, "practice-open");
+  await screen.getByRole("button", { name: "Start for everyone" }).click();
+  await screen.locator(".room .highlight").first().waitFor();
+  await note.waitFor();
+  assert.equal(await screen.locator(".room .stuck-label").count(), 0, "the words wait for everybody");
+  await picture(screen, "practice-marks");
+  await screen.getByRole("heading", { name: "This is what stuck." }).waitFor();
+  await screen.locator(".room .stuck-label").first().waitFor();
+  await screen.locator(".room .tally__row mark").first().waitFor();
+  await note.waitFor();
+  await savedPicture(screen, "practice-card");
+  await picture(screen, "practice-words");
+  await screen.getByRole("button", { name: "Close the room" }).click();
+  await screen.getByRole("heading", { name: "This room is closed." }).waitFor();
+  console.log("practice room: five made-up readers went through it and their words landed, closed");
+}
+
 /** The owner's page after one answer: blank except for what stuck, then whole. */
 async function blankResults(owner: Page): Promise<void> {
   const written = owner.locator(".results-page .stuck-label");
@@ -759,6 +787,7 @@ async function otherScreens(): Promise<void> {
 const outcomes = await Promise.allSettled([
   demo().finally(bothSides),
   ownPage(),
+  practiceRoom(),
   otherScreens(),
 ]);
 await browser.close();

@@ -7,15 +7,25 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { checkKey, enforceLimit } from "./limits.ts";
-import { printedBy } from "./looks.ts";
+import { printedBy, printOf } from "./looks.ts";
 import { termsOf } from "./results.ts";
-import { boxValidator, printedValidator, seatStageValidator, termKindValidator } from "./schema.ts";
+import { boxValidator, printedValidator, runValidator, seatStageValidator, termKindValidator } from "./schema.ts";
+import { practiceWords } from "../shared/demo/practice.ts";
+import { writtenRuns } from "../shared/printed.ts";
 import { randomKey } from "../shared/randomKey.ts";
+import { recalledTerms } from "../shared/score.ts";
 
 const ROOM_LASTS_MS = 3 * 60 * 60_000;
 const CODE_LENGTH = 6; // short enough to type, and a billion of them
 const MOST_SEATS = 60;
 const ROOM_BATCH = 20;
+
+// Practice readers keep the times of a real look, each a little behind the one before.
+const COUNTDOWN_MS = 3_000; // as in src/pages/Seat.tsx
+const PAGE_SHOWN_MS = 6_000;
+const PRACTICE_GAP_MS = 150;
+const PRACTICE_WRITES_MS = [4_200, 6_100, 8_700, 11_300, 13_600];
+const PRACTICE_QUESTIONS_MS = 6_000; // between the first answer and the last
 
 /** Opens a room for an example, or for the caller's own page. */
 export const open = mutation({
@@ -59,6 +69,26 @@ export const join = mutation({
   },
 });
 
+/** Seats made-up readers in a room for an example, for a host who is alone. They take no look. */
+export const sendPractice = mutation({
+  args: { hostKey: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { hostKey }) => {
+    const room = await roomOfHost(ctx, hostKey);
+    const resume = room === null ? null : await ctx.db.get("resumes", room.resumeId);
+    if (room === null || resume === null || room.expiresAt <= Date.now()) throw new ConvexError("This room is closed.");
+    if (resume.kind !== "demo") throw new ConvexError("Practice readers are for made-up resumes only.");
+    if (room.startedAt !== undefined || (await practiceSeatsOf(ctx, room._id)).length > 0) return null;
+    for (const _ of practiceWords(resume.slug)) {
+      const place = await freePlace(ctx, room._id);
+      if (place === null) throw new ConvexError("There is no room for five more.");
+      const reviewerKey = randomKey(32);
+      await ctx.db.insert("seats", { roomId: room._id, place, reviewerKey, stage: "waiting", termIds: [], isPractice: true });
+    }
+    return null;
+  },
+});
+
 /** Everyone who waits begins on hearing of this. */
 export const start = mutation({
   args: { hostKey: v.string() },
@@ -66,7 +96,9 @@ export const start = mutation({
   handler: async (ctx, { hostKey }) => {
     const room = await roomOfHost(ctx, hostKey);
     if (room === null || room.expiresAt <= Date.now()) throw new ConvexError("This room is closed.");
-    if (room.startedAt === undefined) await ctx.db.patch("rooms", room._id, { startedAt: Date.now() });
+    if (room.startedAt !== undefined) return null;
+    await ctx.db.patch("rooms", room._id, { startedAt: Date.now() });
+    await schedulePractice(ctx, room);
     return null;
   },
 });
@@ -117,7 +149,8 @@ export const forHost = query({
       pageHeight: v.number(),
       imageUrl: v.union(v.string(), v.null()), // null on demos too: /api/page?demo= serves those
       isStarted: v.boolean(),
-      stages: v.array(seatStageValidator), // one for each person
+      stages: v.array(seatStageValidator), // one for each seat
+      practiceStages: v.array(seatStageValidator), // those of them that are made-up readers
       terms: v.array(
         v.object({
           termId: v.id("terms"),
@@ -148,6 +181,7 @@ export const forHost = query({
       imageUrl: isStarted && resume.kind === "user" ? await ctx.storage.getUrl(resume.pageStorageId) : null,
       isStarted,
       stages: seats.map(({ stage }) => stage),
+      practiceStages: seats.filter(({ isPractice }) => isPractice).map(({ stage }) => stage),
       terms: terms
         .map(({ _id, label, kind, asked, box }) => ({
           termId: _id, label, kind, asked, box: box ?? null, named: namedBy(_id),
@@ -159,6 +193,21 @@ export const forHost = query({
         terms.filter(({ _id, kind }) => kind !== "decoy" && namedBy(_id) > 0),
       ),
     };
+  },
+});
+
+/** Takes a practice reader one stage further. The room may have closed since the start. */
+export const movePractice = internalMutation({
+  args: {
+    seatId: v.id("seats"),
+    stage: seatStageValidator,
+    termIds: v.optional(v.array(v.id("terms"))),
+    printed: v.optional(v.array(runValidator)),
+  },
+  returns: v.null(),
+  handler: async (ctx, { seatId, ...change }) => {
+    if ((await ctx.db.get("seats", seatId)) !== null) await ctx.db.patch("seats", seatId, change);
+    return null;
   },
 });
 
@@ -271,6 +320,38 @@ async function seatsOf(ctx: QueryCtx, roomId: Id<"rooms">): Promise<Doc<"seats">
     .query("seats")
     .withIndex("by_roomId_and_reviewerKey", (q) => q.eq("roomId", roomId))
     .take(MOST_SEATS);
+}
+
+/** By their own index, so that a start does not wait for everyone who is still joining. */
+async function practiceSeatsOf(ctx: QueryCtx, roomId: Id<"rooms">): Promise<Doc<"seats">[]> {
+  return await ctx.db
+    .query("seats")
+    .withIndex("by_roomId_and_isPractice", (q) => q.eq("roomId", roomId).eq("isPractice", true))
+    .take(MOST_SEATS);
+}
+
+/** Plans every stage of the practice readers. What they name comes from the texts made up for them. */
+async function schedulePractice(ctx: MutationCtx, room: Doc<"rooms">): Promise<void> {
+  const seats = await practiceSeatsOf(ctx, room._id);
+  const resume = seats.length === 0 ? null : await ctx.db.get("resumes", room.resumeId);
+  if (resume === null) return;
+  const terms = await termsOf(ctx, resume._id);
+  const print = printOf(resume);
+  const words = practiceWords(resume.slug);
+  for (const [index, { _id: seatId }] of seats.entries()) {
+    const said = words[index] ?? "";
+    const named = recalledTerms(said, terms.map(({ _id, label }) => ({ id: _id, label })));
+    const termIds = terms.map(({ _id }) => _id).filter((id) => named.includes(id));
+    const printed = print === undefined ? [] : writtenRuns(said, print);
+    const shownAt = COUNTDOWN_MS + index * PRACTICE_GAP_MS;
+    const goneAt = shownAt + PAGE_SHOWN_MS;
+    const lockedAt = goneAt + (PRACTICE_WRITES_MS[index] ?? 0);
+    const move = internal.rooms.movePractice;
+    await ctx.scheduler.runAfter(shownAt, move, { seatId, stage: "looking" });
+    await ctx.scheduler.runAfter(goneAt, move, { seatId, stage: "writing" });
+    await ctx.scheduler.runAfter(lockedAt, move, { seatId, stage: "locked", termIds, printed });
+    await ctx.scheduler.runAfter(lockedAt + PRACTICE_QUESTIONS_MS, move, { seatId, stage: "done" });
+  }
 }
 
 /**

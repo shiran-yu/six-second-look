@@ -10,7 +10,16 @@ import { printedLabels } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { OpenRoom } from "../room/OpenRoom.tsx";
 import { QrCode } from "../room/QrCode.tsx";
-import { answeredFirst, isEveryoneDone, people, roomCounts, roomHeadline } from "../room/words.ts";
+import {
+  answeredFirst,
+  isEveryoneDone,
+  nothingMarked,
+  pictureWords,
+  practiceNote,
+  roomCounts,
+  roomHeadline,
+  whoIsIn,
+} from "../room/words.ts";
 import { siteUrl } from "../session.ts";
 import { Button, HighlightLayer, Mark, Page, Sheet, Skeleton, SlowNote, useLocation } from "../ui/index.ts";
 import "../room/room.css";
@@ -30,7 +39,10 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
         moment, for six seconds. This screen, best a big one, then fills in with what the room
         remembers.
       </p>
-      <p>To try it alone, join with your phone or in a second tab. A room closes after three hours.</p>
+      <p>
+        To try it alone, send in five practice readers, which are made up, or join with your phone or in a
+        second tab. A room closes after three hours.
+      </p>
       {demos === undefined && <Skeleton lines={3} />}
       <div className="cluster">
         {demos?.map(({ slug, title }, index) => (
@@ -92,6 +104,7 @@ interface PaperProps {
 function RoomPaper({ room, hasWords }: PaperProps) {
   const [showsWhole, setShowsWhole] = useState(false);
   const total = answeredFirst(room.stages);
+  const practice = answeredFirst(room.practiceStages);
   const named = room.terms.flatMap(({ termId, label, box, named }) =>
     box === null || named === 0
       ? []
@@ -116,7 +129,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
         pageWidth={room.pageWidth}
         pageHeight={room.pageHeight}
         imageUrl={hasWords ? imageUrl : undefined}
-        imageAlt="The page everyone looked at"
+        imageAlt="The page of this room"
         fit="viewport"
       >
         <HighlightLayer
@@ -144,8 +157,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
           {written.length > 0 && (
             <SavePicture
               picture={{
-                heading: `${people(total)} saw a resume for six seconds. This is what stuck.`,
-                foot: room.kind === "demo" ? "From memory. The resume is made up." : "Named from memory.",
+                ...pictureWords(total - practice, practice, room.kind),
                 terms: written,
                 pageWidth: room.pageWidth,
                 pageHeight: room.pageHeight,
@@ -222,12 +234,18 @@ function Outcome({ room }: { room: RoomView }) {
 
 function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
   const start = useMutation(api.rooms.start);
+  const sendPractice = useMutation(api.rooms.sendPractice);
   const end = useMutation(api.rooms.end);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // Words on the big screen would prompt whoever is still answering. Once shown, they stay.
   const [hasWords, setHasWords] = useState(false);
   const isOver = isEveryoneDone(room.stages);
+  const practice = room.practiceStages.length;
+  const real = room.stages.length - practice;
+  const answered = answeredFirst(room.stages);
+  const isMarked = room.terms.some(({ box, named }) => box !== null && named > 0);
+  const canPractise = room.kind === "demo" && !room.isStarted && practice === 0;
   useEffect(() => {
     if (isOver) setHasWords(true);
   }, [isOver]);
@@ -249,21 +267,27 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
         {room.isStarted ? (
           <>
             <h1 className="room-headline" aria-live="polite">
-              {hasWords ? "This is what stuck." : roomHeadline(room.stages)}
+              {hasWords ? "This is what stuck." : roomHeadline(room.stages, real === 0 && practice > 0)}
             </h1>
-            <p>{roomCounts(room.stages)}</p>
+            <p>
+              {roomCounts(room.stages)}
+              {practice > 0 && `. ${practiceNote(real, practice)}`}
+            </p>
             {hasWords ? (
               <Outcome room={room} />
             ) : (
               <>
+                {answered > 0 && !isMarked && (
+                  <p>{nothingMarked(answered, room.terms.some(({ named }) => named > 0))}</p>
+                )}
                 <p>
                   {room.terms.some(({ box }) => box !== null) &&
                     "Each answer that comes in marks the places of the terms it names. "}
                   The words follow when everyone is done, or has been away for three minutes, so that nobody
                   is prompted.
-                  {answeredFirst(room.stages) > 0 && " If somebody has left, show them now."}
+                  {answered > 0 && " If somebody has left, show them now."}
                 </p>
-                {answeredFirst(room.stages) > 0 && (
+                {answered > 0 && (
                   <Button variant="quiet" onClick={() => setHasWords(true)}>
                     Show the words now
                   </Button>
@@ -275,7 +299,7 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
           <>
             <h1 className="room-headline">Everyone looks at once.</h1>
             <p className="lede" role="status">
-              {room.stages.length === 0 ? "Nobody is in yet." : `${people(room.stages.length)} in the room.`}
+              {whoIsIn(real, practice)}
             </p>
             <p>
               {room.kind === "demo" ? "A made-up resume" : "The resume"} appears on everyone's own screen
@@ -296,10 +320,18 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
               Start for everyone
             </Button>
           )}
+          {canPractise && (
+            <Button variant="quiet" busy={isBusy} onClick={() => void press(sendPractice)}>
+              Send in five practice readers
+            </Button>
+          )}
           <Button variant="quiet" onClick={() => void press(end)}>
             Close the room
           </Button>
         </div>
+        {canPractise && (
+          <p className="muted">Alone? Practice readers are made up, and they count in nobody's results.</p>
+        )}
         {!room.isStarted && <OtherWaysIn code={room.code} />}
       </section>
       {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation code={room.code} />}

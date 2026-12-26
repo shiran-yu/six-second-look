@@ -5,6 +5,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema.ts";
+import { demoPages } from "../../shared/demo/pages.ts";
 
 const modules = import.meta.glob("../../convex/**/*.*s");
 const OWNER = "owner-key";
@@ -281,4 +282,133 @@ test("a room sees the other words of a made-up page too", async () => {
   await beginHere("one");
   await beginHere("two");
   expect((await host()).printed).toEqual([]);
+});
+
+/** A room for the first real example, with its sample answers, before the start. */
+async function withExampleRoom() {
+  const t = convexTest(schema, modules);
+  aggregateTest.register(t);
+  rateLimiterTest.register(t);
+  const { slug, svg } = demoPages[0]!;
+  const pageStorageId = await t.run((ctx) => ctx.storage.store(new Blob([svg], { type: "image/svg+xml" })));
+  await t.mutation(internal.seed.putPage, { slug, pageStorageId });
+  const { hostKey } = await t.mutation(api.rooms.open, { page: { slug }, guestKey: "guest" });
+  const host = async () => (await t.query(api.rooms.forHost, { hostKey }))!;
+  const sendPractice = () => t.mutation(api.rooms.sendPractice, { hostKey });
+  const start = () => t.mutation(api.rooms.start, { hostKey });
+  const wait = async (ms: number) => {
+    vi.advanceTimersByTime(ms);
+    await t.finishInProgressScheduledFunctions();
+  };
+  const inTables = () =>
+    t.run(async (ctx) => ({
+      looks: (await ctx.db.query("looks").collect()).length,
+      answers: (await ctx.db.query("answers").collect()).length,
+      seats: (await ctx.db.query("seats").collect()).length,
+    }));
+  return { t, slug, hostKey, host, sendPractice, start, wait, inTables };
+}
+
+test("practice readers go through a room at their own times and leave nothing in any results", async () => {
+  const { t, slug, host, sendPractice, start, wait, inTables } = await withExampleRoom();
+  const before = await inTables();
+  const results = () => t.query(api.results.forDemo, { slug });
+  const resultsBefore = await results();
+  await sendPractice();
+  await sendPractice(); // a second press
+  const all = (stage: string) => Array.from({ length: 5 }, () => stage);
+  expect(await host()).toMatchObject({ stages: all("waiting"), practiceStages: all("waiting") });
+
+  await start();
+  await start();
+  await wait(2_900);
+  expect((await host()).stages).toEqual(all("waiting")); // the countdown
+  await wait(1_100);
+  expect((await host()).stages).toEqual(all("looking"));
+  await wait(4_900);
+  expect((await host()).stages).toEqual(all("looking"));
+  await wait(1_100);
+  expect((await host()).stages).toEqual(all("writing"));
+  await wait(3_000);
+  expect((await host()).stages).toEqual(all("writing"));
+  expect((await host()).terms.every(({ named }) => named === 0)).toBe(true);
+  await wait(1_000);
+  expect((await host()).stages.toSorted()).toEqual(["locked", ...all("writing").slice(1)]);
+  await wait(10_000);
+  const answered = await host();
+  expect(answered.stages.every((stage) => stage === "locked" || stage === "done")).toBe(true);
+  expect(answered.stages).toContain("locked");
+  await wait(6_000);
+  const after = await host();
+  expect(after).toMatchObject({ stages: all("done"), practiceStages: all("done") });
+  const counts = after.terms.map(({ named }) => named).filter((named) => named > 0);
+  expect(new Set(counts).size).toBeGreaterThan(1); // some terms stuck with more readers than others
+  expect(after.printed.length).toBeGreaterThan(0);
+
+  expect(await inTables()).toEqual({ ...before, seats: 5 });
+  expect(await results()).toEqual(resultsBefore);
+});
+
+test("somebody real is counted beside the practice readers", async () => {
+  const { t, slug, host, sendPractice, start, wait } = await withExampleRoom();
+  const { code } = await host();
+  await t.mutation(api.rooms.join, { code, reviewerKey: "ann" });
+  await sendPractice();
+  await start();
+  const { ticket } = await t.mutation(api.looks.begin, { slug, reviewerKey: "ann", roomCode: code });
+  await openLook(t, ticket);
+  for (let step = 0; step < 7; step++) await wait(5_000); // one jump would run two stages at once
+  const during = await host();
+  expect(during.stages.toSorted()).toEqual([...Array<string>(5).fill("done"), "writing"]);
+  expect(during.practiceStages).toHaveLength(5);
+  const triage = async () => (await host()).terms.find(({ label }) => label === "Triage")!.named;
+  const named = await triage();
+  await t.mutation(api.looks.recall, { ticket, remembered: "triage" });
+  expect(await triage()).toBe(named + 1);
+});
+
+test("practice readers come to no real page, no closed room, no full one and none that has started", async () => {
+  const own = await withRoom("user");
+  await expect(own.t.mutation(api.rooms.sendPractice, { hostKey: own.hostKey })).rejects.toThrow("made-up resumes only");
+  expect((await own.host()).stages).toEqual([]);
+  await expect(own.t.mutation(api.rooms.sendPractice, { hostKey: "wrong" })).rejects.toThrow("This room is closed.");
+
+  const full = await withExampleRoom();
+  const { code } = await full.host();
+  for (let index = 0; index < 56; index++) {
+    await full.t.mutation(api.rooms.join, { code, reviewerKey: `person-${index}` });
+  }
+  await expect(full.sendPractice()).rejects.toThrow("no room for five more");
+  expect(await full.host()).toMatchObject({ practiceStages: [] });
+  expect((await full.host()).stages).toHaveLength(56);
+
+  const started = await withExampleRoom();
+  await started.start();
+  await started.sendPractice();
+  expect((await started.host()).stages).toEqual([]);
+});
+
+test("a room that closes or loses its page in the middle takes its practice readers with it", async () => {
+  const closed = await withExampleRoom();
+  await closed.sendPractice();
+  await closed.start();
+  await closed.wait(14_000);
+  await closed.t.mutation(api.rooms.end, { hostKey: closed.hostKey });
+  await closed.wait(30_000);
+  expect((await closed.inTables()).seats).toBe(0);
+  const steps = await closed.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+  expect(steps.filter(({ state }) => state.kind === "failed")).toEqual([]); // they met seats that are gone
+  await expect(closed.sendPractice()).rejects.toThrow("This room is closed.");
+
+  const deleted = await withExampleRoom();
+  await deleted.sendPractice();
+  await deleted.t.run(async (ctx) => {
+    const resume = await ctx.db.query("resumes").first();
+    await ctx.db.delete("resumes", resume!._id);
+  });
+  await deleted.start();
+  await expect(deleted.sendPractice()).rejects.toThrow("This room is closed.");
+  await deleted.wait(30_000);
+  const stages = await deleted.t.run(async (ctx) => (await ctx.db.query("seats").collect()).map(({ stage }) => stage));
+  expect(stages).toEqual(Array(5).fill("waiting"));
 });

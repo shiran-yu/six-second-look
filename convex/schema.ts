@@ -132,8 +132,10 @@ export default defineSchema({
     termIds: v.array(v.id("terms")), // named from memory, once the first answer is in
     printed: v.optional(v.array(runValidator)), // and on a made-up page its other words
     hasBegun: v.optional(v.boolean()), // the first look is not counted
+    isPractice: v.optional(v.boolean()), // a made-up reader that takes no look, see rooms.sendPractice
   }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"])
-    .index("by_roomId_and_place", ["roomId", "place"]),
+    .index("by_roomId_and_place", ["roomId", "place"])
+    .index("by_roomId_and_isPractice", ["roomId", "isPractice"]),
 
   answers: defineTable({
     resumeId: v.id("resumes"),

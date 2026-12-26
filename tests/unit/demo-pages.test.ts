@@ -4,6 +4,7 @@ import { buildDemoPages, buildPrint } from "../../scripts/demo/build.ts";
 import { problemsWith } from "../../scripts/demo/check.ts";
 import { demoResumes } from "../../scripts/demo/resumes.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
+import { practiceWords } from "../../shared/demo/practice.ts";
 import { demoPrint } from "../../shared/demo/print.ts";
 import type { DemoPage } from "../../shared/demo/types.ts";
 import { recalledTerms } from "../../shared/score.ts";
@@ -74,5 +75,19 @@ test("some sample answers name a term in their own words", () => {
     const targets = terms.filter((term) => term.kind === "target").map(({ label }) => ({ id: label, label }));
     const naming = samples.filter(({ remembered }) => recalledTerms(remembered ?? "", targets).length > 0);
     assert.ok(naming.length > 0, slug);
+  }
+});
+
+test("on every example five practice readers name some terms more often than others, and no decoy", () => {
+  for (const { slug, terms } of demoPages) {
+    const words = practiceWords(slug);
+    assert.equal(new Set(words).size, 5, slug);
+    const namedBy = (kind: string) =>
+      terms
+        .filter((term) => term.kind === kind)
+        .map(({ label }) => words.filter((said) => recalledTerms(said, [{ id: label, label }]).length > 0).length)
+        .filter((count) => count > 0);
+    assert.ok(new Set(namedBy("target")).size > 1, `${slug}: ${namedBy("target")}`);
+    assert.deepEqual(namedBy("decoy"), [], slug);
   }
 });

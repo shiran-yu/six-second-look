@@ -1,5 +1,6 @@
 // Invented answers for the demo pages, so their results are not empty before anyone has looked.
-// The app labels them as samples and never counts them.
+// The app labels them as samples and never counts them among real answers. Practice readers in a room
+// write some of them too: see shared/demo/practice.ts.
 
 import type { Call } from "../../shared/score.ts";
 

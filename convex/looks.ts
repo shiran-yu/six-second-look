@@ -456,7 +456,7 @@ export async function litBy(ctx: QueryCtx, look: Doc<"looks">, written: string, 
 }
 
 /** The words of a made-up page. The server never has those of a real one. */
-function printOf({ kind, slug }: Doc<"resumes">) {
+export function printOf({ kind, slug }: Doc<"resumes">) {
   return kind === "demo" ? demoPrint[slug] : undefined;
 }
 
