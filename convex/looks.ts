@@ -4,12 +4,13 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
-import { countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
+import { arrivalValidator, arrivalsOf, countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReached } from "./results.ts";
 import { noteInRoom, seatToLookFrom } from "./rooms.ts";
 import { randomKey } from "../shared/randomKey.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 import { demoPrint } from "../shared/demo/print.ts";
 import { countWritten, joinRuns, printedPlaces, writtenRuns } from "../shared/printed.ts";
+import { timeOfRun, withNew } from "../shared/replay.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
 import { partlyNamed, recalledTerms, scoreAnswer } from "../shared/score.ts";
@@ -250,6 +251,8 @@ export const answer = mutation({
     // A part of an absent term is no wrong pick, so it is not kept.
     const partly = new Set(remembered === "" ? [] : partlyNamed(remembered, terms));
     const partlyTermIds = terms.filter(({ id, kind }) => kind === "target" && partly.has(id)).map(({ id }) => id);
+    // What they took back is not played back.
+    const moments = (look.moments ?? []).filter(({ termId }) => termId === undefined || recalled.has(termId));
     const { score } = scoreAnswer({ terms, tappedIds: tappedTermIds, recalledIds: recalledTermIds });
 
     const isByRobot = resume.kind === "demo" && look.reviewerKey === ROBOT_REVIEWER_KEY;
@@ -265,6 +268,7 @@ export const answer = mutation({
       partlyTermIds,
       tappedTermIds,
       ...(look.printed === undefined ? {} : { printed: look.printed }),
+      ...(moments.length === 0 ? {} : { moments }),
       ...(onScreen === undefined ? {} : { onScreen }),
       ...(isByRobot ? { byRobot: true } : {}),
       glance: args.glance,
@@ -277,6 +281,7 @@ export const answer = mutation({
       litTermIds: undefined,
       litAt: undefined,
       printed: undefined,
+      moments: undefined,
     });
     await noteInRoom(ctx, look, { stage: "done" });
     await countFinishedLook(ctx, answerId);
@@ -312,6 +317,7 @@ export const reveal = query({
         }),
       ),
       printed: v.array(printedValidator), // other words of a made-up page that they wrote
+      arrivals: v.array(arrivalValidator), // when each of these was first named
       glance: v.object({ x: v.number(), y: v.number() }),
       call: callValidator,
       words: v.union(v.null(), v.object({ written: v.number(), all: v.number() })), // null on a real page
@@ -341,6 +347,7 @@ export const reveal = query({
     });
     const print = printOf(resume);
     const shown = terms.filter(({ _id, kind }) => kind !== "decoy" && (recalled.has(_id) || tapped.has(_id)));
+    const printed = printedBy(resume, given.printed, shown);
     return {
       answerId: given._id,
       kind: resume.kind,
@@ -362,7 +369,15 @@ export const reveal = query({
         partly: namedInPart(term, given),
         reached: wasReached(term, given),
       })),
-      printed: printedBy(resume, given.printed, shown),
+      printed,
+      arrivals: [
+        ...arrivalsOf(given),
+        ...printed.flatMap(({ key }) => {
+          const [from = 0, to = 0] = key.split("-").map(Number);
+          const after = timeOfRun(given.moments ?? [], from, to);
+          return after === null ? [] : [{ id: key, after }];
+        }),
+      ],
       glance: given.glance,
       call: given.call,
       words: print === undefined ? null : countWritten(print, given.printed ?? []),
@@ -393,7 +408,7 @@ export const clearAbandoned = internalMutation({
       if (look.state === "answered") continue;
       const resume = await ctx.db.get("resumes", look.resumeId);
       if (hasSeenPage(look) && resume?.kind === "user") {
-        await ctx.db.patch("looks", look._id, { remembered: undefined, litTermIds: undefined, litAt: undefined });
+        await ctx.db.patch("looks", look._id, { remembered: undefined, litTermIds: undefined, litAt: undefined, moments: undefined });
       } else {
         await ctx.db.delete("looks", look._id);
       }
@@ -411,7 +426,8 @@ export const clearAbandoned = internalMutation({
 /** What the owner sees of the first answer while it is being given: see live.ts. */
 export async function litBy(ctx: QueryCtx, look: Doc<"looks">, written: string, isSpeaking = false) {
   const words = written.slice(0, MOST_REMEMBERED_CHARACTERS);
-  const terms = (await termsOf(ctx, look.resumeId)).map(({ _id, label }) => ({ id: _id, label }));
+  const stored = await termsOf(ctx, look.resumeId);
+  const terms = stored.map(({ _id, label }) => ({ id: _id, label }));
   const named = new Set(words === "" ? [] : recalledTerms(words, terms));
   let litTermIds = terms.filter(({ id }) => named.has(id)).map(({ id }) => id);
   const resume = await ctx.db.get("resumes", look.resumeId);
@@ -425,7 +441,15 @@ export async function litBy(ctx: QueryCtx, look: Doc<"looks">, written: string, 
   const isSame =
     litTermIds.join() === (look.litTermIds ?? []).join() &&
     JSON.stringify(printed ?? []) === JSON.stringify(look.printed ?? []);
-  return { litTermIds, litAt: Date.now(), ...(printed === undefined ? {} : { printed }), isSame };
+  const now = Date.now();
+  const onPage = stored.filter(({ _id, kind }) => kind !== "decoy" && litTermIds.includes(_id));
+  const moments = withNew(
+    look.moments ?? [],
+    onPage.map(({ _id }) => _id),
+    (printed ?? []).map(({ from }) => from),
+    Math.max(0, now - (look.closesAt ?? now)),
+  );
+  return { litTermIds, litAt: now, moments, ...(printed === undefined ? {} : { printed }), isSame };
 }
 
 /** The words of a made-up page. The server never has those of a real one. */

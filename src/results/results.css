@@ -163,6 +163,15 @@
   white-space: normal;
 }
 
+.results-words .button,
+.replay {
+  margin-top: var(--space-2);
+}
+
+.replay:focus {
+  outline: none;
+}
+
 /* While the place of a forgotten term is shown, the words written over it step back. */
 .results-page .sheet:has(> .sheet__box .results-spot) .results-blank:not(.results-blank--off) .stuck-label {
   opacity: 0.3;

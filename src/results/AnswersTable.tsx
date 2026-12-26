@@ -1,4 +1,7 @@
 import { Fragment, useState } from "react";
+import { Button } from "../ui/index.ts";
+import { Replay, canReplay } from "./Replay.tsx";
+import type { ReplayProps } from "./Replay.tsx";
 import type { AnswerRow } from "./types.ts";
 
 const callWords = { yes: "Yes", maybe: "Maybe", no: "No" } as const;
@@ -12,14 +15,15 @@ function whenWords(at: number): string {
   return isToday ? timeOfDay.format(moment) : dayOfYear.format(moment);
 }
 
-export interface AnswersTableProps {
+export interface AnswersTableProps extends Pick<ReplayProps, "page" | "imageUrl"> {
   /** Newest first. */
   answers: AnswerRow[];
   highlightAnswerId: string | undefined;
   showSamples: boolean;
 }
 
-export function AnswersTable({ answers, highlightAnswerId, showSamples }: AnswersTableProps) {
+export function AnswersTable({ answers, highlightAnswerId, showSamples, page, imageUrl }: AnswersTableProps) {
+  const [playedId, setPlayedId] = useState<string | null>(null);
   // Rows that were not here when the page opened arrive with a short flash.
   const [answerIdsAtOpen] = useState(
     () => new Set<string>(answers.map((answer) => answer.answerId)),
@@ -74,6 +78,14 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples }: Answer
                     <tr className="results-words">
                       <td colSpan={5}>
                         <q>{answer.words}</q>
+                        {canReplay(answer.arrivals) && playedId !== answer.answerId && (
+                          <Button variant="quiet" onClick={() => setPlayedId(answer.answerId)}>
+                            Play it back
+                          </Button>
+                        )}
+                        {playedId === answer.answerId && (
+                          <Replay page={page} arrivals={answer.arrivals} imageUrl={imageUrl} />
+                        )}
                       </td>
                     </tr>
                   )}

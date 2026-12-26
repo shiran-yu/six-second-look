@@ -115,7 +115,7 @@ export default function How() {
             <li>
               Answers are stored with the page, and so is the part of the page that was on the
               reviewer's screen, which tells the owner which terms nobody scrolled to. The words a reviewer types or says from memory are stored too, and
-              only the page's owner sees them. While the first answer is being given, the owner sees which terms of the page it names so far. We do not ask reviewers for a name. A
+              only the page's owner sees them. While the first answer is being given, the owner sees which terms of the page it names so far. How many seconds after the look each term first came up is kept with the answer, so that the owner can play it back. We do not ask reviewers for a name. A
               random key in the browser keeps it to one answer per browser.
             </li>
             <li>
@@ -132,7 +132,7 @@ export default function How() {
             <li>
               Answers to the made-up resumes are kept until we change that resume. What you wrote is
               compared with the resume and then dropped. Which of its printed words you named is
-              kept.
+              kept, and when.
             </li>
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to

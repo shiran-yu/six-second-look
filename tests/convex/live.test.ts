@@ -182,3 +182,37 @@ test("a term that was heard stays while the person speaks, and the final words d
   await hear("pie on and terraform", false);
   expect(await lit()).toEqual(["Terraform"]);
 });
+
+test("the owner can play an answer back, without what was taken back", async () => {
+  const { t, write } = await startWithLook();
+  vi.advanceTimersByTime(2_000);
+  await write("python");
+  vi.advanceTimersByTime(3_000);
+  await write("python and terraform and kotlin");
+  vi.advanceTimersByTime(1_000);
+  await write("terraform, then python"); // what was named before keeps its time
+  await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "terraform" });
+  await t.mutation(api.looks.answer, { ticket: TICKET, roleChoice: 0, tappedTermIds: [], glance: { x: 0.5, y: 0.5 }, call: "yes" });
+  const results = await t.query(api.results.forOwner, { ownerKey: OWNER });
+  const labels = new Map<string, string>(results?.terms.map(({ termId, label }) => [termId, label]));
+  expect(results?.answers[0]?.arrivals.map(({ id, after }) => [labels.get(id), after])).toEqual([["Terraform", 5_000]]);
+  const looks = await t.run(async (ctx) => await ctx.db.query("looks").collect());
+  expect(looks[0]?.moments).toBeUndefined();
+});
+
+test("on an example the printed words have their times too, and nobody else gets them", async () => {
+  const { t, write } = await startWithLook({ kind: "demo", slug: "demo-3" });
+  vi.advanceTimersByTime(1_000);
+  await write("a team");
+  vi.advanceTimersByTime(4_000);
+  await write("a team of 26, choir");
+  await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "a team of 26, choir" });
+  await t.mutation(api.looks.answer, { ticket: TICKET, roleChoice: 0, tappedTermIds: [], glance: { x: 0.5, y: 0.5 }, call: "yes" });
+  const reveal = await t.query(api.looks.reveal, { ticket: TICKET });
+  const labels = new Map(reveal?.printed.map(({ key, label }) => [key, label]));
+  const arrivals = reveal?.arrivals.map(({ id, after }) => [labels.get(id), after]);
+  expect(arrivals).toContainEqual(["choir", 5_000]);
+  expect(arrivals?.map(([label]) => label)).toContain("team of 26");
+  const results = await t.query(api.results.forDemo, { slug: "demo-3" });
+  expect(results?.answers.every(({ arrivals: times }) => times.length === 0)).toBe(true);
+});

@@ -52,6 +52,13 @@ export function wasReached(term: Doc<"terms">, answer: Pick<Doc<"answers">, "onS
   return box.y < onScreen.bottom && box.y + box.height > onScreen.top;
 }
 
+export const arrivalValidator = v.object({ id: v.string(), after: v.number() });
+
+/** When each term was first named, in milliseconds after the look closed. */
+export function arrivalsOf(answer: Pick<Doc<"answers">, "moments">): Infer<typeof arrivalValidator>[] {
+  return (answer.moments ?? []).flatMap(({ termId, after }) => (termId === undefined ? [] : [{ id: termId, after }]));
+}
+
 const talliedTermValidator = v.object({
   label: v.string(),
   kind: termKindValidator,
@@ -128,6 +135,7 @@ const resultsValidator = v.object({
       glance: v.object({ x: v.number(), y: v.number() }),
       call: callValidator,
       words: v.union(v.string(), v.null()), // the reviewer's own words, for the owner only
+      arrivals: v.array(arrivalValidator), // for the owner only, and empty for an older answer
     }),
   ),
   summary: v.object({
@@ -283,6 +291,7 @@ async function resultsOf(
       glance: answer.glance,
       call: answer.call,
       words: reader === "owner" ? (answer.remembered ?? null) : null,
+      arrivals: reader === "owner" ? arrivalsOf(answer) : [],
     };
   });
   const real = answers.filter((answer) => !answer.isSample);

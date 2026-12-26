@@ -309,14 +309,15 @@ async function bothSides(): Promise<void> {
   const slug = new URL(reader.url()).pathname.split("/").at(-1);
   const onPage = demoPages.find((example) => example.slug === slug)?.terms ?? [];
   const placed = onPage.find((term) => term.kind === "target" && term.box !== undefined)?.label ?? "";
+  const other = { "demo-1": "Welsh", "demo-2": "sourdough", "demo-3": "choir" }[slug ?? ""] ?? "";
+  const words = `Not much, ${other}, ${placed}`;
   const seeItLightUp = async () => {
     // First a word of the page that is no term, alone: the sheet has to be there for it too.
-    const other = { "demo-1": "Welsh", "demo-2": "sourdough", "demo-3": "choir" }[slug ?? ""] ?? "";
     const answer = reader.getByLabel("What do you remember?");
     await answer.fill(other);
     await page.locator(".live-sheet .mark--untested").getByText(other, { exact: true }).waitFor();
     const start = Date.now();
-    await answer.fill(`Not much, ${placed}`);
+    await answer.fill(words);
     await page.locator(".live-sheet").getByText(placed, { exact: true }).waitFor();
     console.log(`both sides: "${placed}" appeared after ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await page.waitForTimeout(700);
@@ -334,7 +335,7 @@ async function bothSides(): Promise<void> {
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   };
-  await Promise.all([look(page, "both", `Not much, ${placed}`, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
+  await Promise.all([look(page, "both", words, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
 
   await step("Done", "Answer in");
   await step("Done", "First answer locked");
@@ -350,6 +351,12 @@ async function bothSides(): Promise<void> {
   const caught = await reader.locator(".look-tally li mark").count();
   await page.locator(".live-sheet figcaption").getByText(`${caught} of 7 tested terms remembered`).waitFor();
   assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".look-result .stuck-label").count());
+  // The answer lands again, in the order it came to mind.
+  await page.getByRole("button", { name: "Play it back" }).click();
+  const caption = page.locator(".replay figcaption");
+  await caption.getByText(new RegExp(`^After \\d+ seconds?: ${other}\\.$`)).waitFor();
+  await caption.getByText(new RegExp(`^After \\d+ seconds?: ${placed}\\. That was the last\\.`)).waitFor();
+  await picture(page, "both-replay");
   await noSidewaysScroll(page, "both sides");
   await page.setViewportSize({ width: 320, height: 568 });
   await picture(page, "both-answered-phone", true);

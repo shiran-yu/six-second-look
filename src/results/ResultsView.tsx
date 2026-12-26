@@ -109,6 +109,8 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
             answers={results.answers}
             highlightAnswerId={highlightAnswerId}
             showSamples={showSamples}
+            page={{ ...results, terms: results.terms.filter(({ kind }) => kind !== "decoy"), printed: [] }}
+            imageUrl={imageUrl}
           />
           {answersNotListed && (
             <p className="muted results-note">

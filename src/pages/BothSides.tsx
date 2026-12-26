@@ -8,6 +8,7 @@ import { cameUp } from "../look/types.ts";
 import type { Reveal } from "../look/types.ts";
 import { useTimeAfter } from "../look/useTimeAfter.ts";
 import { LiveSheet } from "../results/LiveSheet.tsx";
+import { Replay, canReplay } from "../results/Replay.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, Link, Page, Sheet, Skeleton, SlowNote } from "../ui/index.ts";
 import { STEPS, doneSteps, endOfLook } from "./serverSteps.ts";
@@ -25,15 +26,27 @@ function StepSign({ isDone, isNext }: { isDone: boolean; isNext: boolean }) {
 
 /** What the whole answer adds: the terms picked from the list, on a trace of the page. */
 function AnsweredSheet({ reveal }: { reveal: Reveal }) {
+  const [isPlaying, setIsPlaying] = useState(false);
   const terms = reveal.terms.filter((term) => term.kind !== "decoy" && cameUp(term));
   const named = reveal.terms.filter((term) => term.kind === "target" && term.recalled).length;
+  const sheet = {
+    page: { ...reveal, terms },
+    marksUntested: true,
+    imageUrl: siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`),
+  };
+  if (isPlaying) return <Replay {...sheet} arrivals={reveal.arrivals} />;
   return (
-    <LiveSheet
-      page={{ ...reveal, terms }}
-      marksUntested
-      imageUrl={siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`)}
-      caption={`${reveal.hits} of ${reveal.targets} tested terms remembered, ${named} of them named from memory.`}
-    />
+    <div className="stack stack--tight">
+      <LiveSheet
+        {...sheet}
+        caption={`${reveal.hits} of ${reveal.targets} tested terms remembered, ${named} of them named from memory.`}
+      />
+      {canReplay(reveal.arrivals) && (
+        <Button variant="quiet" onClick={() => setIsPlaying(true)}>
+          Play it back
+        </Button>
+      )}
+    </div>
   );
 }
 

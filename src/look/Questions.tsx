@@ -154,7 +154,7 @@ export function Questions({
 
   let memoryHint = "A few words are enough. You cannot change this answer later.";
   if (ownerReads) {
-    memoryHint = `The owner sees terms from the page appear as you name them, and will read your words. ${memoryHint}`;
+    memoryHint = `The owner sees terms from the page appear as you name them, can play that back later, and will read your words. ${memoryHint}`;
   }
   if (memoryLocked) {
     memoryHint = "This answer is closed, because the later questions give things away.";
