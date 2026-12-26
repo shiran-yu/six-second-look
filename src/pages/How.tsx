@@ -63,7 +63,7 @@ export default function How() {
           <p>
             After a change you can test a new version from your results page. It asks about the same
             terms where it can, and about up to two that you added, and shows both counts side by
-            side. A browser that opened an earlier version is refused, so the two groups should be
+            side. A browser that opened one of the ten versions before is refused, so the two groups should be
             different people.
           </p>
         </section>

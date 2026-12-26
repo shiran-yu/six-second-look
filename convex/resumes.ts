@@ -258,25 +258,15 @@ export const demos = query({
   },
 });
 
-/** A demo's page image, by its slug or by the ticket of a reviewer who has answered. */
+/** The page image of a demo. That of a real page is never public. */
 export const pageImage = internalQuery({
-  args: { by: v.union(v.literal("demo"), v.literal("ticket")), key: v.string() },
+  args: { slug: v.string() },
   returns: v.union(v.id("_storage"), v.null()),
-  handler: async (ctx, { by, key }) => {
-    let resume: Doc<"resumes"> | null;
-    if (by === "demo") {
-      resume = await ctx.db
-        .query("resumes")
-        .withIndex("by_slug", (q) => q.eq("slug", key))
-        .unique();
-    } else {
-      const look = await ctx.db
-        .query("looks")
-        .withIndex("by_ticket", (q) => q.eq("ticket", key))
-        .unique();
-      if (look?.state !== "answered") return null;
-      resume = await ctx.db.get("resumes", look.resumeId);
-    }
+  handler: async (ctx, { slug }) => {
+    const resume = await ctx.db
+      .query("resumes")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
     return resume?.kind === "demo" ? resume.pageStorageId : null;
   },
 });

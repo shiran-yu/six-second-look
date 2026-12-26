@@ -26,8 +26,8 @@ export default function Judges() {
         <section className="stack">
           <h2>1. Both sides, about a minute</h2>
           <p>
-            Take the look yourself. Beside it the resume's owner sees each word you remember light
-            up while you write it, and what the server does.
+            Take the look yourself. Beside it the resume's owner sees the words you remember light
+            up while you write them, and what the server does.
           </p>
           <Button to="/both">Open both sides</Button>
         </section>

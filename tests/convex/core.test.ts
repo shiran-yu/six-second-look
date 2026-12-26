@@ -813,7 +813,7 @@ test("page images are served on demos only, and to the owner by address", async 
   expect(await status(`ticket=${userTicket}`)).toBe(404);
   expect(await status(`ticket=${demoTicket}`)).toBe(404);
   await t.mutation(api.looks.answer, answerWith(demoTicket, []));
-  expect(await status(`ticket=${demoTicket}`)).toBe(200);
+  expect(await status(`ticket=${demoTicket}`)).toBe(404); // a ticket is good for one look, never for more
 });
 
 test("removing a page leaves nothing behind", async () => {

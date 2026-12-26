@@ -52,15 +52,10 @@ http.route({
   path: "/page",
   method: "GET",
   handler: httpAction(async (ctx, request) => {
-    const parameters = new URL(request.url).searchParams;
-    for (const by of ["demo", "ticket"] as const) {
-      const key = parameters.get(by);
-      if (key === null) continue;
-      const storageId = await ctx.runQuery(internal.resumes.pageImage, { by, key });
-      if (storageId === null) break;
-      return await image(ctx, storageId, "public, max-age=300");
-    }
-    return refusal(404, "This page is no longer available.");
+    const slug = new URL(request.url).searchParams.get("demo") ?? "";
+    const storageId = await ctx.runQuery(internal.resumes.pageImage, { slug });
+    if (storageId === null) return refusal(404, "This page is no longer available.");
+    return await image(ctx, storageId, "public, max-age=300");
   }),
 });
 

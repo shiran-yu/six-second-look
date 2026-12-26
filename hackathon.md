@@ -105,7 +105,7 @@ was refused when no page could be read that day. Its old reading is used now (`c
 ### 2026-12-25 - a7f1539: postings are read from their links
 Firecrawl is on in the live app, which now runs on the production deployment. It read 11 of 12
 real postings, and the twelfth page was gone. Duolingo's page sends a plain request 3 KB
-without a word about the job, and Firecrawl finds 16 terms in it. Three tests were then made from links:
+without a word about the job (not recorded), and Firecrawl finds 16 terms in it. Three tests were then made from links:
 a posting by Affirm put month-end close, balance sheet reconciliations and Excel into the test, and
 told the owner of 11 things it asks for that the resume does not say
 (`tests/data/partner-runs.json`, `convex/postings.ts`).
@@ -123,7 +123,7 @@ the example link was read and tested on the live app too (`tests/data/partner-ru
 
 ### 2026-12-26 - fd06b9b: what a reader wrote lights up, tested or not
 People wrote true facts about the made-up resumes, such as "team of 26", and the result ignored them,
-because only the tested terms counted. Now every printed word they wrote lights up, on the result and
+because only the tested terms counted. Now the printed words they wrote light up, a few common ones aside, on the result and
 live on `/both`, and the result opens with "You wrote 9 of the page's 384 words." (`shared/printed.ts`,
 `convex/live.ts`). The score still rests on the tested terms, and the text of a real resume still
 stays in its owner's browser. "Try to get it twice" sends 20 requests at once with one ticket: one
