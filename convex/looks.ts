@@ -95,7 +95,7 @@ export const begin = mutation({
 
     // Only the newest look can be unanswered, because every new one replaces it.
     const previous = await newestLook(ctx, resume._id, reviewerKey);
-    // Everyone in a room begins at once and would wait for one counter. Joining has counted them.
+    // Everyone in a room begins at once and would wait for one counter, so the first look goes free.
     const seat = roomCode === undefined ? null : await seatToLookFrom(ctx, roomCode, reviewerKey, resume._id);
     if (seat === null || seat.hasBegun === true) await enforceLimit(ctx, "beginLook", reviewerKey);
     if (previous !== null) {

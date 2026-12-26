@@ -6,7 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { enforceLimit } from "./limits.ts";
+import { checkKey, enforceLimit } from "./limits.ts";
 import { printedBy } from "./looks.ts";
 import { termsOf } from "./results.ts";
 import { boxValidator, printedValidator, seatStageValidator, termKindValidator } from "./schema.ts";
@@ -51,11 +51,10 @@ export const join = mutation({
     const room = await roomByCode(ctx, code);
     if (room === null || room.expiresAt <= Date.now()) throw new ConvexError("This room is closed.");
     if ((await seatIn(ctx, room._id, reviewerKey)) !== null) return null;
-    await enforceLimit(ctx, "joinRoom", reviewerKey);
-    if ((await seatsOf(ctx, room._id)).length >= MOST_SEATS) {
-      throw new ConvexError(`This room is full. It takes ${MOST_SEATS} people.`);
-    }
-    await ctx.db.insert("seats", { roomId: room._id, reviewerKey, stage: "waiting", termIds: [] });
+    checkKey(reviewerKey);
+    const place = await freePlace(ctx, room._id);
+    if (place === null) throw new ConvexError(`This room is full. It takes ${MOST_SEATS} people.`);
+    await ctx.db.insert("seats", { roomId: room._id, place, reviewerKey, stage: "waiting", termIds: [] });
     return null;
   },
 });
@@ -272,6 +271,23 @@ async function seatsOf(ctx: QueryCtx, roomId: Id<"rooms">): Promise<Doc<"seats">
     .query("seats")
     .withIndex("by_roomId_and_reviewerKey", (q) => q.eq("roomId", roomId))
     .take(MOST_SEATS);
+}
+
+/**
+ * Starts at a random place and takes the first free one. Counting the seats instead would read all of
+ * them, so everyone who joins at the same moment would have to try again after everyone else.
+ */
+async function freePlace(ctx: QueryCtx, roomId: Id<"rooms">): Promise<number | null> {
+  const from = Math.floor(Math.random() * MOST_SEATS);
+  for (let step = 0; step < MOST_SEATS; step++) {
+    const place = (from + step) % MOST_SEATS;
+    const taken = await ctx.db
+      .query("seats")
+      .withIndex("by_roomId_and_place", (q) => q.eq("roomId", roomId).eq("place", place))
+      .first();
+    if (taken === null) return place;
+  }
+  return null;
 }
 
 async function seatIn(

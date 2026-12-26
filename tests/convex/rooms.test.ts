@@ -198,10 +198,20 @@ test("a real page is seen once, in a room too", async () => {
 });
 
 test("a room takes sixty people", async () => {
-  const { join, host } = await withRoom();
+  const { t, join, host } = await withRoom();
   for (let index = 0; index < 60; index++) await join(`person-${index}`);
   await expect(join("one too many")).rejects.toThrow("full");
   expect((await host()).stages).toHaveLength(60);
+  const places = await t.run(async (ctx) => (await ctx.db.query("seats").collect()).map(({ place }) => place));
+  expect(new Set(places).size).toBe(60);
+});
+
+test("joining twice takes one place, and a key that no browser makes takes none", async () => {
+  const { join, host } = await withRoom();
+  await join("ann");
+  await join("ann");
+  await expect(join("x".repeat(65))).rejects.toThrow("Reload");
+  expect((await host()).stages).toHaveLength(1);
 });
 
 test("a closed room, an old one and one of a deleted page leave nothing, and a look goes on", async () => {

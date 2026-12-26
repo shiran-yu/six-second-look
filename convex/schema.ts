@@ -126,12 +126,14 @@ export default defineSchema({
 
   seats: defineTable({
     roomId: v.id("rooms"),
+    place: v.optional(v.number()), // see rooms.freePlace
     reviewerKey: v.string(),
     stage: seatStageValidator,
     termIds: v.array(v.id("terms")), // named from memory, once the first answer is in
     printed: v.optional(v.array(runValidator)), // and on a made-up page its other words
-    hasBegun: v.optional(v.boolean()), // joining paid for one look, the next ones are counted
-  }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"]),
+    hasBegun: v.optional(v.boolean()), // the first look is not counted
+  }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"])
+    .index("by_roomId_and_place", ["roomId", "place"]),
 
   answers: defineTable({
     resumeId: v.id("resumes"),

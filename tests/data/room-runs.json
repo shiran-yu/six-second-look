@@ -1,0 +1,73 @@
+{
+ "note": "Printed by tests/e2e/room.ts on 2026-12-26: 60 clients on one computer join one room in the same instant, on a Convex development deployment. joinedSeconds runs from the first request to the last answer, pageWithinSeconds is the time between the first and the last phone that had the page. All 60 had it in every round. The before runs were stopped by a time limit in the second round, after the page.",
+ "before": {
+  "commit": "d386340",
+  "runs": [
+   [
+    {
+     "round": "first",
+     "joinedSeconds": 8.2,
+     "pageWithinSeconds": 0.3
+    },
+    {
+     "round": "second",
+     "joinedSeconds": 14.0,
+     "pageWithinSeconds": 0.33
+    }
+   ],
+   [
+    {
+     "round": "first",
+     "joinedSeconds": 8.0,
+     "pageWithinSeconds": 0.33
+    },
+    {
+     "round": "second",
+     "joinedSeconds": 14.0,
+     "pageWithinSeconds": 0.16
+    }
+   ]
+  ]
+ },
+ "after": {
+  "what": "numbered places instead of counting the seats, and no counter for joins",
+  "runs": [
+   [
+    {
+     "round": "first",
+     "joinedSeconds": 2.1,
+     "pageWithinSeconds": 0.19
+    },
+    {
+     "round": "second",
+     "joinedSeconds": 1.2,
+     "pageWithinSeconds": 0.23
+    }
+   ],
+   [
+    {
+     "round": "first",
+     "joinedSeconds": 1.2,
+     "pageWithinSeconds": 0.2
+    },
+    {
+     "round": "second",
+     "joinedSeconds": 0.7,
+     "pageWithinSeconds": 0.18
+    }
+   ],
+   [
+    {
+     "round": "first",
+     "joinedSeconds": 1.3,
+     "pageWithinSeconds": 0.19
+    },
+    {
+     "round": "second",
+     "joinedSeconds": 1.6,
+     "pageWithinSeconds": 0.22
+    }
+   ]
+  ]
+ }
+}

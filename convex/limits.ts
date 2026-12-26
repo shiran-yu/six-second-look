@@ -25,11 +25,9 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   pastePostingPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
   pastePostingOverall: { kind: "token bucket", rate: 400, period: HOUR },
 
+  // These bound the joins too, because a room has 60 places. A counter would make a crowd queue.
   openRoomPerCaller: { kind: "token bucket", rate: 20, period: HOUR },
-  openRoomOverall: { kind: "token bucket", rate: 200, period: HOUR },
-
-  joinRoomPerCaller: { kind: "token bucket", rate: 360, period: HOUR, capacity: 120 },
-  joinRoomOverall: { kind: "token bucket", rate: 1500, period: HOUR },
+  openRoomOverall: { kind: "token bucket", rate: 100, period: HOUR },
 
   recordVoicePerCaller: { kind: "fixed window", rate: 30, period: DAY, start: MINUTE },
   // A free AssemblyAI account may open five sessions a minute.
@@ -52,7 +50,6 @@ export type LimitedAction =
   | "readPosting"
   | "pastePosting"
   | "openRoom"
-  | "joinRoom"
   | "recordVoice"
   | "checkFilm"
   | "renderFilm";
@@ -65,16 +62,18 @@ const INSTEAD: Partial<Record<LimitedAction, string>> = {
 };
 const LONGEST_KEY = 64; // real keys have 32 characters
 
-/**
- * Counts one use of an action, or throws a sentence the visitor can read. Call it before a key from
- * the browser is stored: it also refuses keys that are too long.
- */
+/** Call it before a key from the browser is stored. */
+export function checkKey(key: string): void {
+  if (key.length > LONGEST_KEY) throw new ConvexError("Reload the page and try again.");
+}
+
+/** Counts one use of an action, or throws a sentence the visitor can read. Checks the key too. */
 export async function enforceLimit(
   ctx: MutationCtx | ActionCtx,
   action: LimitedAction,
   key: string,
 ): Promise<void> {
-  if (key.length > LONGEST_KEY) throw new ConvexError("Reload the page and try again.");
+  checkKey(key);
   // Browsers choose their own keys, so the address counts. A mutation called by an HTTP action
   // sees the address of the HTTP request.
   const { ip } = await ctx.meta.getRequestMetadata();
