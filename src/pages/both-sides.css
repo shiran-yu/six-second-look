@@ -103,14 +103,8 @@
   stroke-width: 2.5;
 }
 
-/* Keeps its line, so that what follows does not jump when the answer comes. */
-.both-reply {
-  min-height: 1.6em;
-}
-
 @media (min-width: 56rem) {
   .both-owner {
-    /* Small enough that the server's reply has room beside the sheet. */
     grid-template-columns:
       minmax(0, min(17rem, max(15rem, calc((100svh - 24rem) * 210 / 297))))
       minmax(8rem, 1fr);

@@ -73,7 +73,7 @@ export default function How() {
             The server hands the page out once per look. Reloading does not bring it back, and the
             questions stay closed until the server's own clock has run out. The six seconds on
             screen are counted in the browser from the moment the page appears, so a slow connection
-            does not shorten them.
+            does not shorten them. <Link to="/judges">Try to get a page twice</Link>.
           </p>
           <p>
             On a real person's page each browser gets one look, and the questions close 15 minutes

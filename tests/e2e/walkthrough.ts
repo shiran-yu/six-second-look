@@ -298,11 +298,9 @@ async function bothSides(): Promise<void> {
   const results = page.getByRole("link", { name: "See the results of this page" });
   const step = (state: "Done" | "Next", label: string) =>
     page.locator(".both-steps li").filter({ hasText: `${state}: ${label}` }).waitFor();
-  const askAgain = page.getByRole("button", { name: "Ask for the page again" });
   const watchServer = async () => {
     await step("Done", "Page handed out, once");
     await step("Next", "Look closed by the server");
-    assert.equal(await askAgain.count(), 0, "nothing to ask for while the look is open");
     await picture(page, "both-open");
     await step("Done", "Look closed by the server");
     assert.equal(await results.count(), 0, "no results before the answer");
@@ -340,8 +338,8 @@ async function bothSides(): Promise<void> {
 
   await step("Done", "Answer in");
   await step("Done", "First answer locked");
-  await askAgain.click();
-  await page.getByText('The server answered 410: "This look is over."').waitFor();
+  await page.getByRole("button", { name: "Try to get it twice" }).click();
+  await page.getByText('1 of 20 got the page. 19 got "410 Gone".').waitFor();
   await reader.locator(".look-verdict").waitFor();
   const wayOut = reader.locator('main a[href="/new"]').first();
   assert.equal(await wayOut.getAttribute("target"), "_top", "links leave the frame");
@@ -733,6 +731,7 @@ async function otherScreens(): Promise<void> {
     ["start", "/"],
     ["new", "/new"],
     ["how", "/how"],
+    ["judges", "/judges"],
     ["both", "/both"],
     ["room", "/room"],
     ["example", "/results/demo/demo-3"],

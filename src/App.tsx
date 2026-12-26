@@ -19,6 +19,7 @@ const routes: Route[] = [
   { path: "/results", page: Results },
   { path: "/results/demo/:slug", page: Results },
   { path: "/before-and-after", page: lazy(() => import("./pages/BeforeAndAfter.tsx")) },
+  { path: "/judges", page: lazy(() => import("./pages/Judges.tsx")) },
   { path: "/how", page: lazy(() => import("./pages/How.tsx")) },
 ];
 

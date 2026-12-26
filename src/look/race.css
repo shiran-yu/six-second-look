@@ -1,0 +1,36 @@
+/* One place for each request, filled in the order the answers arrive. */
+.race__answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: var(--space-2);
+  max-width: 42rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-figure);
+}
+
+.race__answers li {
+  height: 2.5rem;
+  border: 1px solid var(--edge);
+  line-height: calc(2.5rem - 2px);
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.race__answers .is-waiting {
+  border-color: var(--line);
+}
+
+.race__answers .is-page {
+  border-color: var(--ink);
+  font-weight: 700;
+  color: var(--desk);
+  background: var(--ink);
+}
+
+/* Keeps its line, so that nothing jumps when the answers are in. */
+.race__words {
+  min-height: 1.6em;
+  font-weight: 680;
+}

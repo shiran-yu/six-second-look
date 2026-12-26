@@ -15,8 +15,10 @@
 
 ## For judges
 
+The same tour is in the app: [/judges](https://canny-snail-500.convex.site/judges).
+
 - **One minute:** open the [live app](https://canny-snail-500.convex.site) and press "Show me the resume". You are the recruiter.
-- **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live.
+- **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live. "Try to get it twice" under them sends 20 requests at once with one ticket: one gets the page, 19 get `410 Gone`.
 - **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
 - **What it is for:** [/before-and-after](https://canny-snail-500.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
 - **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one. Press "Read the link" at step 3, with the link that stands there or that of a real job, and see what the job changes in the test. Create it, open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.

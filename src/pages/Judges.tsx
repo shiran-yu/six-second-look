@@ -1,0 +1,97 @@
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { Race } from "../look/Race.tsx";
+import { Button, Link, Page } from "../ui/index.ts";
+
+const repository = "https://github.com/shiran-yu/six-second-look";
+const code = (path: string) => `${repository}/blob/main/${path}`;
+
+export default function Judges() {
+  const demos = useQuery(api.resumes.demos, {});
+  const speechEnabled = useQuery(api.assemblyai.enabled, {});
+  const readsLinks = useQuery(api.postings.enabled, {});
+  const slug = demos?.[0]?.slug;
+
+  return (
+    <Page title="For judges">
+      <article className="stack stack--loose">
+        <header className="stack">
+          <h1 className="title">For judges</h1>
+          <p>
+            Show your resume to a real person for six seconds, then see what stuck. No account is
+            needed for anything here.
+          </p>
+        </header>
+
+        <section className="stack">
+          <h2>1. Both sides, about a minute</h2>
+          <p>
+            Take the look yourself. Beside it the resume's owner sees each word you remember light
+            up while you write it, and what the server does.
+          </p>
+          <Button to="/both">Open both sides</Button>
+        </section>
+
+        <section className="stack">
+          <h2>2. Can you get the page twice?</h2>
+          {slug !== undefined && <Race slug={slug} />}
+          <p>
+            Handing the page out and marking the ticket as used are one Convex transaction. A
+            scheduled function then closes the look, whether or not the browser is still there. The
+            code is in <a href={code("convex/looks.ts")}>convex/looks.ts</a>.
+          </p>
+        </section>
+
+        <section className="stack">
+          <h2>3. A room, with your phone</h2>
+          <p>
+            Open a room on a laptop, scan the code with a phone, and press "Start for everyone".
+            One press reaches every phone through one live query.
+          </p>
+          <Button variant="quiet" to="/room">
+            Open a room
+          </Button>
+        </section>
+
+        <section className="stack">
+          <h2>4. As the owner</h2>
+          <p>
+            Make a test from the made-up resume we provide, or see a finished one: a page tested,
+            changed and tested again. That example has made-up answers.
+          </p>
+          <div className="cluster">
+            <Button variant="quiet" to="/new">
+              Test a resume
+            </Button>
+            <Button variant="quiet" to="/before-and-after">
+              Before and after
+            </Button>
+          </div>
+        </section>
+
+        <section className="stack">
+          <h2>What the partners do</h2>
+          <ul className="stack stack--tight">
+            <li>
+              Convex: the one look, the clock, live results, rooms, page images, deletion and
+              hosting.
+            </li>
+            <li>
+              AssemblyAI writes down what a reader says from memory, while they speak.
+              {speechEnabled === false && " It is switched off on this copy of the site."}
+            </li>
+            <li>
+              Firecrawl reads a job posting from its link, so that what the job asks for is tested
+              first.
+              {readsLinks === false && " It is switched off on this copy of the site."}
+            </li>
+          </ul>
+          <p>
+            <a href={repository}>The code</a>, <a href={code("CLAIMS.md")}>every claim and its test</a>,{" "}
+            <a href={code("LIMITS.md")}>the limits</a>, and <Link to="/how">how it works</Link>.
+          </p>
+        </section>
+      </article>
+    </Page>
+  );
+}

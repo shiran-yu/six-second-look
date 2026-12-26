@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { chooseDemo } from "../look/demos.ts";
-import { LONGEST_WAIT_MS, glimpseAddress } from "../look/fetchPage.ts";
 import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
+import { Race } from "../look/Race.tsx";
 import { cameUp } from "../look/types.ts";
 import type { Reveal } from "../look/types.ts";
 import { useTimeAfter } from "../look/useTimeAfter.ts";
@@ -13,38 +13,6 @@ import { Button, Link, Page, Sheet, Skeleton, SlowNote } from "../ui/index.ts";
 import { STEPS, doneSteps, endOfLook } from "./serverSteps.ts";
 import type { LookState } from "./serverSteps.ts";
 import "./both-sides.css";
-
-/** Sends the request for the page once more, with the ticket that was used. */
-function AskAgain({ ticket }: { ticket: string }) {
-  const [isAsking, setIsAsking] = useState(false);
-  const [reply, setReply] = useState("");
-
-  const ask = async () => {
-    setIsAsking(true);
-    setReply("");
-    try {
-      const response = await fetch(glimpseAddress(ticket), {
-        cache: "no-store",
-        signal: AbortSignal.timeout(LONGEST_WAIT_MS),
-      });
-      setReply(`The server answered ${response.status}: "${await response.text()}"`);
-    } catch {
-      setReply("No answer came. Check your connection and try again.");
-    }
-    setIsAsking(false);
-  };
-
-  return (
-    <div className="stack stack--tight">
-      <Button variant="quiet" busy={isAsking} onClick={() => void ask()}>
-        Ask for the page again
-      </Button>
-      <p role="status" className="both-reply">
-        {reply}
-      </p>
-    </div>
-  );
-}
 
 function StepSign({ isDone, isNext }: { isDone: boolean; isNext: boolean }) {
   return (
@@ -125,10 +93,6 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
           {done > 0 && `Done: ${STEPS[done - 1]}`}
         </p>
         <p role="status">{ending}</p>
-        {/* After the first answer, so that the page it is written on stays in view until then. */}
-        {ticket !== null && (isDone || (isAnswering && look.remembered !== null)) && (
-          <AskAgain ticket={ticket} />
-        )}
         {isDone && (
           <Button variant="quiet" to={`/results/demo/${encodeURIComponent(slug)}`}>
             See the results of this page
@@ -234,6 +198,12 @@ export default function BothSides() {
             Your browser blocks storage for this site, so this page cannot follow the look.{" "}
             <Link to={`/look/${encodeURIComponent(example.slug)}`}>Take the look on its own</Link>
           </p>
+        )}
+        {example?.canFollow === true && (
+          <section className="stack">
+            <h2>Can you get the page twice?</h2>
+            <Race slug={example.slug} />
+          </section>
         )}
         <Button to="/new">Test your own resume</Button>
       </div>
