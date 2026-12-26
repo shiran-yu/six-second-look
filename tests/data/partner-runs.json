@@ -513,5 +513,49 @@
     "firstWordsAfter": 1.2,
     "spokenFor": 6.5,
     "lastWordsAfter": 7.8
+  },
+  {
+    "partner": "Firecrawl",
+    "site": "https://canny-snail-500.convex.site",
+    "at": "2026-12-26T03:28:55.056Z",
+    "seconds": 1.4,
+    "employer": "Pellworth Bakeries",
+    "error": null,
+    "fetchedAt": 1798255733638,
+    "source": "markdown",
+    "status": "ready",
+    "terms": [
+      "CIPP",
+      "accounts payable",
+      "VAT returns",
+      "payroll",
+      "Sage",
+      "Xero",
+      "bookkeeping"
+    ],
+    "title": "Finance Manager",
+    "url": "https://canny-snail-500.convex.site/made-up-posting.html"
+  },
+  {
+    "partner": "Firecrawl",
+    "site": "https://canny-snail-500.convex.site",
+    "at": "2026-12-26T03:29:55.863Z",
+    "employer": "Pellworth Bakeries",
+    "title": "Finance Manager",
+    "url": "https://canny-snail-500.convex.site/made-up-posting.html",
+    "testedBecauseAsked": [
+      "accounts payable",
+      "VAT returns",
+      "payroll",
+      "Sage",
+      "Xero",
+      "bookkeeping"
+    ],
+    "mixedInBecauseAsked": [
+      "CIPP"
+    ],
+    "notFoundOnPage": [
+      "CIPP"
+    ]
   }
 ]

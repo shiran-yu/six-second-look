@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-25T22:33:22Z
+- **Last updated:** 2026-12-26T03:30:17Z
 
 ## Partner evidence
 
@@ -117,3 +117,8 @@ A single visitor's look used to end on the results of a page that few have answe
 answers it now leads to `/both`, where the words light up for the owner (`src/look/DemoReveal.tsx`).
 The form accounts for every term a posting asks for (`src/pages/New.tsx`), and the title of the
 made-up posting no longer keeps "payroll" out of the test (`tests/unit/new-example.test.ts`).
+
+### 2026-12-26 - e70c38b: the film shows a posting read from its link
+The film (`docs/film.mp4`, 104 seconds) now has the owner paste the link of a real job at Cloudflare:
+Firecrawl reads it, and four of the terms it asks for go into the test. The made-up posting behind
+the example link was read and tested on the live app too (`tests/data/partner-runs.json`).

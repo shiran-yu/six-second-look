@@ -6,7 +6,7 @@
 
 *Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 97 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 104 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload.
@@ -30,7 +30,7 @@
 | AssemblyAI | Writes down a spoken "what do you remember" while the person speaks, and the terms light up for the owner as they are said. On in the live app, with [recorded runs](tests/data/partner-runs.json) | [`convex/assemblyai.ts`](convex/assemblyai.ts), [`src/look/liveWords.ts`](src/look/liveWords.ts) |
 | Firecrawl | Reads a job posting from its link, so that what the posting asks for is tested first. On in the live app: on 2026-12-25 it read 11 of 12 real postings in 1.4 to 4.5 seconds each, and the twelfth page was gone. One of them, by Duolingo, sends a plain request 3 KB without a word about the job, and Firecrawl finds 16 terms ([recorded runs](tests/data/partner-runs.json)) | [`convex/postings.ts`](convex/postings.ts), [`shared/posting.ts`](shared/posting.ts) |
 
-What a link does to the test of [the made-up resume](public/made-up-resume.pdf), on the live app, 2026-12-25:
+What a link does to the test of [the made-up resume](public/made-up-resume.pdf), on the live app, 2026-12-25 and 26:
 
 | Posting | Asked for and on the page, so tested | Asked for and not on the page |
 |---|---|---|
