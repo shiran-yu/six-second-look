@@ -1,10 +1,12 @@
 # Claims and how to check them
 
-27 claims: 23 measured by a test or a run, two from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
+29 claims: 25 measured by a test or a run, two from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
 
 | Claim | Label | Where it is checked |
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
+| Of 20 requests sent at the same moment with one ticket, one gets the page and 19 get `410 Gone` | MEASURED in a browser on the test deployment: six races by hand on 2026-12-26, and one in every walkthrough of a deployment since | "bothSides" in `tests/e2e/walkthrough.ts`, "the race is told as it went" in `tests/unit/race.test.ts` |
+| On a made-up resume every printed word that a reader wrote lights up, not only the tested terms. Common resume words alone, and what they say was not there, do not | MEASURED on answers written for the test. Other ways to say a thing can stay dark | `tests/unit/printed.test.ts`, `tests/convex/live.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed", same file |
 | The page is on screen for six seconds | MEASURED, 5.7 to 6.5 s in 37 browser walkthroughs up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s. The single times are not in this repository | `tests/e2e/walkthrough.ts` |
 | An answer reaches the owner's page without a reload | MEASURED with two browser windows | `tests/e2e/walkthrough.ts` |

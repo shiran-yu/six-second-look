@@ -243,8 +243,7 @@ export function MarkedPage({
             </Mark>
             {isWhole
               ? ". A thin outline means none. Select a mark to see its count, or read it in the list."
-              : ", each term enlarged near its place. Select one to see its count."}
-            {!isWhole && remembered.length < placed.length && " The whole page shows where the forgotten ones stand."}
+              : ". Select a term to see its count."}
           </p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}

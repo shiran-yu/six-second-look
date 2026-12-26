@@ -127,10 +127,10 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
         {!sourceIsAbove && source}
         {hasAnswers && (
           <p className="tally__fate">
-            In each group, the most remembered comes first. A pick from the list can be a good guess.
+            A pick from the list can be a good guess.
             {someInPart && " A term named only in part does not count."}
             {someNotReached &&
-              " Some terms were never on someone's screen. The score still counts them as not remembered."}
+              " A term that was never on someone's screen counts as not remembered."}
             {isPreview &&
               showSamples &&
               results.realCount > 0 &&

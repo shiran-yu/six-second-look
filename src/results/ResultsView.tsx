@@ -19,9 +19,6 @@ import {
 import { FEWEST_ANSWERS_FOR_REVEAL } from "../look/words.ts";
 import "./results.css";
 
-// From this many real answers on, samples stay hidden unless the visitor asks for them.
-const REAL_ANSWERS_THAT_HIDE_SAMPLES = 10;
-
 export interface ResultsViewProps {
   results: Results;
   /** The visitor's own answer on the demo reveal. Its row and its dot are marked. */
@@ -46,13 +43,21 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
 
   const realCount = results.realCount;
   const sampleCount = results.sampleCount;
-  const showSamples =
-    sampleCount > 0 && (sampleChoice ?? realCount < REAL_ANSWERS_THAT_HIDE_SAMPLES);
-  // An example with few real answers is there to show what results look like.
+  // An example with few real answers is there to show what results look like, so it starts with samples.
   const isPreview = results.kind === "demo" && realCount < FEWEST_ANSWERS_FOR_REVEAL;
+  const showSamples = sampleCount > 0 && (sampleChoice ?? isPreview);
   const facts = isPreview
     ? ""
     : [callSentence(results), scoreSentence(results)].filter((sentence) => sentence !== null).join(" ");
+  const samples = sampleCount > 0 && (
+    <div className="is-sample stack stack--tight">
+      <p>
+        {sampleCount === 1 ? "1 sample answer is" : `${sampleCount} sample answers are`}{" "}
+        {showSamples ? "shown in grey" : "hidden"}. Samples are made up and are never counted.
+      </p>
+      <Switch label="Show sample answers" checked={showSamples} onChange={setSampleChoice} />
+    </div>
+  );
   const answersNotListed = realCount + sampleCount > results.answers.length;
 
   return (
@@ -84,20 +89,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
           {!isPreview && realCount > 0 && realCount < FEWEST_ANSWERS_FOR_PERCENTAGES && (
             <p>With {answerers(realCount, results.kind)}, one more can change every count here.</p>
           )}
-          {sampleCount > 0 && (
-            <div className="is-sample stack stack--tight">
-              <p>
-                {sampleCount === 1 ? "1 sample answer is" : `${sampleCount} sample answers are`}{" "}
-                {showSamples ? "shown in grey" : "hidden"}. Samples are made up and are never
-                counted.
-              </p>
-              <Switch
-                label="Show sample answers"
-                checked={showSamples}
-                onChange={setSampleChoice}
-              />
-            </div>
-          )}
+          {isPreview && samples}
         </section>
 
         <Comparison results={results} />
@@ -123,6 +115,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
               Only the latest {results.answers.length} answers are listed.
             </p>
           )}
+          {!isPreview && samples}
         </section>
       </div>
     </div>

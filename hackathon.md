@@ -122,3 +122,12 @@ made-up posting no longer keeps "payroll" out of the test (`tests/unit/new-examp
 The film (`docs/film.mp4`, 104 seconds) now has the owner paste the link of a real job at Cloudflare:
 Firecrawl reads it, and four of the terms it asks for go into the test. The made-up posting behind
 the example link was read and tested on the live app too (`tests/data/partner-runs.json`).
+
+### 2026-12-26 - fd06b9b: what a reader wrote lights up, tested or not
+People wrote true facts about the made-up resumes, such as "team of 26", and the result ignored them,
+because only the tested terms counted. Now every printed word they wrote lights up, on the result and
+live on `/both`, and the result opens with "You wrote 9 of the page's 384 words." (`shared/printed.ts`,
+`convex/live.ts`). The score still rests on the tested terms, and the text of a real resume still
+stays in its owner's browser. "Try to get it twice" sends 20 requests at once with one ticket: one
+gets the page, 19 get `410 Gone` (`src/look/Race.tsx`). `/judges` is a short tour. The made-up resume
+now makes a test in two presses, and one person can host a room and join it on the same device.
