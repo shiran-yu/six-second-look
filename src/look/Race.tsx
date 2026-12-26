@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "../../convex/_generated/api";
+import { RACE_KEY_START } from "../../shared/robot.ts";
 import { randomKey } from "../session.ts";
 import { Button } from "../ui/index.ts";
 import { RUNNERS, race, raceWords } from "./race.ts";
@@ -21,7 +22,7 @@ export function Race({ slug }: { slug: string }) {
     setAnswers([]);
     try {
       // A key of its own, so that the visitor's own look stays as it is.
-      const { ticket } = await begin({ slug, reviewerKey: randomKey() });
+      const { ticket } = await begin({ slug, reviewerKey: `${RACE_KEY_START}${randomKey()}` });
       await race(ticket, (answer) => setAnswers((before) => [...before, answer]));
     } catch (error) {
       setProblem(error instanceof ConvexError ? String(error.data) : "No answer came. Check your connection and try again.");

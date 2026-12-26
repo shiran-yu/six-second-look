@@ -58,7 +58,7 @@ export default function Judges() {
           <p>
             Press "Try it with a made-up resume" and create the test with one more press.
             {readsLinks === true &&
-              " To see what a real job changes, let Firecrawl read its posting from the link in step 3."}{" "}
+              ' To see what a real job changes, press "Read a posting from its link" in step 3 and give Firecrawl the link of a real one.'}{" "}
             Or see a finished one: a page tested, changed and tested again. That example has made-up
             answers.
           </p>

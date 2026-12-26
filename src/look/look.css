@@ -313,8 +313,13 @@
   padding-top: var(--space-5);
 }
 
-/* A long list of terms does not hide the way on. */
-@media (max-width: 55.99rem) {
+/* A long list of terms does not hide the way on. On a phone on its side it would hide the list. */
+@media (max-width: 55.99rem) and (min-height: 30rem) {
+  /* What has the focus stays above it. */
+  html:has(.look-questions) {
+    scroll-padding-bottom: 6rem;
+  }
+
   .look-emptied > .look-questions__moves {
     position: sticky;
     bottom: 0;

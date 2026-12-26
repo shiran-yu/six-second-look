@@ -5,7 +5,7 @@ import { components } from "./_generated/api";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
+import { isNobody } from "../shared/robot.ts";
 import { boxValidator, callValidator, termKindValidator } from "./schema.ts";
 import { isSameJob, pairTerms } from "../shared/compare.ts";
 import { demoPages } from "../shared/demo/pages.ts";
@@ -179,9 +179,7 @@ export const lookingNow = query({
       .query("looks")
       .withIndex("by_resumeId_and_state", (q) => q.eq("resumeId", resume._id).eq("state", "open"))
       .take(MOST_LOOKING_NOW);
-    return open.filter(
-      (look) => resume.kind === "user" || look.reviewerKey !== ROBOT_REVIEWER_KEY,
-    ).length;
+    return open.filter((look) => resume.kind === "user" || !isNobody(look.reviewerKey)).length;
   },
 });
 

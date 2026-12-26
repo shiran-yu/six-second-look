@@ -6,7 +6,7 @@ import type { TestConvex } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
+import { RACE_KEY_START, ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
 import schema from "../../convex/schema.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 
@@ -492,6 +492,16 @@ test.each([
   await expect(
     t.mutation(api.looks.answer, { ...answerWith(ticket, []), onScreen }),
   ).rejects.toThrow("how far you scrolled");
+});
+
+test("a race for a page is not counted as somebody who is looking", async () => {
+  const t = startBackend();
+  const { slug } = await createDemoPage(t);
+  const race = await beginLook(t, slug, `${RACE_KEY_START}0123`);
+  await t.fetch(`/glimpse?ticket=${race}`);
+  expect(await t.query(api.results.lookingNow, { page: { slug } })).toBe(0);
+  await seePage(t, slug);
+  expect((await t.fetch(`/glimpse?ticket=${race}`)).status).toBe(410);
 });
 
 test("the test robot sees its own reveal on an example, and nobody else sees its answer", async () => {
