@@ -222,6 +222,18 @@ a:hover {
   color: var(--ink-soft);
 }
 
+/* Narrow windows have this link in the footer only. */
+.page__judges {
+  float: right;
+  padding-block: var(--space-2);
+}
+
+@media (max-width: 56rem) {
+  .page__judges {
+    display: none;
+  }
+}
+
 @media (max-width: 40rem) {
   .page__tagline {
     display: block;

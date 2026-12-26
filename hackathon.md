@@ -25,7 +25,7 @@
 
 - **One look:** two requests with one ticket, and only one gets the page (`tests/convex/core.test.ts`).
 - **Six seconds:** on screen for 5.6 to 6.5 s in 77 browser walkthroughs up to 2026-12-26 (`tests/data/viewing-times.json`).
-- **A room:** 60 clients on one computer had the page within 0.4 s of each other (`tests/e2e/room.ts`).
+- **A room:** 60 clients on one computer had the page within 0.33 s of each other (`tests/data/room-runs.json`).
 - **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. So the results show apart what a reader named from memory before seeing any term. It has not been tried with job seekers or recruiters (`LIMITS.md`).
 
 ## How it works

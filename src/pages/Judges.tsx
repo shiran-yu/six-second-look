@@ -58,7 +58,7 @@ export default function Judges() {
           <p>
             Press "Try it with a made-up resume" and create the test with one more press.
             {readsLinks === true &&
-              ' To see what a real job changes, press "Read a posting from its link" in step 3 and give Firecrawl the link of a real one.'}{" "}
+              ' To see Firecrawl work, press "Read a posting from its link" in step 3, then "Read the link": a made-up posting is filled in, and the link of a real job works too.'}{" "}
             Or see a finished one: a page tested, changed and tested again. That example has made-up
             answers.
           </p>
@@ -76,8 +76,10 @@ export default function Judges() {
           <h2>What the partners do</h2>
           <ul className="stack stack--tight">
             <li>
-              Convex: the one look, the clock, live results, rooms, page images, deletion and
-              hosting.
+              Convex: the one look, the clock, live results, rooms, page images and deletion.{" "}
+              <a href={code("convex/convex.config.ts")}>Four components</a> serve the site, limit
+              how often one address can ask, count the finished looks, and try a posting again when
+              reading it fails.
             </li>
             <li>
               AssemblyAI writes down what a reader says from memory, while they speak.
@@ -85,7 +87,8 @@ export default function Judges() {
             </li>
             <li>
               Firecrawl reads a job posting from its link, so that what the job asks for is tested
-              first.
+              first. On 2026-12-25 it read{" "}
+              <a href={code("tests/data/partner-runs.json")}>11 of 12 real postings</a>.
               {readsLinks === false && " It is switched off on this copy of the site."}
             </li>
           </ul>

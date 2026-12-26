@@ -154,6 +154,7 @@ export function LookFlow({
       <Page title={title} width="wide" minimal>
         <Glimpse
           page={phase.page}
+          fitsWindow={kind === "demo"}
           onDone={endLook}
           onImageError={failImage}
           onTabHidden={noteTabHidden}

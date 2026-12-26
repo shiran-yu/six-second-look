@@ -28,7 +28,14 @@ export function Page({ title, width = "text", minimal = false, tagline, children
           <Link to="/" className="wordmark">
             {productName}
           </Link>
-          {tagline !== undefined && <p className="page__tagline">{tagline}</p>}
+          {tagline !== undefined && (
+            <>
+              <p className="page__tagline">{tagline}</p>
+              <Link to="/judges" className="page__judges">
+                For judges
+              </Link>
+            </>
+          )}
         </header>
       )}
       <main ref={main} className="page__main" tabIndex={-1}>

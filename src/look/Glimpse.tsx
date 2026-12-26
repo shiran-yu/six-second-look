@@ -9,6 +9,8 @@ const LOOK_MS = 6000;
 export interface GlimpseProps {
   /** Null while the page is on its way. */
   page: FetchedPage | null;
+  /** Draws the page smaller on a wide screen, so that most of it is in view without scrolling. */
+  fitsWindow: boolean;
   /** Gets the part of the page that was on screen, or null when it is not known. */
   onDone: (onScreen: Stretch | null) => void;
   onImageError: () => void;
@@ -19,7 +21,7 @@ export interface GlimpseProps {
  * The timed look, at reading size: the person scrolls as in any opened file, and the clock stays.
  * The clock starts when the page is on screen, however long it took to arrive.
  */
-export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProps) {
+export function Glimpse({ page, fitsWindow, onDone, onImageError, onTabHidden }: GlimpseProps) {
   const [deadline, setDeadline] = useState<number | null>(null);
   const pageArea = useRef<HTMLDivElement>(null);
   const onScreen = useRef<Stretch | null>(null);
@@ -53,7 +55,7 @@ export function Glimpse({ page, onDone, onImageError, onTabHidden }: GlimpseProp
   }, [deadline, onTabHidden]);
 
   return (
-    <div className="look-glimpse">
+    <div className={`look-glimpse${fitsWindow ? " look-glimpse--fitted" : ""}`}>
       <div className="look-glimpse__clock">
         <StopwatchRing
           deadline={deadline}
