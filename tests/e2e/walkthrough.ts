@@ -12,10 +12,10 @@ import { demoPages } from "../../shared/demo/pages.ts";
 
 const site = process.argv[2];
 if (site === undefined) throw new Error("Give the site address as the first argument.");
-// BROWSER=webkit is the engine of Safari. Only Chromium can play a recording as its microphone.
+// BROWSER=webkit is the engine of Safari.
 const browserName = process.env.BROWSER ?? "chromium";
 // A local backend has no AssemblyAI key, so nobody can speak there. A deployed app must offer it.
-const canSpeak = new URL(site).hostname !== "localhost" && browserName === "chromium";
+const canSpeak = new URL(site).hostname !== "localhost";
 const pictures = process.argv[3] ?? "test-results";
 mkdirSync(pictures, { recursive: true });
 
@@ -41,6 +41,21 @@ Requirements
 // A synthetic voice: "She does the month end close in Xero, and I saw A C C A and payroll."
 const SPOKEN = fileURLToPath(new URL("../data/spoken-answer.wav", import.meta.url));
 
+/** Only Chromium can play a file as its microphone. Elsewhere this stream takes the microphone's place. */
+function speakInstead(recording: string): void {
+  if (!("mediaDevices" in navigator)) return;
+  navigator.mediaDevices.getUserMedia = async () => {
+    const sound = new AudioContext();
+    const voice = sound.createBufferSource();
+    voice.buffer = await sound.decodeAudioData(Uint8Array.from(atob(recording), (byte) => byte.charCodeAt(0)).buffer);
+    const microphone = sound.createMediaStreamDestination();
+    voice.connect(microphone);
+    await sound.resume();
+    voice.start();
+    return microphone.stream;
+  };
+}
+
 const problems: string[] = [];
 
 function watch(page: Page, name: string): void {
@@ -59,6 +74,7 @@ async function open(browser: Browser, name: string, options = {}): Promise<Page>
     ...options,
     ...(browserName === "firefox" && { isMobile: undefined }), // it has no such setting
   });
+  if (browserName !== "chromium") await context.addInitScript(speakInstead, readFileSync(SPOKEN, "base64"));
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   watch(page, name);
