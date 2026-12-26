@@ -19,12 +19,20 @@ export interface LiveSheetProps {
   imageUrl?: string | null;
   /** On an example, where the page says what pale means. */
   marksUntested?: boolean;
+  /** Skips BlankPaper's initial sweep when an image sits under the sheet, such as in Replay. */
+  skipSweep?: boolean;
   /** Takes the place of the line above the sheet. */
   caption?: string;
 }
 
 /** An empty sheet on which each term appears near its place as a reader names it. */
-export function LiveSheet({ page, imageUrl = null, marksUntested = false, caption }: LiveSheetProps) {
+export function LiveSheet({
+  page,
+  imageUrl = null,
+  marksUntested = false,
+  skipSweep = false,
+  caption,
+}: LiveSheetProps) {
   const names = [...page.terms, ...page.printed].map(({ label }) => label).join(", ");
   const placed = page.terms.flatMap(({ termId, kind, label, box, recalled }): StuckLabel[] =>
     box === null
@@ -59,7 +67,11 @@ export function LiveSheet({ page, imageUrl = null, marksUntested = false, captio
       {/* On a photo or a scan no term has a known place, and an empty sheet would say "nothing". */}
       {(labels.terms.length > 0 || names === "" || imageUrl !== null) && (
         <Sheet pageWidth={page.pageWidth} pageHeight={page.pageHeight} imageUrl={imageUrl ?? undefined}>
-          {imageUrl === null ? <StuckLabels {...labels} /> : <BlankPaper {...labels} isOff={false} />}
+          {imageUrl === null ? (
+            <StuckLabels {...labels} />
+          ) : (
+            <BlankPaper {...labels} isOff={false} skipSweep={skipSweep} />
+          )}
         </Sheet>
       )}
     </figure>

@@ -57,10 +57,7 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   if (pen === null) throw new Error("This browser cannot draw a picture.");
   await document.fonts.load(`700 ${HEADING}px ${TEXT}`).catch(() => undefined); // another font will do
 
-  const hasPicked = picture.terms.some((term) => term.tone === "picked");
-  const hasColdRecall = picture.terms.some(
-    (term) => term.tone === undefined || term.tone === "remembered" || term.tone === "untested",
-  );
+  const legend = pictureLegend(picture.terms);
 
   pen.fillStyle = DESK;
   pen.fillRect(0, 0, WIDTH, HEIGHT);
@@ -71,7 +68,7 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
   lines.forEach((line, index) => pen.fillText(line, MARGIN, MARGIN + HEADING * (0.85 + index * 1.15)));
 
   const top = MARGIN + HEADING * 1.15 * lines.length + 36;
-  const bottom = HEIGHT - MARGIN - (hasPicked ? 112 : 64);
+  const bottom = HEIGHT - MARGIN - (legend === null ? 64 : 112);
   const ratio = picture.pageWidth / picture.pageHeight;
   const width = Math.min(WIDTH - 2 * MARGIN, (bottom - top) * ratio);
   const height = width / ratio;
@@ -132,35 +129,11 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
     pen.fillText(place.note, noteX + size * 0.25, noteY + size * 0.67);
   }
 
-  if (hasPicked) {
+  if (legend !== null) {
     const legendY = HEIGHT - MARGIN - 48;
     pen.font = `500 26px ${TEXT}`;
-    let cursor = MARGIN;
-    if (hasColdRecall) {
-      pen.fillStyle = "#ffe500";
-      pen.beginPath();
-      pen.moveTo(cursor + 4, legendY - 19);
-      pen.lineTo(cursor + 28, legendY - 17);
-      pen.lineTo(cursor + 24, legendY + 1);
-      pen.lineTo(cursor, legendY - 1);
-      pen.fill();
-      cursor += 38;
-      pen.fillStyle = DESK_INK;
-      const coldText = "Named from memory";
-      pen.fillText(coldText, cursor, legendY);
-      cursor += pen.measureText(coldText).width + 36;
-    }
-    pen.fillStyle = "#f3e7c9";
-    pen.fillRect(cursor, legendY - 19, 26, 20);
-    pen.save();
-    pen.strokeStyle = "#8a6d1d";
-    pen.lineWidth = 2;
-    pen.setLineDash([5, 3]);
-    pen.strokeRect(cursor + 1, legendY - 18, 24, 18);
-    pen.restore();
-    cursor += 36;
-    pen.fillStyle = DESK_INK_SOFT;
-    pen.fillText(hasColdRecall ? "Picked from the list" : "Picked from the list only", cursor, legendY);
+    pen.fillStyle = DESK_INK;
+    pen.fillText(legend, MARGIN, legendY, WIDTH - 2 * MARGIN);
   }
 
   pen.font = `500 30px ${TEXT}`;

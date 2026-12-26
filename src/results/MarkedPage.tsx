@@ -16,6 +16,9 @@ export interface MarkedPageProps {
   showSamples: boolean;
   /** An example without enough real answers shows on the blank page what the samples remember. */
   blanksSamples: boolean;
+  /** Filters marks and counts to terms named from memory before seeing the list. */
+  memoryOnly?: boolean;
+  onMemoryOnlyChange?: (value: boolean) => void;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
   /** Given while the newest answer can be played back and is not open. */
@@ -32,6 +35,8 @@ export function MarkedPage({
   highlightAnswerId,
   showSamples,
   blanksSamples,
+  memoryOnly = false,
+  onMemoryOnlyChange,
   linkedTermId,
   onLink,
   onPlayLatest,
@@ -42,7 +47,6 @@ export function MarkedPage({
     imageUrl === null ? "failed" : "loading",
   );
   const [showsWhole, setShowsWhole] = useState(false);
-  const [memoryOnly, setMemoryOnly] = useState(false);
   const focusedTermId = useRef<string | null>(null);
 
   const targets = results.terms.filter((term) => term.kind === "target");
@@ -215,16 +219,16 @@ export function MarkedPage({
         {glancesVisible && <GlanceDots points={glances} description={glanceWords} />}
       </Sheet>
 
-      {(stuck !== null || hasListPicks || (isWhole && glances.length > 0)) && (
+      {(stuck !== null || (hasListPicks && onMemoryOnlyChange !== undefined) || (isWhole && glances.length > 0)) && (
         <div className="cluster sheet-controls">
           {stuck !== null && (
             <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
           )}
-          {hasListPicks && (
+          {hasListPicks && onMemoryOnlyChange !== undefined && (
             <Switch
               label="Named from memory only"
-              checked={memoryOnly}
-              onChange={setMemoryOnly}
+              checked={activeMemoryOnly}
+              onChange={onMemoryOnlyChange}
             />
           )}
           {results.kind === "user" && stuck !== null && inPicture.length > 0 && (

@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import { chooseDemo } from "../look/demos.ts";
 import { forgetTicket, linkMemory, ticketName } from "../look/memory.ts";
 import { Race } from "../look/Race.tsx";
-import { cameUp } from "../look/types.ts";
+import { cameUp, wasPickedOnly } from "../look/types.ts";
 import type { Reveal } from "../look/types.ts";
 import { useTimeAfter } from "../look/useTimeAfter.ts";
 import { LiveSheet } from "../results/LiveSheet.tsx";
@@ -29,6 +29,7 @@ function AnsweredSheet({ reveal }: { reveal: Reveal }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const terms = reveal.terms.filter((term) => term.kind !== "decoy" && cameUp(term));
   const named = reveal.terms.filter((term) => term.kind === "target" && term.recalled).length;
+  const hasPicked = reveal.terms.some((term) => term.kind === "target" && wasPickedOnly(term));
   const sheet = {
     page: { ...reveal, terms },
     marksUntested: true,
@@ -39,7 +40,7 @@ function AnsweredSheet({ reveal }: { reveal: Reveal }) {
     <div className="stack stack--tight">
       <LiveSheet
         {...sheet}
-        caption={`${reveal.hits} of ${reveal.targets} tested terms remembered, ${named} of them named from memory.`}
+        caption={`${reveal.hits} of ${reveal.targets} tested terms remembered, ${named} of them named from memory.${hasPicked ? " Dashed boxes were picked from the list." : ""}`}
       />
       {canReplay(reveal.arrivals) && (
         <Button variant="quiet" onClick={() => setIsPlaying(true)}>

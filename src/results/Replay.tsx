@@ -69,7 +69,7 @@ export function Replay({ page, arrivals, secondPerson = false, controls, ...shee
 
   return (
     <div ref={whole} className="stack stack--tight replay" tabIndex={-1}>
-      <LiveSheet {...sheet} page={{ ...page, terms, printed }} caption={caption} />
+      <LiveSheet {...sheet} page={{ ...page, terms, printed }} caption={caption} skipSweep />
       {controls === undefined ? (
         again
       ) : (

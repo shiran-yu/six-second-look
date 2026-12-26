@@ -325,6 +325,7 @@ async function demo(): Promise<void> {
 
   // Play back the arrival order on the solo reveal, then return without re-running the blanking sweep.
   await page.getByRole("button", { name: "Play back what came to mind" }).click();
+  await page.locator(".look-result .replay .results-blank--instant").waitFor();
   await page.locator(".look-result .replay figcaption").getByText(/That was the last\./).waitFor();
   await page.getByRole("button", { name: "Back to the page" }).click();
   await page.locator(".look-result .results-blank--instant").waitFor();
@@ -744,6 +745,7 @@ async function blankResults(owner: Page): Promise<void> {
   const memorySwitch = owner.getByRole("switch", { name: "Named from memory only" });
   await memorySwitch.check();
   assert.equal(await owner.locator(".results-page .mark--picked").count(), 0, "memory-only hides list-only picks");
+  await owner.getByRole("heading", { name: "Named from memory" }).waitFor();
   await memorySwitch.uncheck();
   assert.equal(await written.getByRole("button").count(), await written.count(), "each term is a button");
   assert.equal(await spots.count(), 0, "no button lies over the blank");

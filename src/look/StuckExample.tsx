@@ -19,16 +19,13 @@ const PRINT = LINES.map(([y, from, to, height = 6]) => (
 // Keeps the lines of the captions whole.
 const NBSP = "\u00a0";
 
-/** What the visitor will get, as a picture: what one person says from memory lights up for another. */
-export function StuckExample() {
-  // On a phone the large picture is below the first screen, and a background tab is unseen, so it waits.
-  const figure = useRef<HTMLElement>(null);
+/** Stays false until the element is in view and the tab is visible, so the 1-shot motion is not missed. */
+function useSeen(target: { readonly current: Element | null }): [boolean, () => void] {
   const [isSeen, setIsSeen] = useState(
     () => !("IntersectionObserver" in window) && document.visibilityState === "visible",
   );
-  const [playKey, setPlayKey] = useState(0);
   useEffect(() => {
-    if (isSeen || figure.current === null) return;
+    if (isSeen || target.current === null) return;
     let inView = !("IntersectionObserver" in window);
     const check = () => {
       if (inView && document.visibilityState === "visible") setIsSeen(true);
@@ -46,24 +43,36 @@ export function StuckExample() {
             { threshold: 0.4 },
           )
         : null;
-    observer?.observe(figure.current);
+    observer?.observe(target.current);
     document.addEventListener("visibilitychange", check);
     check();
     return () => {
       observer?.disconnect();
       document.removeEventListener("visibilitychange", check);
     };
-  }, [isSeen]);
+  }, [isSeen, target]);
+  return [isSeen, () => setIsSeen(true)];
+}
+
+/** What the visitor will get, as a picture: what one person says from memory lights up for another. */
+export function StuckExample() {
+  // On a phone the large picture is below the first screen, and a background tab is unseen, so each waits.
+  const small = useRef<HTMLDivElement>(null);
+  const figure = useRef<HTMLElement>(null);
+  const [isSmallSeen, markSmallSeen] = useSeen(small);
+  const [isSeen, markSeen] = useSeen(figure);
+  const [playKey, setPlayKey] = useState(0);
 
   const replay = () => {
-    setIsSeen(true);
+    markSmallSeen();
+    markSeen();
     setPlayKey((count) => count + 1);
   };
 
   return (
     <>
-      <div className="look-example-small">
-        <StuckScene isSmall print={PRINT} />
+      <div ref={small} className={`look-example-small${isSmallSeen ? "" : " scene-waits"}`}>
+        <StuckScene key={playKey} isSmall print={PRINT} />
       </div>
       <figure ref={figure} className={`look-example${isSeen ? "" : " scene-waits"}`}>
         <StuckScene key={playKey} print={PRINT} />

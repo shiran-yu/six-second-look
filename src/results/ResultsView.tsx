@@ -42,12 +42,19 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
   const [linkedTermId, setLinkedTermId] = useState<string | null>(null);
   const [playedId, setPlayedId] = useState<string | null>(null);
   const [sampleChoice, setSampleChoice] = useState<boolean | null>(null);
+  const [memoryOnly, setMemoryOnly] = useState(false);
 
   const realCount = results.realCount;
   const sampleCount = results.sampleCount;
   // An example with few real answers is there to show what results look like, so it starts with samples.
   const isPreview = results.kind === "demo" && realCount < FEWEST_ANSWERS_FOR_REVEAL;
   const showSamples = sampleCount > 0 && (sampleChoice ?? isPreview);
+  const blanksSamples = isPreview && showSamples;
+  const hasListPicks =
+    !blanksSamples &&
+    realCount > 0 &&
+    results.terms.some((term) => term.kind !== "decoy" && term.remembered > term.recalled);
+  const activeMemoryOnly = memoryOnly && hasListPicks;
   const facts = isPreview
     ? ""
     : [callSentence(results), scoreSentence(results)].filter((sentence) => sentence !== null).join(" ");
@@ -70,7 +77,9 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
         imageUrl={imageUrl}
         highlightAnswerId={highlightAnswerId}
         showSamples={showSamples}
-        blanksSamples={isPreview && showSamples}
+        blanksSamples={blanksSamples}
+        memoryOnly={activeMemoryOnly}
+        onMemoryOnlyChange={hasListPicks ? setMemoryOnly : undefined}
         linkedTermId={linkedTermId}
         onLink={setLinkedTermId}
         onPlayLatest={
@@ -107,6 +116,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
           results={results}
           showSamples={showSamples}
           isPreview={isPreview}
+          memoryOnly={activeMemoryOnly}
           linkedTermId={linkedTermId}
           onLink={setLinkedTermId}
         />

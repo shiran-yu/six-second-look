@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-26T19:50:00Z
+- **Last updated:** 2026-12-26T22:40:00Z
 
 ## Partner evidence
 
@@ -103,7 +103,7 @@ and WebKit, removed the unused `/api/page?ticket=` path (`convex/http.ts`), ende
 the visitor's own result, captioned room yellow marks, and linked `/new?example=link` from `/judges`
 for one-press Firecrawl (`src/pages/Room.tsx`, `src/pages/Judges.tsx`).
 
-### 2026-12-26 - working tree: cold recall vs list picks, landing replay and cleanup
+### 2026-12-26 - 124090e: cold recall vs list picks, landing replay and cleanup
 Separated unprompted memory from list-only picks across the blank page, whole page, tally, `/both`
 and saved PNG: solid yellow marks terms named from memory, a pale warm tint with a dashed outline
 marks terms picked from the list only, and results add a "Named from memory only" switch

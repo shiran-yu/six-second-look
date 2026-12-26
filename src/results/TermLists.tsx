@@ -53,12 +53,43 @@ export interface TermListsProps {
   showSamples: boolean;
   /** An example that is there to show what results look like. */
   isPreview: boolean;
+  /** Filters target counts and meters to terms named from memory before seeing the list. */
+  memoryOnly?: boolean;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
 }
 
-export function TermLists({ results, showSamples, isPreview, linkedTermId, onLink }: TermListsProps) {
-  const targets = rankedTargets(results.terms);
+function memoryOnlyNote(term: TermCounts): string | undefined {
+  const notes: string[] = [];
+  const pickedOnly = term.remembered - term.recalled;
+  if (pickedOnly > 0) {
+    notes.push(`${pickedOnly} ${term.recalled > 0 ? "more " : ""}picked from the list`);
+  }
+  if (term.partly > 0) {
+    notes.push(`${term.partly} ${term.remembered > 0 ? "more " : ""}named part of it`);
+  }
+  if (term.notReached > 0) {
+    notes.push(`${term.notReached} of ${term.shown} never scrolled this far`);
+  }
+  return notes.length === 0 ? undefined : notes.join(", ");
+}
+
+export function TermLists({
+  results,
+  showSamples,
+  isPreview,
+  memoryOnly = false,
+  linkedTermId,
+  onLink,
+}: TermListsProps) {
+  const targets = memoryOnly
+    ? [...rankedTargets(results.terms)].sort(
+        (first, second) =>
+          (second.shown === 0 ? 0 : second.recalled / second.shown) -
+            (first.shown === 0 ? 0 : first.recalled / first.shown) ||
+          second.remembered - first.remembered,
+      )
+    : rankedTargets(results.terms);
   const decoys = rankedDecoys(results.terms);
   const extras = namedExtras(results.terms);
   const someNotReached = targets.some((term) => term.notReached > 0);
@@ -80,11 +111,11 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
     onPointerOver: () => onLink(termId),
     onPointerLeave: () => onLink(null),
   });
-  const meterOf = (term: TermCounts) => ({
+  const meterOf = (term: TermCounts, countsMemoryOnly = false) => ({
     label: term.label,
-    count: term.remembered,
+    count: countsMemoryOnly ? term.recalled : term.remembered,
     total: term.shown,
-    note: termNote(term),
+    note: countsMemoryOnly ? memoryOnlyNote(term) : termNote(term),
     sampleCount: term.sampleTapped,
     sampleTotal: term.sampleShown,
     showSamples,
@@ -124,15 +155,24 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
       {missingComesFirst && missing}
 
       <section className="tally on-paper stack">
-        <h3>{hasAnswers ? "What was remembered" : "The terms we test"}</h3>
+        <h3>
+          {!hasAnswers
+            ? "The terms we test"
+            : memoryOnly
+              ? "Named from memory"
+              : "What was remembered"}
+        </h3>
         {!sourceIsAbove && source}
         {hasAnswers && (
           <p className="tally__fate">
-            A pick from the list can be a good guess.
+            {memoryOnly
+              ? "Only terms named before seeing the list are counted here."
+              : "A pick from the list can be a good guess."}
             {someInPart && " A term named only in part does not count."}
             {someNotReached &&
               " A term that was never on someone's screen counts as not remembered."}
-            {isPreview &&
+            {!memoryOnly &&
+              isPreview &&
               showSamples &&
               results.realCount > 0 &&
               " Where a term has no yellow strip, no real answer remembered it."}
@@ -144,7 +184,7 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
             <ol className="results-terms" role="list">
               {terms.map((term) => (
                 <li key={term.termId} {...linkedRow(term.termId)}>
-                  <TermMeters {...meterOf(term)} tone="remembered" />
+                  <TermMeters {...meterOf(term, memoryOnly)} tone="remembered" />
                 </li>
               ))}
             </ol>
