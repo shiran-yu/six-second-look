@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stepsOf, timeOfRun, withNew } from "../../shared/replay.ts";
 
-test("what was named before keeps its time", () => {
-  const first = withNew([], ["a"], [7], 1_000);
-  assert.deepEqual(withNew(first, ["a", "b"], [7, 9], 2_500), [
-    { termId: "a", after: 1_000 },
-    { word: 7, after: 1_000 },
+test("what was named before keeps its time, also when it moves to another place", () => {
+  const first = withNew([], ["a"], [{ from: 7, to: 8 }], 1_000);
+  assert.deepEqual(first, [{ termId: "a", after: 1_000 }, { word: 7, after: 1_000 }, { word: 8, after: 1_000 }]);
+  assert.deepEqual(withNew(first, ["a", "b"], [{ from: 7, to: 9 }, { from: 20, to: 21, movedFrom: 7 }], 2_500).slice(3), [
     { termId: "b", after: 2_500 },
     { word: 9, after: 2_500 },
+    { word: 20, after: 1_000 },
+    { word: 21, after: 1_000 },
   ]);
 });
 

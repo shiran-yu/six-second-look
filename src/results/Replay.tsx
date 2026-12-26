@@ -27,7 +27,10 @@ export function Replay({ page, arrivals, ...sheet }: ReplayProps) {
   const whole = useRef<HTMLDivElement>(null);
 
   // The button that started it is gone.
-  useEffect(() => whole.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    whole.current?.focus({ preventScroll: true });
+    whole.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   useEffect(() => {
     if (next === undefined) return;

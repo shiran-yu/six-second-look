@@ -166,6 +166,12 @@ export function writtenRuns(text: string, page: PrintedPage): Run[] {
   return withoutRepeatedRuns(chosen, keys).slice(0, MOST_RUNS);
 }
 
+/** Where the same words were lit before, or undefined. */
+export function earlierPlaceOf(run: Run, earlier: readonly Run[], page: PrintedPage): number | undefined {
+  const textOf = ({ from, to }: Run) => page.words.slice(from, to + 1).map(([word]) => keyOf(word)).join(" ");
+  return earlier.find((other) => textOf(other) === textOf(run))?.from;
+}
+
 /** Puts what was heard later behind what was heard before. */
 export function joinRuns(earlier: readonly Run[], later: readonly Run[], page: PrintedPage): Run[] {
   return withoutRepeatedRuns([...earlier, ...later], page.words.map(([word]) => keyOf(word))).slice(0, MOST_RUNS);

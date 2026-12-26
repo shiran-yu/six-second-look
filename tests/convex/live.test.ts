@@ -5,6 +5,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema.ts";
+import { demoPages } from "../../shared/demo/pages.ts";
 
 const modules = import.meta.glob("../../convex/**/*.*s");
 const TICKET = "ticket-of-the-look";
@@ -196,6 +197,8 @@ test("the owner can play an answer back, without what was taken back", async () 
   const results = await t.query(api.results.forOwner, { ownerKey: OWNER });
   const labels = new Map<string, string>(results?.terms.map(({ termId, label }) => [termId, label]));
   expect(results?.answers[0]?.arrivals.map(({ id, after }) => [labels.get(id), after])).toEqual([["Terraform", 5_000]]);
+  // The reader's own ticket does not give the times of a real page.
+  expect((await t.query(api.looks.reveal, { ticket: TICKET }))?.arrivals).toEqual([]);
   const looks = await t.run(async (ctx) => await ctx.db.query("looks").collect());
   expect(looks[0]?.moments).toBeUndefined();
 });
@@ -215,4 +218,30 @@ test("on an example the printed words have their times too, and nobody else gets
   expect(arrivals?.map(([label]) => label)).toContain("team of 26");
   const results = await t.query(api.results.forDemo, { slug: "demo-3" });
   expect(results?.answers.every(({ arrivals: times }) => times.length === 0)).toBe(true);
+});
+
+test("words around a term, and words that move to another place, keep their own times", async () => {
+  const { t, write } = await startWithLook({ kind: "demo", slug: "demo-3" });
+  await t.run(async (ctx) => {
+    const resume = await ctx.db.query("resumes").first();
+    const example = demoPages.find(({ slug }) => slug === "demo-3")?.terms.find(({ label }) => label === "front of house");
+    if (resume !== null && example !== undefined) {
+      await ctx.db.insert("terms", { resumeId: resume._id, label: example.label, kind: "target", asked: true, box: example.box });
+    }
+  });
+  const parts = ["hospitality", ", front of house", " staff"];
+  for (const [index] of parts.entries()) {
+    vi.advanceTimersByTime(1_000);
+    await write(parts.slice(0, index + 1).join(""));
+  }
+  await t.mutation(api.looks.recall, { ticket: TICKET, remembered: parts.join("") });
+  await t.mutation(api.looks.answer, { ticket: TICKET, roleChoice: 0, tappedTermIds: [], glance: { x: 0.5, y: 0.5 }, call: "yes" });
+  const reveal = await t.query(api.looks.reveal, { ticket: TICKET });
+  const labels = new Map<string, string>([
+    ...(reveal?.terms ?? []).map(({ termId, label }) => [termId, label] as const),
+    ...(reveal?.printed ?? []).map(({ key, label }) => [key, label] as const),
+  ]);
+  const arrivals = reveal?.arrivals.map(({ id, after }) => [labels.get(id)?.toLowerCase(), after]);
+  expect(arrivals).toHaveLength(3);
+  expect(arrivals).toEqual(expect.arrayContaining([["hospitality", 1_000], ["front of house", 2_000], ["staff", 3_000]]));
 });

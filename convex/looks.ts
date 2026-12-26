@@ -9,7 +9,7 @@ import { noteInRoom, seatToLookFrom } from "./rooms.ts";
 import { randomKey } from "../shared/randomKey.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 import { demoPrint } from "../shared/demo/print.ts";
-import { countWritten, joinRuns, printedPlaces, writtenRuns } from "../shared/printed.ts";
+import { countWritten, earlierPlaceOf, joinRuns, printedPlaces, writtenRuns } from "../shared/printed.ts";
 import { timeOfRun, withNew } from "../shared/replay.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
@@ -317,7 +317,7 @@ export const reveal = query({
         }),
       ),
       printed: v.array(printedValidator), // other words of a made-up page that they wrote
-      arrivals: v.array(arrivalValidator), // when each of these was first named
+      arrivals: v.array(arrivalValidator), // on an example, when each of these was first named
       glance: v.object({ x: v.number(), y: v.number() }),
       call: callValidator,
       words: v.union(v.null(), v.object({ written: v.number(), all: v.number() })), // null on a real page
@@ -370,14 +370,17 @@ export const reveal = query({
         reached: wasReached(term, given),
       })),
       printed,
-      arrivals: [
-        ...arrivalsOf(given),
-        ...printed.flatMap(({ key }) => {
-          const [from = 0, to = 0] = key.split("-").map(Number);
-          const after = timeOfRun(given.moments ?? [], from, to);
-          return after === null ? [] : [{ id: key, after }];
-        }),
-      ],
+      arrivals:
+        resume.kind === "user"
+          ? []
+          : [
+              ...arrivalsOf(given),
+              ...printed.flatMap(({ key }) => {
+                const [from = 0, to = 0] = key.split("-").map(Number);
+                const after = timeOfRun(given.moments ?? [], from, to);
+                return after === null ? [] : [{ id: key, after }];
+              }),
+            ],
       glance: given.glance,
       call: given.call,
       words: print === undefined ? null : countWritten(print, given.printed ?? []),
@@ -446,7 +449,9 @@ export async function litBy(ctx: QueryCtx, look: Doc<"looks">, written: string, 
   const moments = withNew(
     look.moments ?? [],
     onPage.map(({ _id }) => _id),
-    (printed ?? []).map(({ from }) => from),
+    print === undefined
+      ? []
+      : (printed ?? []).map((run) => ({ ...run, movedFrom: earlierPlaceOf(run, look.printed ?? [], print) })),
     Math.max(0, now - (look.closesAt ?? now)),
   );
   return { litTermIds, litAt: now, moments, ...(printed === undefined ? {} : { printed }), isSame };
