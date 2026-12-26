@@ -36,7 +36,7 @@
 - **Interface:** React and Vite, for computers and phones, light and dark. The browser walk goes through the screens in both sizes and checks that they do not scroll sideways at 360 px (`src/`, `tests/e2e/walkthrough.ts`). Taking a look needs sight, because the page is a picture (`LIMITS.md`).
 - **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. A reader's answer is kept for the page's owner only; on an example the words are deleted once compared. Pages go after 30 days or on request.
 - **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
-- **Tests:** 368 unit tests, 124 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
+- **Tests:** 389 unit tests, 128 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
 
 ## Log
 
