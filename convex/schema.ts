@@ -20,10 +20,10 @@ export const termKindValidator = v.union(
 // A stretch of the page from top to bottom, as fractions of its height.
 export const stretchValidator = v.object({ top: v.number(), bottom: v.number() });
 
-// Printed words of a made-up page that follow one another, by number: see shared/printed.ts.
-/** Printed words with their places. */
+// Printed words of a made-up page with their places.
 export const printedValidator = v.object({ key: v.string(), label: v.string(), boxes: v.array(boxValidator) });
 
+// Printed words of a made-up page that follow one another, by number: see shared/printed.ts.
 export const runValidator = v.object({ from: v.number(), to: v.number() });
 
 // When something first came up in the first answer: see shared/replay.ts.

@@ -160,9 +160,10 @@ function BelowTheEdge({ target, children }: { target: RefObject<HTMLDivElement |
   const [isBelow, setIsBelow] = useState(false);
   useEffect(() => {
     if (target.current === null) return;
+    // A jump can pass the target, so everything above the screen counts as seen.
     const watcher = new IntersectionObserver(([entry]) => {
       setIsBelow(entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top > 0);
-    }, { rootMargin: "0px 0px -160px 0px" });
+    }, { rootMargin: "100000px 0px -160px 0px" });
     watcher.observe(target.current);
     return () => watcher.disconnect();
   }, [target]);

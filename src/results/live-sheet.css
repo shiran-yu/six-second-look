@@ -51,6 +51,13 @@
   background: var(--desk);
 }
 
+@media (max-width: 55.99rem) {
+  /* What has the focus stays above it. */
+  html:has(.live-below) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
 /* There the sheet stands beside the link. */
 @media (min-width: 56rem) {
   .live-below {

@@ -15,6 +15,8 @@ import { siteUrl } from "../session.ts";
 import { Button, HighlightLayer, Mark, Page, Sheet, Skeleton, SlowNote, useLocation } from "../ui/index.ts";
 import "../room/room.css";
 
+const MOST_LABELS = 18; // more would make the letters too small to read across a room
+
 type RoomView = NonNullable<FunctionReturnType<typeof api.rooms.forHost>>;
 
 /** Without a key in the address: what a room is, and one for each example. */
@@ -98,8 +100,15 @@ function RoomPaper({ room, hasWords }: PaperProps) {
   // A blank page would leave out a term without a place, so then the page shows as it is.
   const canBeBlank = !room.terms.some(({ kind, box, named }) => kind !== "decoy" && named > 0 && box === null);
   const imageUrl = room.imageUrl ?? siteUrl(`/api/page?demo=${encodeURIComponent(room.slug ?? "")}`);
-  const written = [...named, ...printedLabels(room.printed)];
-  const marks = named.map(({ id, box, strength }) => ({ id, box, strength }));
+  const others = printedLabels(room.printed).slice(0, Math.max(0, MOST_LABELS - named.length));
+  const written = [...named, ...others];
+  const marks = [
+    ...named.map(({ id, box, strength }) => ({ id, box, strength })),
+    // Not before the words may be shown, or the places would prompt whoever is still writing.
+    ...(hasWords ? room.printed : []).flatMap(({ key, boxes }) =>
+      boxes.map((box, index) => ({ id: `${key}/${index}`, box, strength: 1, isUntested: true })),
+    ),
+  ];
 
   return (
     <div className="stack stack--tight">
@@ -113,9 +122,11 @@ function RoomPaper({ room, hasWords }: PaperProps) {
         <HighlightLayer
           boxes={marks}
           description={
-            marks.length === 0
-              ? "An empty page."
-              : `Yellow marks where ${marks.length} terms stand that somebody has named.`
+            hasWords
+              ? `Yellow marks on the terms that somebody has named${room.printed.length > 0 ? ", pale ones on other words from the page" : ""}. The lists on this page name each one.`
+              : marks.length === 0
+                ? "An empty page."
+                : `Yellow marks where ${marks.length} terms stand that somebody has named.`
           }
         />
         {hasWords && canBeBlank && (
