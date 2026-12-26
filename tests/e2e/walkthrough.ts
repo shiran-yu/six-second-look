@@ -5,15 +5,17 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 import type { Browser, Frame, Page } from "playwright-core";
 import { ROBOT_REVIEWER_KEY } from "../../shared/robot.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
 
 const site = process.argv[2];
 if (site === undefined) throw new Error("Give the site address as the first argument.");
+// BROWSER=webkit is the engine of Safari. Only Chromium can play a recording as its microphone.
+const browserName = process.env.BROWSER ?? "chromium";
 // A local backend has no AssemblyAI key, so nobody can speak there. A deployed app must offer it.
-const canSpeak = new URL(site).hostname !== "localhost";
+const canSpeak = new URL(site).hostname !== "localhost" && browserName === "chromium";
 const pictures = process.argv[3] ?? "test-results";
 mkdirSync(pictures, { recursive: true });
 
@@ -52,7 +54,11 @@ function watch(page: Page, name: string): void {
 }
 
 async function open(browser: Browser, name: string, options = {}): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    ...options,
+    ...(browserName === "firefox" && { isMobile: undefined }), // it has no such setting
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   watch(page, name);
@@ -178,7 +184,7 @@ async function answerRest(
   await reader.getByRole("button", { name: "Finish" }).click();
 }
 
-const browser = await chromium.launch({
+const chromiumBrowser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   channel: process.env.CHROMIUM_PATH === undefined ? "chromium-headless-shell" : undefined,
   // A microphone that plays one spoken answer.
@@ -188,6 +194,8 @@ const browser = await chromium.launch({
     `--use-file-for-fake-audio-capture=${SPOKEN}%noloop`,
   ],
 });
+const browser =
+  browserName === "webkit" ? await webkit.launch() : browserName === "firefox" ? await firefox.launch() : chromiumBrowser;
 
 async function demo(): Promise<void> {
   const page = await open(browser, "demo");
@@ -271,7 +279,7 @@ async function demo(): Promise<void> {
   await page.goto(`${site}/how`);
   await page.goto(site as string);
   await look(page, "demo-low", "Not much.", 1, { speaks: canSpeak });
-  if (!canSpeak) console.log("demo-low: typed, because a local backend has no key for speech");
+  if (!canSpeak) console.log("demo-low: typed, because there is no key for speech or no microphone");
   await page.getByText(/tested terms? (was|were) never on your screen/).waitFor();
   await picture(page, "demo-low-reveal", true);
   console.log("demo: terms below the window are shown as not reached");
@@ -374,11 +382,13 @@ async function bothSides(): Promise<void> {
 }
 
 async function ownPage(): Promise<void> {
+  // Only Chromium prints to a file.
+  const printer = await open(chromiumBrowser, "printer");
+  await printer.setContent(RESUME);
+  const pdf = await printer.pdf({ format: "A4" });
+  await printer.setContent(RESUME.replace("moved bookkeeping to Xero", "Power BI"));
+  const changedPdf = await printer.pdf({ format: "A4" });
   const owner = await open(browser, "owner");
-  await owner.setContent(RESUME);
-  const pdf = await owner.pdf({ format: "A4" });
-  await owner.setContent(RESUME.replace("moved bookkeeping to Xero", "Power BI"));
-  const changedPdf = await owner.pdf({ format: "A4" });
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes ready to be created.
@@ -791,6 +801,7 @@ const outcomes = await Promise.allSettled([
   otherScreens(),
 ]);
 await browser.close();
+await chromiumBrowser.close();
 for (const outcome of outcomes) if (outcome.status === "rejected") console.error(outcome.reason);
 if (problems.length > 0) console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}`);
 if (problems.length > 0 || outcomes.some((outcome) => outcome.status === "rejected")) process.exit(1);

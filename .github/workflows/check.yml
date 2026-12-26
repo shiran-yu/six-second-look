@@ -7,6 +7,9 @@ on:
       site:
         description: Address of a deployed app to walk through instead
         default: ""
+      browser:
+        description: chromium, firefox or webkit
+        default: chromium
 concurrency:
   group: check-${{ github.ref }}-${{ inputs.site }}
   cancel-in-progress: true
@@ -25,9 +28,14 @@ jobs:
           node-version: 24
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install chromium-headless-shell
+      - if: ${{ inputs.browser != 'chromium' }}
+        run: npx playwright-core install --with-deps "$BROWSER"
+        env:
+          BROWSER: ${{ inputs.browser }}
       - run: node tests/e2e/walkthrough.ts "$SITE"
         env:
           SITE: ${{ inputs.site }}
+          BROWSER: ${{ inputs.browser }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
