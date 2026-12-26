@@ -11,7 +11,7 @@
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload. If you were not there, play the answer back: each term lands again, in the order it came to mind.
 - **People do the measuring.** No language model rates your resume. Readers answer from memory first. Then terms that were never on the page catch careless tapping, though [not clever guessing](LIMITS.md).
-- **A whole room at once.** One press reaches every phone through one live query. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
+- **A whole room at once.** One press reaches every phone through one live query. With 60 clients on one computer, all had the page within 0.4 seconds of each other. A host who is alone can send in five made-up practice readers.
 
 ## For judges
 
@@ -19,7 +19,7 @@ The same tour is in the app: [/judges](https://canny-snail-500.convex.site/judge
 
 - **One minute:** open the [live app](https://canny-snail-500.convex.site) and press "Show me the resume". You are the recruiter.
 - **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live. "Try to get it twice" under them sends 20 requests at once with one ticket: one gets the page, 19 get `410 Gone`.
-- **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone".
+- **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone". Without a phone, press "Send in five practice readers" first: they are made up, and their words are there half a minute after the start.
 - **What it is for:** [/before-and-after](https://canny-snail-500.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
 - **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one with its posting filled in. Press "Read a posting from its link" at step 3 and give it the link of a real job, to see what the job changes in the test. Create it, open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.

@@ -43,10 +43,11 @@ export default function Judges() {
         </section>
 
         <section className="stack">
-          <h2>3. A room, with your phone</h2>
+          <h2>3. A room, alone or with your phone</h2>
           <p>
-            Open a room on a laptop, scan the code with a phone, and press "Start for everyone".
-            One press reaches every phone through one live query.
+            Open a room on a laptop, press "Send in five practice readers", which are made up, and
+            "Start for everyone". Their words are there half a minute later. Or scan the code with a
+            phone and look with them: one press reaches every phone through one live query.
           </p>
           <Button variant="quiet" to="/room">
             Open a room

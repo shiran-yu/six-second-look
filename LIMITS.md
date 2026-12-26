@@ -35,6 +35,7 @@
 - **On `/both` the reader can see their own words light up,** so there a guess can be checked before it is sent. The answers given there count on the example pages like any other. A reviewer of a real page sees nothing of it.
 - **`/both` needs browser storage.** Where it is blocked, the page says so and links to the look on its own. Use one tab for each example: two tabs with the same example follow each other's look.
 - **A room has been tried with robots only:** two browsers through every screen, and 60 clients from one computer. When all 60 joined in the same instant, the last was in after 0.7 to 2.1 seconds in six rounds ([the records](tests/data/room-runs.json)). No room of real people has been held.
+- **Practice readers are a rehearsal, not a result.** What the five name comes from short texts that we wrote, at times that we set, so it is the same every time. They say nothing about the resume, and they come only to rooms with a made-up one. They are done about half a minute after the start, and the words then appear even if somebody who joined has not begun.
 - **A room starts together, not to the millisecond.** Each phone counts down from the moment the start reaches it, and a slow connection shows the page later. Before everyone who began is done, or the host asks for the words, the marks on the big screen show where something was named, and no words. Somebody who has not finished three minutes after their look is not waited for, and may still be writing. Someone who starts after the words are up can read them there.
 
 ## Partner services

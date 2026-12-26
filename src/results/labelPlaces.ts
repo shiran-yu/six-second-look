@@ -43,7 +43,7 @@ function noteSideOf(x: number, width: number): NoteSide {
 /** The size asked for, or a smaller one at which every label finds a line of its own. */
 export function fittingSize(terms: readonly { label: string; note?: string }[], ratio: number, most: number): number {
   const lines = terms.map(({ label, note }) => {
-    const mayBeAbove = note !== undefined && widthOf(label, most) >= 1 - 2 * NOTE_WIDTH;
+    const mayBeAbove = note !== undefined && widthOf(label, most) > 1 - NOTE_WIDTH - 2 * MARGIN;
     return mayBeAbove ? STEP + NOTE_HEIGHT : STEP;
   });
   return Math.min(most, 1 / (lines.reduce((sum, line) => sum + line, 0) * ratio));
@@ -51,7 +51,7 @@ export function fittingSize(terms: readonly { label: string; note?: string }[], 
 
 /**
  * Each label starts at its box and runs on. It moves left when it would leave the sheet, and down
- * when a label above is in the way. Labels that run past the foot of the sheet are pushed back up
+ * when a label above is in the way. One with a note moves left if the note then fits beside it. Labels that run past the foot of the sheet are pushed back up
  * together, so labels one above the other keep the order they have on the page. A note takes up room
  * like the label itself.
  * `ratio` is the page's width over its height, `size` the letters' size as a share of the width.
@@ -79,7 +79,10 @@ export function labelPlaces<Term extends { label: string; box: FractionalBox; no
   for (const term of downThePage) {
     const natural = widthOf(term.label, size);
     const width = Math.min(natural, 1 - 2 * MARGIN);
-    const x = Math.max(MARGIN, Math.min(term.box.x, 1 - MARGIN - width));
+    const besideNote = 1 - MARGIN - NOTE_WIDTH - width;
+    const nearBox = Math.max(MARGIN, Math.min(term.box.x, 1 - MARGIN - width));
+    const isMovedForNote = term.note !== undefined && nearBox <= NOTE_WIDTH && besideNote >= MARGIN;
+    const x = isMovedForNote ? Math.min(nearBox, besideNote) : nearBox;
     const label = { ...term, x, width, size: size * (width / natural), noteSide: noteSideOf(x, width) };
     const wanted = Math.max(noteAbove(label), clamp(term.box.y + (term.box.height - height) / 2, 1 - height));
     const above = placed.filter((other) => share(other, label));

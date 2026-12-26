@@ -201,6 +201,14 @@ test("the count of a long term covers no word above it", () => {
   assert.deepEqual(covered(placed, A4, 0.06), []);
 });
 
+test("a term moves left when its count then fits beside it", () => {
+  const terms = [{ label: "Immediate Life Support", box: boxAt(0.13, 0.3) }];
+  const [counted] = labelPlaces(terms.map((term) => ({ ...term, note: "1 of 5" })), A4, 0.052);
+  assert.equal(counted?.noteSide, "right");
+  assert.ok(counted.x < 0.13);
+  assert.equal(labelPlaces(terms, A4, 0.052)[0]?.x, 0.13);
+});
+
 test("the count beside a term covers no other term", () => {
   // Three terms on two lines, as on the resume of the browser walkthrough.
   const terms = [

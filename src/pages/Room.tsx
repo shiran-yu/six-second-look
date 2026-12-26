@@ -270,8 +270,9 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
               {hasWords ? "This is what stuck." : roomHeadline(room.stages, real === 0 && practice > 0)}
             </h1>
             <p>
-              {roomCounts(room.stages)}
-              {practice > 0 && `. ${practiceNote(real, practice)}`}
+              {real === 0 && practice > 0
+                ? `${practiceNote(real, practice)} ${roomCounts(room.stages)}.`
+                : `${roomCounts(room.stages)}${practice > 0 ? `. ${practiceNote(real, practice)}` : ""}`}
             </p>
             {hasWords ? (
               <Outcome room={room} />
