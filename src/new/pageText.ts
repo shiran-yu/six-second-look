@@ -181,9 +181,20 @@ export function linesFromRuns(runs: readonly TextRun[]): TextLine[] {
   return lines;
 }
 
-/** The text of the page, one line of the page per line. */
+/** Whether a line is a heading like "E D U C AT I O N", whose lone R is not the language. */
+function isLetterSpaced(text: string): boolean {
+  // A black box over part of the heading leaves the other letters. Lone digits and signs do not count.
+  const groups = text.split(/[ \u2588]+/).filter((group) => group !== "" && !/^[\d&:/\u2013-]$/.test(group));
+  const loneLetters = groups.filter((group) => group.length === 1).length;
+  return (
+    groups.every((group) => /^\p{Lu}{1,3}$/u.test(group)) &&
+    (groups.length >= 5 ? loneLetters >= 3 : loneLetters === 4)
+  );
+}
+
+/** The text of the page, one line of the page per line. A letter-spaced heading is left empty. */
 export function pageText(lines: readonly TextLine[]): string {
-  return lines.map((line) => line.text).join("\n");
+  return lines.map((line) => (isLetterSpaced(line.text) ? "" : line.text)).join("\n");
 }
 
 /** The box around characters `start` to `end` of a line, or null when no run holds them. */
@@ -213,6 +224,7 @@ export function termBox(label: string, lines: readonly TextLine[]): Box | null {
   if (label === "") return null;
   let highest: Box | null = null;
   for (const line of lines) {
+    if (isLetterSpaced(line.text)) continue;
     for (let at = line.text.indexOf(label); at !== -1; at = line.text.indexOf(label, at + 1)) {
       if (!isWholeWord(line.text, at, at + label.length)) continue;
       const box = rangeBox(line, at, at + label.length);

@@ -202,3 +202,48 @@ test("every target of a built test has a box on the row that says it, and no dec
     }
   }
 });
+
+test("a letter-spaced heading gives no terms, and its line keeps its place", () => {
+  const headings = [
+    "E X P E R I E N C E", "E D U C AT I O N", "D ATA A N A LY S T", "C A R E E R & A W A R D S", "W O R K", "A R T S",
+    "C A R E E R :", "E X P E R I E N C E 2 0 1 9", "I N T E R N S H I P S / P R O J E C T S",
+  ];
+  for (const heading of headings) {
+    const lines = layOut(`Ada Lind\n${heading}\nTableau`);
+    assert.equal(lines[1]?.text, heading);
+    assert.equal(pageText(lines), "Ada Lind\n\nTableau", heading);
+  }
+  for (const kept of [
+    "R", "C R SQL PHP AWS", "SQL, R, C", "J P R SMITH", "PLAN A B C", "I N T R O to R", "C / R / SQL", "C / R / D",
+    "R & D", "R - 5",
+  ]) {
+    assert.equal(pageText(layOut(kept)), kept);
+  }
+});
+
+test("a covered part of a letter-spaced heading does not bring its letters back", () => {
+  const line = { text: "R E █████ E N C E S", pieces: [] };
+  assert.equal(pageText([line]), "");
+  assert.equal(pageText([{ text: "█████ R", pieces: [] }]), "█████ R");
+});
+
+test("R is on the page only when the page says it outside its headings", () => {
+  const page = (skills: string) =>
+    layOut(
+      `Ada Lind\n\nE X P E R I E N C E\nData Analyst, Lumen Labs\nReporting Analyst, Quill Foods\n\nS K I L L S\n${skills}`,
+    );
+  const built = (lines: TextLine[]) => {
+    const posting = { title: "Data Analyst", terms: ["R", "Python", "SQL"] };
+    const test = buildTest({ resumeText: pageText(lines), posting, roleTitle: null, seed: 1 });
+    assert.ok(test.ok);
+    return test;
+  };
+  const without = page("SQL, Python, Tableau");
+  assert.deepEqual(built(without).missingTerms, ["R"]);
+  const withR = page("SQL, Python, R, Tableau");
+  assert.deepEqual(built(withR).missingTerms, []);
+  assert.ok(built(withR).terms.some(({ label, kind }) => label === "R" && kind === "target"));
+  // The box goes to the skill and not to the R of the heading above it.
+  assert.equal(termBox("R", withR)?.y, TOP_MARGIN + 7 * ROW_HEIGHT);
+  assert.equal(termBox("R", without), null);
+});

@@ -823,3 +823,168 @@ test("six years spent somewhere is not a budget", () => {
   const posting = { title: role, terms: ["Budgeting"] };
   assert.deepEqual(passed(buildTest({ resumeText, posting, roleTitle: null, seed: 1 })).missingTerms, ["Budgeting"]);
 });
+
+// What a posting's terms become on a page that already has enough to test.
+function effectOf(line: string, terms: string[]): { missing: string[]; close: string[]; unjudged: string[] } {
+  const { resume, role } = fixtures[0]!;
+  const page = resume.replaceAll("BSc", "Course");
+  const posting = { title: role, terms };
+  const built = passed(buildTest({ resumeText: `${page}\n\n${line}`, posting, roleTitle: null, seed: 1 }));
+  return { missing: built.missingTerms, close: built.closeTerms, unjudged: built.unjudgedDegrees };
+}
+
+test("a page that names a degree is not told that it lacks one, nor that the two are close", () => {
+  for (const [line, asked] of [
+    ["BSc Mathematics", "Degree in Mathematics"],
+    ["BSc (Hons) Mathematics", "Degree in Mathematics"],
+    ["BSc in Mathematics", "Degree in Mathematics"],
+    ["BSc Economics", "Degree in Economics"],
+    ["B.A. Economics", "Degree in Economics"],
+    ["MA History", "Degree in History"],
+    ["Bachelor of Science in Computer Science", "Degree in Computer Science"],
+    ["BACHELOR OF LAWS", "Degree in Law"],
+    ["Master's in Physics", "Degree in Physics"],
+    ["First class honours degree, Physics", "Degree in Physics"],
+    ["History, 2:1 degree", "Degree in History"],
+    ["University of Leeds, MA in History", "Degree in History"],
+    ["2014 MA History", "Degree in History"],
+    ["BA (Hons) Interior Architecture, 2:1", "Degree in Interior Design"],
+    // We do not judge whether one subject stands for another.
+    ["BA History", "Degree in Mathematics"],
+    ["I have a BA in History", "Degree in History"],
+    ["History (BA), University of Leeds", "Degree in History"],
+    ["University of Edinburgh, MA (Hons) History", "Degree in History"],
+  ] as const) {
+    assert.deepEqual(effectOf(line, [asked]), { missing: [], close: [], unjudged: [asked] }, `${line} / ${asked}`);
+  }
+});
+
+test("a degree is known by its letters, with or without dots", () => {
+  for (const line of [
+    "B.S. in Mathematics", "B.S. Mathematics, Ohio State", "B.S., Mathematics", "M.S. in Mathematics",
+    "MS in Mathematics", "MS Mathematics", "MS, Computer Science", "Bsc Mathematics", "Msc Mathematics",
+    "B.Eng. Mathematics", "B.Ed. Mathematics", "B.Tech Mathematics", "BArch", "BDes", "MMath", "MPhys", "MChem",
+    "DPhil Mathematics", "M.B.A.", "Doctor of Philosophy, Leeds",
+  ]) {
+    assert.deepEqual(effectOf(line, ["Degree in Mathematics"]).missing, [], line);
+  }
+});
+
+test("a page that shows no degree still lacks the one a posting asks for", () => {
+  for (const line of [
+    "", "No degree", "A levels: Mathematics", "High School Diploma", "Certified Scrum Master",
+    "Worked in Boston, MA", "Sales Associate, Boston, MA Jan 2019", "Third-degree burns", "360-degree feedback", "Ovens at 200 degrees", "A high degree of care", "BS 7671",
+    "Boston, MA (Remote)", "Salem, MA (2019)", "Quincy MA (remote)", "Boston, MA in 2019", "Jackson, MS 39201",
+    "Jackson, MS in 2019", "MS Office", "MS Word, MS Project", "Supports people with MS in the community",
+    "Cabin Crew, British Airways (BA)", "Business Analyst (BA)", "Worked as a BA for a bank",
+  ]) {
+    assert.deepEqual(effectOf(line, ["Degree in Mathematics"]).missing, ["Degree in Mathematics"], line);
+  }
+  assert.deepEqual(effectOf("BSc Mathematics", ["Diploma in Welding"]).missing, ["Diploma in Welding"]);
+});
+
+test("closeTerms names what the page says in other words, and nothing it says, denies or lacks", () => {
+  const terms = ["Critical care", "People management", "Oncology", "Loss prevention", "Heat pump"];
+  const line = "Last year: ICU, led a team of five and did some loss\nprevention. No heat pump work";
+  assert.deepEqual(effectOf(line, terms), {
+    missing: ["Oncology"],
+    close: ["Critical care", "People management"],
+    unjudged: [],
+  });
+});
+
+test("PGCE and its full name are one award", () => {
+  const { resume, role } = fixtures[0]!;
+  for (const [said, asked] of [
+    ["Postgraduate Certificate in Education", "PGCE"],
+    ["PGCE", "Postgraduate Certificate in Education"],
+  ] as const) {
+    const posting = { title: role, terms: [asked] };
+    const built = passed(buildTest({ resumeText: `${resume}\n\n${said}`, posting, roleTitle: null, seed: 1 }));
+    assert.deepEqual(built.missingTerms, []);
+    assert.deepEqual(built.terms.filter(({ label }) => label === said || label === asked).map(({ kind }) => kind), ["target"]);
+  }
+});
+
+test("the name of a product may be typed in two words", () => {
+  for (const [name, typed] of [
+    ["SketchUp", "autocad, sketch up and mood boards"],
+    ["AutoCAD", "auto cad"],
+    ["JavaScript", "some java script"],
+    ["SharePoint", "share point"],
+    ["QuickBooks", "quick books"],
+  ] as const) {
+    assert.deepEqual(namedTerms([name], typed), [name], typed);
+  }
+  for (const [name, typed] of [
+    ["InDesign", "experience in design"],
+    ["JavaScript", "java or script"],
+    ["JavaScript", "java, script"],
+    ["SketchUp", "sketch"],
+    ["SketchUp", "no excel or sketch up"],
+    ["SharePoint", "no excel, word or share point"],
+    ["Sketching", "sketch ing"],
+    // Ordinary words more often than the product.
+    ["ServiceNow", "he works in customer service now"],
+    ["OneNote", "there was one note about training"],
+    ["OneDrive", "only one drive"],
+  ] as const) {
+    assert.deepEqual(namedTerms([name], typed), [], typed);
+  }
+});
+
+test("a job title may be named without its level", () => {
+  for (const [title, typed] of [
+    ["Registered Veterinary Nurse", "veterinary nurse"],
+    ["Registered Veterinary Nurse", "a vet nurse"],
+    ["Registered Veterinary Nurse", "RVN"],
+    ["Senior Data Engineer", "data engineer"],
+    ["Head Pastry Chef", "pastry chef"],
+    ["Lead Software Engineer", "software engineer"],
+    ["Junior Data Engineer", "data engineer"],
+  ] as const) {
+    assert.deepEqual(namedTerms([title], typed), [title], `${title} / ${typed}`);
+  }
+  for (const [title, typed] of [
+    ["Registered Nurse", "nurse"],
+    ["Head Chef", "chef"],
+    ["Head of Marketing", "marketing"],
+    ["Lead Generation", "generation"],
+    ["Senior Data Engineer", "junior data engineer"],
+    ["Senior Data Engineer", "graduate data engineer"],
+    ["Senior Data Engineer", "data engineer intern"],
+    ["Senior Store Manager", "assistant store manager"],
+    ["Senior Store Manager", "deputy store manager"],
+    ["Head Pastry Chef", "assistant pastry chef"],
+    ["Senior Data Engineer", "no data engineer"],
+    ["Registered Veterinary Nurse", "dental nurse"],
+  ] as const) {
+    assert.deepEqual(namedTerms([title], typed), [], `${title} / ${typed}`);
+  }
+});
+
+test("eDNA is environmental DNA, and Edna is a person", () => {
+  assert.deepEqual(namedTerms(["environmental DNA"], "seagrass and edna"), ["environmental DNA"]);
+  assert.deepEqual(matchTerms(["environmental DNA"], "Took eDNA samples"), ["environmental DNA"]);
+  assert.deepEqual(matchTerms(["environmental DNA"], "Edna Marsh, Leeds"), []);
+});
+
+test("a certificate or diploma keeps the word that says its level", () => {
+  for (const [line, terms] of [
+    ["Postgraduate Certificate in Education", ["Postgraduate Certificate in Education"]],
+    ["Postgraduate Diploma in Law", ["Postgraduate Diploma in Law"]],
+    ["Graduate Diploma in Law", ["Graduate Diploma in Law"]],
+    ["Advanced Diploma in Accounting", ["Advanced Diploma in Accounting"]],
+    ["Professional Certificate in Marketing", ["Professional Certificate in Marketing"]],
+    ["Higher Diploma in Computing", ["Higher Diploma in Computing"]],
+    ["Diploma in Law", ["Diploma in Law"]],
+    ["He is a graduate. Diploma in Law", ["Diploma in Law"]],
+    // The whole name is longer than a label may be.
+    ["Postgraduate Certificate in Higher Education (PGCert)", ["Postgraduate Certificate"]],
+    ["Professional Diploma in Digital Marketing", ["Professional Diploma", "Digital Marketing"]],
+    ["Professional Graduate Certificate in Education", ["Professional Graduate Certificate"]],
+    ["Advanced Professional Certificate in Education", ["Advanced Professional Certificate"]],
+  ] as const) {
+    assert.deepEqual(termsFromText(line), terms, line);
+  }
+});

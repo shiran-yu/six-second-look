@@ -14,6 +14,7 @@ import {
   ignoredAcronyms,
   impliedSkills,
   languages,
+  levelWords,
   nameConnectors,
   notOrganisations,
   occupations,
@@ -92,6 +93,8 @@ export type BuiltTest =
       roleAnswer: number; // index into roleOptions
       terms: TestTerm[]; // targets first, then decoys
       missingTerms: string[]; // the posting asks, the page neither says nor suggests
+      closeTerms: string[]; // the posting asks, the page only says something like it
+      unjudgedDegrees: string[]; // "Degree in ..." the posting asks, when the page names any degree
       extras: ExtraTerm[]; // best evidence first
     }
   | { ok: false; error: string };
@@ -753,7 +756,15 @@ function candidatesOn(page: Page, claims: SpanTest | null): Candidate[] {
       const goesOn =
         linking?.word === "and" && linking.segment === token.segment && namesAfter(tokens, index + 3 + names, 1) > 0;
       // A longer name would be cut short: "Certificate in Special Care", "Diploma in Health and Safety".
-      if (!goesOn && (names === 1 || names === 2)) addByRule(index, names + 2, isDegree ? "degree" : "certificate");
+      // With its level a name may be too long. "Postgraduate Certificate" is then found by the rule above.
+      let start = index;
+      if (certificateWords.has(token.word)) {
+        while (tokens[start - 1]?.segment === token.segment && levelWords.has(tokens[start - 1]!.word)) start--;
+      }
+      const length = index - start + names + 2;
+      if (!goesOn && (names === 1 || names === 2) && length <= MAX_LABEL_WORDS) {
+        addByRule(start, length, isDegree ? "degree" : "certificate");
+      }
     }
     // "ISO 27001", "SOC 2"
     if (standardsBodies.has(token.raw) && next !== undefined && next.segment === token.segment) {
@@ -1002,7 +1013,9 @@ export function withoutDenied(text: string, terms: readonly string[]): string {
   const isTested = oneOf(terms);
   // "rota plans" denies "Rota planning", as it would name it.
   const forms = new Set(terms.map(lettersOf).filter(({ length }) => length >= FEWEST_LETTERS_IN_RUN));
-  const isTerm = (term: string): boolean => inWordLists(term) || isTested(term) || forms.has(lettersOf(term));
+  const names = new Set(terms.filter(isJoinedName).map(wordsTogether));
+  const isTerm = (term: string): boolean =>
+    inWordLists(term) || isTested(term) || forms.has(lettersOf(term)) || names.has(wordsTogether(term));
   const characters = text.split("");
   for (const [start, end] of deniedRanges(text, isTerm)) {
     characters.fill(";", start, end);
@@ -1065,6 +1078,16 @@ function lettersOf(term: string): string {
   return contentWords(term).map(withoutIng).join("");
 }
 
+// "SketchUp", "AutoCAD": one word with a capital inside, which people also type as two.
+// "customer service now" is no ServiceNow, and "one note" is no OneNote.
+function isJoinedName(term: string): boolean {
+  return /^(?!One[A-Z])[A-Za-z]*[a-z][A-Z][A-Za-z]*(?<!Now)$/.test(term) && term.length >= FEWEST_LETTERS_IN_RUN;
+}
+
+function wordsTogether(term: string): string {
+  return contentWords(term).join("");
+}
+
 // Words that may stand between the parts of a term: "care of wounds", "a hospital called Wexcombe General".
 const BETWEEN_PARTS = new Set(
   "of for in on at by to with and or the a an called named some several many various".split(" "),
@@ -1090,24 +1113,41 @@ function standTogether(tokens: readonly Token[], words: readonly string[]): bool
   });
 }
 
+const JOB_LEVEL = /^(?:registered|senior|head|lead|junior) (?=\S+ \S)/i;
+const jobLevels = [
+  "registered", "senior", "head", "lead", "junior", "principal", "trainee", "student", "assistant", "deputy",
+  "associate", "graduate", "apprentice", "intern", "chief",
+];
+
 // Which of these terms a person named in their own words. Lower case counts, and so does
 // naming every word of a term in another order, or "cashflow forecasts" for "cash flow forecasting".
+// "sketch up" names "SketchUp", and "vet nurse" names "Registered Veterinary Nurse".
 // What they say was not there is not named.
 export function namedTerms(terms: readonly string[], text: string): string[] {
   const said = withoutDenied(text, terms);
   const page = readPage(said);
   const rejoined = keysAcrossCommas(said);
-  const runs = new Set(runsIn((page.running ?? page).tokens).map(({ letters }) => letters));
   const { tokens } = page.running ?? page;
-  return terms.filter((term) => {
+  const allRuns = runsIn(tokens);
+  const runs = new Set(allRuns.map(({ letters }) => letters));
+  // Without the runs that skip a small word: "java or script" is no JavaScript.
+  const joined = new Set(allRuns.filter(({ words, length }) => words.length === length).map(({ words }) => words.join("")));
+  const isNamed = (term: string): boolean => {
     const keys = keysOfTerm(term);
     if (pageSays(page, keys, GUARD_SHORT) || keys.some((key) => rejoined.has(key))) return true;
+    if (isJoinedName(term) && joined.has(wordsTogether(term))) return true;
     const words = contentWords(term);
     if (words.length < 2) return false;
     const letters = lettersOf(term);
     if (letters.length >= FEWEST_LETTERS_IN_RUN && runs.has(letters)) return true;
     if (words.some((word) => word.length < 3)) return false;
     return standTogether(tokens, words);
+  };
+  return terms.filter((term) => {
+    if (isNamed(term)) return true;
+    const job = term.replace(JOB_LEVEL, "");
+    // "junior data engineer" does not name "Senior Data Engineer".
+    return job !== term && isJobTitle(term) && isNamed(job) && !jobLevels.some((level) => isNamed(`${level} ${job}`));
   });
 }
 
@@ -1694,6 +1734,25 @@ function otherRoles(
     .slice(0, 3);
 }
 
+// "BS EN 1090" is a standard.
+const DEGREE_LETTERS =
+  /\b(?:B\.?(?:[Ss][Cc]|S(?!\.? ?(?:EN |\d))|Eng|Ed|Com|Tech|Mus|Arch|Des|[BF]\.?A)|M\.?(?:[Ss][Cc]|S(?=\.)|Eng|Ed|Phil|Res|Sci|Arch|Des|Math|Phys|Chem|[BF]\.?A)|BSN|BSW|MSN|MSW|LL\.?[BM]|D\.?Phil|P[Hh]\.?D)\b/;
+// The BA of "Business Analyst (BA)" is a job, and that of "British Airways (BA)" an employer.
+const DEGREE_BA = /(?<!\b[Aa]s a |Analyst \(|Airways \()\bB\.?A\b/;
+// The MA of "Boston, MA Jan 2019" and "Boston, MA (Remote)" is a state.
+const DEGREE_MA = /(?:^|\n)\W*M\.?A\b|\bM\.?A\.? (?:in (?!\d)|\(Hons)|(?<!\p{L},? ?)\bM\.?A\.? [\p{Lu}(]/u;
+// Without dots MS is also Mississippi, Microsoft and an illness, so a subject has to follow.
+const DEGREE_MS = new RegExp(`\\bMS(?: in [A-Z]|,? (?:${fieldsOfStudy.join("|")})\\b)`);
+// "360-degree feedback", "a high degree of care" and "third-degree burns" are no degrees, and "a 2:1 degree" is.
+const DEGREE_WORDS =
+  /\bbachelor|\bmaster(?:['\u2019]?s\b| of | degree)|\bdoctorate\b|\bdoctor of |(?<!(?<!\b2[:.])\d[ -]?|\bhigh )\bdegree\b(?!-| of | burn)/i;
+
+// Whether the page names a degree in any subject. "No degree" names none.
+function namesDegree(text: string): boolean {
+  const claimed = withoutDenied(text, []);
+  return [DEGREE_LETTERS, DEGREE_BA, DEGREE_MA, DEGREE_MS, DEGREE_WORDS].some((pattern) => pattern.test(claimed));
+}
+
 function failure(error: string): BuiltTest {
   return { ok: false, error };
 }
@@ -1754,6 +1813,8 @@ export function buildTest(input: {
 
   const targets: TestTerm[] = [];
   const missingTerms: string[] = [];
+  const closeToPage: string[] = [];
+  const unjudgedDegrees: string[] = [];
   const usedIdentities = new Set<string>();
   const usedTokens = new Array<boolean>(page.tokens.length).fill(false);
   const brokenTargets: string[] = []; // on the page over two lines, so without places in usedTokens
@@ -1798,6 +1859,7 @@ export function buildTest(input: {
   for (const label of earlierLabels("target")) addEarlierTerm(label);
 
   const isSuggested = suggestedBy(page);
+  const hasDegree = namesDegree(page.text);
   const askedOnPage: string[] = [];
   const seenPostingTerms = new Set<string>();
   for (const term of postingTerms) {
@@ -1815,7 +1877,12 @@ export function buildTest(input: {
     } else if (pageSays(page, keys, GUARD_ALL)) {
       // A term broken over two lines is on the page, but it has no one place to mark.
       askedOnPage.push(term);
-    } else if (!isSuggested(term)) missingTerms.push(term);
+    } else if (isSuggested(term)) {
+      closeToPage.push(term);
+    } else if (hasDegree && /^degree in /i.test(term)) {
+      // A degree in another subject may do as well. The owner knows, and we do not.
+      unjudgedDegrees.push(term);
+    } else missingTerms.push(term);
   }
 
   // The page's own terms, one category at a time so the test is not all skills.
@@ -1895,6 +1962,8 @@ export function buildTest(input: {
     roleAnswer: roleOptions.indexOf(trueRole),
     terms: [...targets, ...decoys],
     missingTerms,
+    closeTerms: closeToPage,
+    unjudgedDegrees,
     extras,
   };
 }

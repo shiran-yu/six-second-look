@@ -33,7 +33,8 @@ const PROFILE_SITE =
   /(?<![\p{L}\p{N}@.])(?:linkedin|github|gitlab|behance|dribbble|medium|twitter|x|instagram|facebook)\.com\/[^\s<>"]+/giu;
 // Lower case only: "ASP.NET" is a skill, "janedoe.net" is a site.
 const BARE_DOMAIN =
-  /(?<![\p{L}\p{N}@.\/-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|info|xyz|tech|page|site|edu|uk|de|fr|nl|eu|au)(?![\p{L}\p{N}-])(?:\/[^\s<>"]*)?/gu;
+  /(?<![\p{L}\p{N}@.\/-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|info|xyz|tech|page|site|design|studio|art|edu|me|co|ca|ie|uk|de|fr|nl|eu|au)(?![\p{L}\p{N}-])(?:\/[^\s<>"]*)?/gu;
+const LONE_HANDLE = /(?<=^\s*)@[\p{L}\p{N}._-]{2,}(?=\s*$)/gu;
 // Tools and employers that are written like a web address.
 const notLinks: ReadonlySet<string> = new Set([
   "socket.io",
@@ -48,11 +49,16 @@ const notLinks: ReadonlySet<string> = new Set([
 ]);
 
 const STREET_KINDS =
-  "Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Way|Court|Ct|Place|Pl|Close|Crescent|Terrace|Square|Gardens|Grove|Parade|Row|Walk|Highway|Hwy|Mews";
+  "Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Way|Court|Ct|Place|Pl|Close|Crescent|Terrace|Square|Gardens|Grove|Parade|Row|Walk|Highway|Hwy|Mews|Cir|Parkway|Pkwy";
+const NUMBERED_STREET = `\\d{1,5}[A-Za-z]?,? (?:[A-Z][\\p{L}'\u2019.-]*,? ){1,3}(?:${STREET_KINDS})`;
+// Schools, employers and awards end in these too, so "2019 Forest Hill School", "2018/19 Park View Academy"
+// and "Band 5 Staff Nurse, Mill View Hospital" are no streets: no year, no level and no comma.
+const STREET_KINDS_IN_NAMES = "Vale|Hill|View|Green|Rise|Croft|Quay|Park|Circle|Trail";
+const NUMBERED_NAME = `(?<!(?:Year|Band|Level|Grade|Stage) |[/\\u2013-])(?!(?:19|20)\\d\\d\\b)\\d{1,5}[A-Za-z]? (?:[A-Z][\\p{L}'\u2019.-]* ){1,3}(?:${STREET_KINDS_IN_NAMES})`;
 const HOME_PARTS = "Flat|Apt|Apartment|Unit|Suite";
 // "Flat 2, 14 Queen's Road" and "221B Baker St., Apt 4": a number, capitalised words, a street word.
 const STREET = new RegExp(
-  `(?<![\\p{L}\\p{N}.])(?:(?:${HOME_PARTS}) \\w+,? )?\\d{1,5}[A-Za-z]?,? (?:[A-Z][\\p{L}'\u2019.-]*,? ){1,3}(?:${STREET_KINDS})\\b\\.?(?:,? (?:${HOME_PARTS}|#) ?\\w+)?`,
+  `(?<![\\p{L}\\p{N}.])(?:(?:${HOME_PARTS}) \\w+,? )?(?:${NUMBERED_STREET}|${NUMBERED_NAME})\\b\\.?(?:,? (?:${HOME_PARTS}|#) ?\\w+)?`,
   "gu",
 );
 const POST_BOX = /\bP\.?O\.? Box \d+\b/giu;
@@ -89,7 +95,7 @@ function phoneSpans(text: string): PrivateSpan[] {
 
 function linkSpans(text: string): PrivateSpan[] {
   const spans: PrivateSpan[] = [];
-  for (const pattern of [WEB_ADDRESS, PROFILE_SITE, BARE_DOMAIN]) {
+  for (const pattern of [WEB_ADDRESS, PROFILE_SITE, BARE_DOMAIN, LONE_HANDLE]) {
     for (const match of text.matchAll(pattern)) {
       const written = match[0].replace(/[.,;:)\]]+$/, "");
       if (pattern === BARE_DOMAIN && notLinks.has(written)) continue;

@@ -124,11 +124,12 @@ interface PostingEffectProps {
   tested: readonly { label: string }[];
   untested: readonly { label: string }[];
   lacking: readonly string[];
-  closeCount: number;
+  close: readonly string[];
+  unjudgedDegrees: readonly string[];
 }
 
 /** What the posting did to the test, and what it asks for in vain. */
-function PostingEffect({ tested, untested, lacking, closeCount }: PostingEffectProps) {
+function PostingEffect({ tested, untested, lacking, close, unjudgedDegrees }: PostingEffectProps) {
   return (
     <>
       <p>
@@ -149,10 +150,16 @@ function PostingEffect({ tested, untested, lacking, closeCount }: PostingEffectP
           {lacking.join(", ")}. If one of these is true of you, your page does not say it.
         </Notice>
       )}
-      {closeCount > 0 && (
-        <p className="muted">
-          {closeCount === 1 ? "One more is" : `${closeCount} more are`} close to something your page
-          says, so we neither test {closeCount === 1 ? "it nor call it" : "them nor call them"} missing.
+      {close.length > 0 && (
+        <p>
+          <strong>Close to something your page says, so neither tested nor called missing:</strong>{" "}
+          {close.join(", ")}.
+        </p>
+      )}
+      {unjudgedDegrees.length > 0 && (
+        <p>
+          <strong>Your page names a degree, so neither tested nor called missing:</strong>{" "}
+          {unjudgedDegrees.join(", ")}.
         </p>
       )}
     </>
@@ -308,13 +315,6 @@ export default function New() {
     if (built === null || !built.ok) return [];
     return neverSaid(built.missingTerms, resumeText).filter((term) => !removed.includes(term));
   }, [built, resumeText, removed]);
-
-  // What the posting asks for that is neither tested, nor listed as untested, nor missing.
-  const closeCount = useMemo(() => {
-    if (built === null || !built.ok || readyPosting === null) return 0;
-    const asked = [...built.terms.filter((term) => term.kind === "target"), ...built.extras].filter((term) => term.asked);
-    return readyPosting.terms.length - asked.length - neverSaid(built.missingTerms, resumeText).length;
-  }, [built, readyPosting, resumeText]);
 
   const create = async () => {
     if (read === null || postingId === null || built === null || !built.ok) return;
@@ -576,7 +576,8 @@ export default function New() {
                       tested={terms.filter((term) => term.kind === "target" && term.asked)}
                       untested={terms.filter((term) => term.kind === "extra" && term.asked)}
                       lacking={lacking}
-                      closeCount={closeCount}
+                      close={built.closeTerms}
+                      unjudgedDegrees={built.unjudgedDegrees}
                     />
                   ) : (
                     <p>

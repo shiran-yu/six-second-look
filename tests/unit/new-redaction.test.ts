@@ -253,3 +253,51 @@ test("redactText covers details in pasted text and keeps its length", () => {
     `Sarah Baker\nLeeds | ${COVERED.repeat(23)} | ${COVERED.repeat(12)}\nStaff Nurse`,
   );
 });
+
+test("streets with other endings are found, and a year before a school is no house number", () => {
+  for (const street of [
+    "9 Mill Hill", "24 Priory View", "7 The Green", "2 Oak Rise", "31 Beech Croft", "16 Harbour Quay",
+    "8 Maple Circle", "8 Maple Cir", "5 Fox Trail", "4 Regent Park", "120 Peachtree Pkwy", "2100 Lake Parkway",
+    "Flat 4, 18 Cotham Vale",
+  ]) {
+    assert.deepEqual(found(`${street}, Bristol`), [`address: ${street}`], street);
+  }
+  for (const text of [
+    "2019 Forest Hill School",
+    "June 2019, Forest Hill School",
+    "2016 - 2021 Park View Academy",
+    "A new approach for 12 Regional Approach groups",
+    "Ran 3 parks and 2 green spaces",
+    "Year 6 Teacher, Forest Hill Primary School",
+    "Band 5 Staff Nurse, Mill View Hospital",
+    "Level 3 Childcare, Harrow Green Nursery",
+    "Key Stage 2, Forest Hill Primary",
+    "Key Stage 2 Forest Hill Primary",
+    "2018/19 Forest Hill School",
+    "2018-19 Park View Academy",
+    "2018\u201319 Park View Academy",
+    "09/21 Park View Academy",
+    "2021 President's Circle",
+    "2022 Presidents Circle Award, top 5% of sales",
+    "2023 Pacific Crest Trail",
+  ]) {
+    assert.deepEqual(found(text), [], text);
+  }
+});
+
+test("sites with newer endings are found", () => {
+  for (const site of [
+    "tamsinorrell.studio", "ilse.me", "orell.design", "janedoe.ca", "janedoe.ie", "jane.carrd.co", "tamsin.art/work",
+  ]) {
+    assert.deepEqual(found(`Portfolio: ${site}`), [`link: ${site}`]);
+  }
+  assert.deepEqual(found("Node.co, index.me5 and Smith & Co."), []);
+});
+
+test("a handle is found when it stands alone on its line", () => {
+  assert.deepEqual(found("@tamsin.makes.rooms"), ["link: @tamsin.makes.rooms"]);
+  assert.deepEqual(found("  @jo_b "), ["link: @jo_b"]);
+  for (const text of ["Work @scale", "@home and @work", "@", "@angular/core"]) {
+    assert.deepEqual(found(text), [], text);
+  }
+});

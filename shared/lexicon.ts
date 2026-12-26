@@ -1619,6 +1619,10 @@ export const languages: readonly string[] = [
 export const sameThing: readonly (readonly string[])[] = [
   ["Registered Nurse", "RN"],
   ["Licensed Practical Nurse", "LPN"],
+  ["Registered Veterinary Nurse", "RVN"],
+  ["Veterinary Nurse", "Vet Nurse"],
+  ["Environmental DNA", "eDNA"],
+  ["Postgraduate Certificate in Education", "PGCE"],
   ["Certified Nursing Assistant", "CNA"],
   ["Emergency Medical Technician", "EMT"],
   ["Electronic Health Records", "EHR", "Electronic Medical Records", "EMR"],
@@ -1945,7 +1949,7 @@ export const sameThing: readonly (readonly string[])[] = [
 
 // Terms that are also ordinary words. They count only when written with their capitals.
 export const writtenWithCapitals: readonly string[] = [
-  "IT", "HR", "R", "Go", "Word", "Excel", "Outlook", "Swift", "Rust", "Ruby", "React", "Flask", "Spark",
+  "IT", "HR", "R", "Go", "eDNA", "Word", "Excel", "Outlook", "Swift", "Rust", "Ruby", "React", "Flask", "Spark",
   "Unity", "Lean", "Sage", "SAP", "SAS", "CAD", "POS", "Epic", "Canvas", "Blackboard", "Square", "Toast",
   "Sketch", "Blender", "Looker", "Snowflake", "Greenhouse", "Workday", "Outreach", "Slack", "Zoom", "Jest",
   "Cypress", "Playwright", "Polish", "A-Level", "BA", "BS", "BEd", "MEd", "STEM", "SEND", "SEM", "ADR",
@@ -2067,6 +2071,11 @@ export const certificateWords: ReadonlySet<string> = new Set([
 // "Diploma in Hospitality Management"
 export const studyWords: ReadonlySet<string> = new Set([
   "diploma", "certificate", "degree", "apprenticeship", "certification", "nvq", "btec",
+]);
+
+// "Postgraduate Certificate in Education" is not a "Certificate in Education".
+export const levelWords: ReadonlySet<string> = new Set([
+  "postgraduate", "graduate", "advanced", "professional", "higher",
 ]);
 
 // Capital letters that are not the name of a tool or an employer: money, time zones and states too.
