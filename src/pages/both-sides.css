@@ -1,6 +1,7 @@
 /* Each frame fits on the screen, so what is on screen in it is on screen here. Edge to edge on a phone. */
 .both-frame {
   display: block;
+  color-scheme: light dark; /* or Firefox shows the frame at night, because the desk is dark */
   width: calc(100% + 2 * var(--gutter));
   height: 85vh;
   height: 85svh;
