@@ -16,6 +16,11 @@
   font-size: clamp(1.75rem, 1rem + 2.6vw, 4rem);
 }
 
+/* For the host alone, so it need not be read from the back. */
+.room-ways {
+  font-size: var(--size-text);
+}
+
 .room-invitation {
   display: flex;
   position: absolute;

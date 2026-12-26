@@ -374,16 +374,17 @@ async function ownPage(): Promise<void> {
   const changedPdf = await owner.pdf({ format: "A4" });
   await owner.goto(`${site}/new`);
 
-  // Without a file of one's own: the made-up resume comes with its posting filled in.
+  // Without a file of one's own: the made-up resume comes ready to be created.
   const checkedBox = owner.getByLabel(/I checked the page/);
   const postingText = owner.getByLabel("Paste the text of the posting");
   const builtTest = owner.getByRole("heading", { name: "On your page", exact: true });
   await owner.getByRole("button", { name: "Try it with a made-up resume" }).click();
-  await checkedBox.check();
+  await owner.getByRole("heading", { name: "The example is ready" }).waitFor();
   await owner.getByText("3 boxes on the page").waitFor();
-  assert.match(await postingText.inputValue(), /^Management Accountant/);
-  await owner.getByRole("button", { name: "Use this text" }).click();
+  assert.ok(await checkedBox.isChecked(), "nothing on the example is private");
   await builtTest.waitFor();
+  await owner.getByText("Asked for and not found on your page").waitFor();
+  assert.equal(await owner.getByRole("button", { name: "Create the test" }).count(), 2, "above the steps and below them");
   assert.equal(await owner.locator(".split .test-terms__row").count(), 12, "7 terms on the page, 5 not");
   await picture(owner, "example-test", true);
 
@@ -514,6 +515,7 @@ async function room(screen: Page, named: string): Promise<void> {
   }
   await screen.getByText("2 people in the room.").waitFor();
   await picture(screen, "room-open");
+  assert.equal(await screen.getByRole("link", { name: "Join on this device" }).getAttribute("href"), address);
   await picture(phones[0]!, "room-phone-waiting");
   // On a laptop the whole waiting paper is in view, with its button for those who come late.
   const seat = phones[0]!;

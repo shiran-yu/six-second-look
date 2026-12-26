@@ -6,6 +6,7 @@ import { SavePicture } from "../results/SavePicture.tsx";
 import { printedLabels } from "../results/StuckLabels.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
+import { answerers } from "../results/words.ts";
 import { isFramed } from "../router.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Sheet, Skeleton } from "../ui/index.ts";
@@ -39,7 +40,10 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
   // At first the page is blank, with only what stuck written near its place.
   const [showsWhole, setShowsWhole] = useState(false);
+  // On a phone the full report is seven screens long, so it waits for a press.
+  const [showsEveryone, setShowsEveryone] = useState(() => window.matchMedia("(min-width: 56rem)").matches);
   const heading = useRef<HTMLHeadingElement>(null);
+  const everyone = useRef<HTMLHeadingElement>(null);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });
   const imageUrl = siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`);
 
@@ -188,7 +192,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       </section>
 
       <section className="stack look-everyone">
-        <h2 className="title">
+        <h2 ref={everyone} className="title look-focus" tabIndex={-1}>
           {leadsToBoth ? "Now see the owner's side" : "Everyone who looked at this page"}
         </h2>
         {results === undefined && <Skeleton lines={5} />}
@@ -213,13 +217,26 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           </>
         )}
         {results != null && tooFewAnswers === null && (
-          <Suspense fallback={<Skeleton lines={5} />}>
-            <ResultsView
-              results={results}
-              highlightAnswerId={reveal.answerId}
-              imageUrl={imageUrl}
-            />
-          </Suspense>
+          showsEveryone ? (
+            <Suspense fallback={<Skeleton lines={5} />}>
+              <ResultsView
+                results={results}
+                highlightAnswerId={reveal.answerId}
+                imageUrl={imageUrl}
+              />
+            </Suspense>
+          ) : (
+            <>
+              <p>{answerers(results.realCount, results.kind)} so far.</p>
+              <Button variant="quiet" onClick={() => {
+                  setShowsEveryone(true);
+                  // The pressed button goes away.
+                  everyone.current?.focus();
+                }}>
+                Show what they remembered
+              </Button>
+            </>
+          )
         )}
       </section>
 

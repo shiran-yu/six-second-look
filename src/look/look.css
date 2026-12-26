@@ -313,6 +313,16 @@
   padding-top: var(--space-5);
 }
 
+/* A long list of terms does not hide the way on. */
+@media (max-width: 55.99rem) {
+  .look-emptied > .look-questions__moves {
+    position: sticky;
+    bottom: 0;
+    padding-block: var(--space-3);
+    background: var(--paper);
+  }
+}
+
 /* The jobs are lines on the paper. */
 .look-emptied .choice--stack .choice__options {
   gap: 0;
@@ -402,11 +412,7 @@
   --sheet-reserve: 14rem;
 }
 
-/* Four lines on a phone and two beside the list, so that little moves when the page is shown whole. */
-.look-result__caption {
-  min-height: 6em;
-}
-
+/* Two lines beside the list, so that little moves when the page is shown whole. */
 @media (min-width: 56rem) {
   .look-result__caption {
     min-height: 3em;

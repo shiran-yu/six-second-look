@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import { problemSentence } from "../results/problem.ts";
 import { BlankPaper } from "../results/BlankPaper.tsx";
 import { SavePicture } from "../results/SavePicture.tsx";
+import { ShareLink } from "../results/ShareLink.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { OpenRoom } from "../room/OpenRoom.tsx";
 import { QrCode } from "../room/QrCode.tsx";
@@ -22,12 +23,11 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
     <div className="stack">
       <h1>{wasClosed ? "This room is closed." : "Look together"}</h1>
       <p>
-        Put this page on a big screen, or on your laptop. Everyone opens the room with a phone or a
-        laptop and sees the same resume at the same moment, for six seconds. The big screen then
-        fills in with what the room remembers. The page is easier to read on a laptop, or on a phone
-        turned sideways.
+        Everyone opens the room on their own phone or laptop and sees the same resume at the same
+        moment, for six seconds. This screen, best a big one, then fills in with what the room
+        remembers.
       </p>
-      <p>To try it alone, use your own phone. A room closes after three hours.</p>
+      <p>To try it alone, join with your phone or in a second tab. A room closes after three hours.</p>
       {demos === undefined && <Skeleton lines={3} />}
       <div className="cluster">
         {demos?.map(({ slug, title }, index) => (
@@ -41,9 +41,28 @@ function NoRoom({ wasClosed }: { wasClosed: boolean }) {
   );
 }
 
+function addressOf(code: string): string {
+  return new URL(`/r/${code}`, window.location.origin).href;
+}
+
+/** For a host without a second screen, or with people who are somewhere else. */
+function OtherWaysIn({ code }: { code: string }) {
+  return (
+    <div className="stack stack--tight room-ways">
+      <ShareLink link={addressOf(code)} text="Join my room and look at a resume for six seconds." />
+      <p>
+        <a href={addressOf(code)} target="_blank" rel="noreferrer">
+          Join on this device
+        </a>
+        , in a new tab. Then press Start here and go back to that tab.
+      </p>
+    </div>
+  );
+}
+
 /** The paper before the start: how to get in. */
 function Invitation({ code }: { code: string }) {
-  const address = new URL(`/r/${code}`, window.location.origin).href;
+  const address = addressOf(code);
   return (
     <Sheet pageWidth={210} pageHeight={297} fit="viewport">
       <div className="room-invitation">
@@ -256,6 +275,7 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
             Close the room
           </Button>
         </div>
+        {!room.isStarted && <OtherWaysIn code={room.code} />}
       </section>
       {room.isStarted ? <RoomPaper room={room} hasWords={hasWords} /> : <Invitation code={room.code} />}
     </div>

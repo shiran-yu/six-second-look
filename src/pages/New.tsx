@@ -145,9 +145,9 @@ function PostingEffect({ tested, untested, lacking, closeCount }: PostingEffectP
         </p>
       )}
       {lacking.length > 0 && (
-        <p>
-          <strong>Asked for and not found on your page:</strong> {lacking.join(", ")}.
-        </p>
+        <Notice title="Asked for and not found on your page">
+          {lacking.join(", ")}. If one of these is true of you, your page does not say it.
+        </Notice>
       )}
       {closeCount > 0 && (
         <p className="muted">
@@ -181,7 +181,7 @@ export default function New() {
   // The made-up resume and its posting, for visitors without a resume at hand.
   const [isExample, setIsExample] = useState(false);
   const latestChoice = useRef<File | "example" | null>(null);
-  const coverHeading = useRef<HTMLHeadingElement>(null);
+  const exampleHeading = useRef<HTMLHeadingElement>(null);
   const jobHeading = useRef<HTMLHeadingElement>(null);
 
   // The results key of the version before. It comes after the #, as on the results page.
@@ -196,6 +196,7 @@ export default function New() {
     chosenPostingId === undefined ? (earlier?.postingId ?? null) : chosenPostingId;
   const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
   const createResume = useMutation(api.resumes.create);
+  const pastePosting = useMutation(api.postings.paste);
 
   const nothingToLose = created === null ? read === null || isExample : resultsLinkCopied;
   useLeaveWarning(nothingToLose ? null : created === null ? UNSAVED_WORK : UNSAVED_LINK);
@@ -207,7 +208,7 @@ export default function New() {
 
   // The button that was pressed is gone, so focus and the view move on to the next step.
   useEffect(() => {
-    if (isExample) coverHeading.current?.focus();
+    if (isExample) exampleHeading.current?.focus();
   }, [isExample]);
 
   const openFile = async (choice: File | "example") => {
@@ -216,16 +217,22 @@ export default function New() {
     setFileProblem(null);
     try {
       const page = await readPage(choice === "example" ? await fetchExampleResume() : choice);
+      // Without its posting the example still opens, with the text of the posting in its field.
+      const examplePosting =
+        choice === "example"
+          ? await pastePosting({ guestKey: guestKey(), text: EXAMPLE_POSTING }).catch(() => null)
+          : null;
       if (latestChoice.current !== choice) return;
       setRead(page);
       setFileName(choice === "example" ? null : choice.name);
       setCovers(page.privateBoxes.map(newCover));
-      setChecked(false);
+      setChecked(choice === "example"); // nothing on it is private
       setPastedResume("");
       setRemoved([]);
       setIsExample(choice === "example");
       // The made-up posting does not belong to a visitor's own resume.
       if (isExample) choosePosting(undefined);
+      if (examplePosting !== null) choosePosting(examplePosting.postingId);
     } catch (error) {
       if (latestChoice.current !== choice) return;
       setFileProblem(
@@ -419,8 +426,33 @@ export default function New() {
 
         {read !== null && (
           <>
+            {isExample && (
+              <section className="stack">
+                <h2 ref={exampleHeading} tabIndex={-1}>
+                  {built?.ok ? "The example is ready" : "The example"}
+                </h2>
+                {built?.ok ? (
+                  <>
+                    <p>
+                      Everything below is filled in, also the job posting. Create the test now, or
+                      change what you like first.
+                    </p>
+                    {createProblem !== null && <Notice tone="problem">{createProblem}</Notice>}
+                    <Button size="large" busy={creating} onClick={() => void create()}>
+                      {creating ? "Creating the test" : "Create the test"}
+                    </Button>
+                  </>
+                ) : (
+                  <p>
+                    {isPostingRead && readyPosting === null
+                      ? "Reading the posting."
+                      : "Step 4 below says what is still missing."}
+                  </p>
+                )}
+              </section>
+            )}
             <section className="stack" inert={creating}>
-              <h2 ref={coverHeading} tabIndex={-1}>
+              <h2>
                 2. Cover what is private
               </h2>
               {read.pageCount > 1 && (
@@ -552,7 +584,7 @@ export default function New() {
                     </p>
                   )}
                   <Button variant="quiet" onClick={() => changePosting(null)}>
-                    Use another posting
+                    {readsLinks && isExample ? "Read a posting from its link" : "Use another posting"}
                   </Button>
                 </>
               )}

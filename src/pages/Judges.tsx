@@ -56,8 +56,11 @@ export default function Judges() {
         <section className="stack">
           <h2>4. As the owner</h2>
           <p>
-            Make a test from the made-up resume we provide, or see a finished one: a page tested,
-            changed and tested again. That example has made-up answers.
+            Press "Try it with a made-up resume" and create the test with one more press.
+            {readsLinks === true &&
+              " To see what a real job changes, let Firecrawl read its posting from the link in step 3."}{" "}
+            Or see a finished one: a page tested, changed and tested again. That example has made-up
+            answers.
           </p>
           <div className="cluster">
             <Button variant="quiet" to="/new">
