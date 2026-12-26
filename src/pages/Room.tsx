@@ -151,6 +151,9 @@ function RoomPaper({ room, hasWords }: PaperProps) {
           />
         )}
       </Sheet>
+      {!hasWords && marks.length > 0 && (
+        <p className="muted">Each yellow mark is a place that somebody remembered.</p>
+      )}
       {hasWords && canBeBlank && (
         <div className="cluster sheet-controls">
           <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
@@ -282,8 +285,6 @@ function OpenedRoom({ room, hostKey }: { room: RoomView; hostKey: string }) {
                   <p>{nothingMarked(answered, room.terms.some(({ named }) => named > 0))}</p>
                 )}
                 <p>
-                  {room.terms.some(({ box }) => box !== null) &&
-                    "Each answer that comes in marks the places of the terms it names. "}
                   The words follow when everyone is done, or has been away for three minutes, so that nobody
                   is prompted.
                   {answered > 0 && " If somebody has left, show them now."}

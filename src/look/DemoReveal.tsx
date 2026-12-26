@@ -40,8 +40,8 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
   // At first the page is blank, with only what stuck written near its place.
   const [showsWhole, setShowsWhole] = useState(false);
-  // On a phone the full report is seven screens long, so it waits for a press.
-  const [showsEveryone, setShowsEveryone] = useState(() => window.matchMedia("(min-width: 56rem)").matches);
+  // The full report is longer than this person's own result, so it waits for a press.
+  const [showsEveryone, setShowsEveryone] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const everyone = useRef<HTMLHeadingElement>(null);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });

@@ -283,10 +283,16 @@ async function demo(): Promise<void> {
   await noSidewaysScroll(page, "the reveal");
   await savedPicture(page, "demo-card");
 
-  // Below three real answers the reveal gives their number and a link, not the results.
+  // Everyone's results wait for a press. Below three real answers there is a link instead.
   const answers = page.locator(".results-answers");
   const tooFew = page.getByText("The results show here from 3 answers on.");
-  await answers.or(tooFew).waitFor();
+  const showsAll = page.getByRole("button", { name: "Show what they remembered" });
+  await showsAll.or(tooFew).waitFor();
+  assert.equal(await answers.count(), 0, "the results of everyone wait for a press");
+  if (await showsAll.isVisible()) {
+    await showsAll.click();
+    await answers.waitFor();
+  }
   const ownRow = page.locator(".results-answers .is-own");
   assert.equal(await ownRow.count(), 0, "the robot's answer is not among those of visitors");
   if (await tooFew.isVisible()) {
