@@ -8,9 +8,13 @@ import { countFinishedLook, namedInPart, termsOf, uncountFinishedLook, wasReache
 import { noteInRoom, seatToLookFrom } from "./rooms.ts";
 import { randomKey } from "../shared/randomKey.ts";
 import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
+import { demoPrint } from "../shared/demo/print.ts";
+import { countWritten, joinRuns, printedPlaces, writtenRuns } from "../shared/printed.ts";
 import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
 import { partlyNamed, recalledTerms, scoreAnswer } from "../shared/score.ts";
+
+export const printedValidator = v.object({ key: v.string(), label: v.string(), boxes: v.array(boxValidator) });
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -22,7 +26,7 @@ const ROOM_WAITS_MS = 3 * MINUTE; // for the answers of one phone, which may hav
 const ABANDONED_AFTER_MS = DAY;
 const ABANDONED_SEARCH_MS = 3 * DAY;
 const ABANDONED_BATCH = 200;
-export const MOST_REMEMBERED_CHARACTERS = 2_000;
+const MOST_REMEMBERED_CHARACTERS = 2_000;
 
 /** Called by the image route. The first caller gets the page, everyone after gets null. */
 export const open = internalMutation({
@@ -69,7 +73,7 @@ export const recall = mutation({
     if (remembered.length > MOST_REMEMBERED_CHARACTERS) {
       throw new ConvexError("That is a lot to remember. Keep it under 2,000 characters.");
     }
-    const lit = await litBy(ctx, look, remembered);
+    const { isSame: _, ...lit } = await litBy(ctx, look, remembered);
     await ctx.db.patch("looks", look._id, { remembered, ...lit });
     // After the time the room waits, the other questions of this phone hold nobody up.
     const isLate = look.closesAt !== undefined && Date.now() > look.closesAt + ROOM_WAITS_MS;
@@ -260,13 +264,20 @@ export const answer = mutation({
       recalledTermIds,
       partlyTermIds,
       tappedTermIds,
+      ...(look.printed === undefined ? {} : { printed: look.printed }),
       ...(onScreen === undefined ? {} : { onScreen }),
       ...(isByRobot ? { byRobot: true } : {}),
       glance: args.glance,
       call: args.call,
       score,
     });
-    await ctx.db.patch("looks", look._id, { state: "answered", remembered: undefined, litTermIds: undefined, litAt: undefined });
+    await ctx.db.patch("looks", look._id, {
+      state: "answered",
+      remembered: undefined,
+      litTermIds: undefined,
+      litAt: undefined,
+      printed: undefined,
+    });
     await noteInRoom(ctx, look, { stage: "done" });
     await countFinishedLook(ctx, answerId);
     return null;
@@ -300,6 +311,10 @@ export const reveal = query({
           reached: v.boolean(), // false when its place was never on screen
         }),
       ),
+      printed: v.array(printedValidator), // other words of a made-up page that they wrote
+      glance: v.object({ x: v.number(), y: v.number() }),
+      call: callValidator,
+      words: v.union(v.null(), v.object({ written: v.number(), all: v.number() })), // null on a real page
       pageWidth: v.number(),
       pageHeight: v.number(),
     }),
@@ -324,6 +339,8 @@ export const reveal = query({
       tappedIds: given.tappedTermIds,
       recalledIds: given.recalledTermIds,
     });
+    const print = printOf(resume);
+    const shown = terms.filter(({ _id, kind }) => kind !== "decoy" && (recalled.has(_id) || tapped.has(_id)));
     return {
       answerId: given._id,
       kind: resume.kind,
@@ -345,6 +362,10 @@ export const reveal = query({
         partly: namedInPart(term, given),
         reached: wasReached(term, given),
       })),
+      printed: printedBy(resume, given.printed, shown),
+      glance: given.glance,
+      call: given.call,
+      words: print === undefined ? null : countWritten(print, given.printed ?? []),
       pageWidth: resume.pageWidth,
       pageHeight: resume.pageHeight,
     };
@@ -388,10 +409,34 @@ export const clearAbandoned = internalMutation({
 });
 
 /** What the owner sees of the first answer while it is being given: see live.ts. */
-export async function litBy(ctx: QueryCtx, look: Doc<"looks">, words: string) {
+export async function litBy(ctx: QueryCtx, look: Doc<"looks">, written: string, isSpeaking = false) {
+  const words = written.slice(0, MOST_REMEMBERED_CHARACTERS);
   const terms = (await termsOf(ctx, look.resumeId)).map(({ _id, label }) => ({ id: _id, label }));
   const named = new Set(words === "" ? [] : recalledTerms(words, terms));
-  return { litTermIds: terms.filter(({ id }) => named.has(id)).map(({ id }) => id), litAt: Date.now() };
+  let litTermIds = terms.filter(({ id }) => named.has(id)).map(({ id }) => id);
+  const resume = await ctx.db.get("resumes", look.resumeId);
+  const print = resume === null ? undefined : printOf(resume);
+  let printed = print === undefined ? undefined : writtenRuns(words, print);
+  // Words still being heard change back and forth, so what is lit stays lit until they are final.
+  if (isSpeaking) {
+    litTermIds = [...new Set([...(look.litTermIds ?? []), ...litTermIds])];
+    if (print !== undefined) printed = joinRuns(look.printed ?? [], printed ?? [], print);
+  }
+  const isSame =
+    litTermIds.join() === (look.litTermIds ?? []).join() &&
+    JSON.stringify(printed ?? []) === JSON.stringify(look.printed ?? []);
+  return { litTermIds, litAt: Date.now(), ...(printed === undefined ? {} : { printed }), isSame };
+}
+
+/** The words of a made-up page. The server never has those of a real one. */
+function printOf({ kind, slug }: Doc<"resumes">) {
+  return kind === "demo" ? demoPrint[slug] : undefined;
+}
+
+/** The words they wrote that are on a made-up page, without those that a shown term covers. */
+export function printedBy(resume: Doc<"resumes">, runs: Doc<"looks">["printed"], shown: Doc<"terms">[]) {
+  const print = printOf(resume);
+  return print === undefined ? [] : printedPlaces(print, runs ?? [], shown);
 }
 
 /** Storage refuses to delete a file that is already gone. */

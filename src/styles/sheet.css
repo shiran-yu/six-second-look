@@ -73,7 +73,7 @@
 }
 
 .highlight--untested {
-  background: none;
+  background: rgb(var(--highlight-channels) / 0.4);
 }
 
 .highlight--unmarked {

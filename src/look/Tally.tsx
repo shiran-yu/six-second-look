@@ -60,14 +60,19 @@ export function Tally({ reveal, saysNotScored }: { reveal: Reveal; saysNotScored
       <h2>The {targets.length} terms we tested</h2>
       <Rows heading="The job asks for these" terms={targets.filter((term) => term.asked)} />
       <Rows heading="Also on the page" terms={targets.filter((term) => !term.asked)} />
-      {extras.length > 0 && (
-        <Group heading="Named, not tested">
+      {extras.length + reveal.printed.length > 0 && (
+        <Group heading="On the page, not tested">
           <div className="cluster">
             {extras.map((term) => (
               <span key={term.termId}>
                 <Mark tone="untested">{term.label}</Mark>
                 {term.asked && <span className="tally__fate"> (asked by the posting)</span>}
               </span>
+            ))}
+            {reveal.printed.map(({ key, label }) => (
+              <Mark key={key} tone="untested">
+                {label}
+              </Mark>
             ))}
           </div>
         </Group>

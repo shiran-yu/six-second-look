@@ -3,16 +3,27 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { BlankPaper } from "../results/BlankPaper.tsx";
 import { SavePicture } from "../results/SavePicture.tsx";
+import { printedLabels } from "../results/StuckLabels.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { isFramed } from "../router.tsx";
 import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Sheet, Skeleton } from "../ui/index.ts";
-import { missedFacts } from "./demos.ts";
+import { missedFactOf } from "./demos.ts";
 import { Tally } from "./Tally.tsx";
 import { cameUp, isNotReached } from "./types.ts";
 import type { Reveal } from "./types.ts";
-import { NOT_SCORED, lessonWords, pageWords, placeOnPage, tooFewAnswersWords, verdictWords } from "./words.ts";
+import {
+  NOT_SCORED,
+  caughtWords,
+  choiceWords,
+  lessonWords,
+  pageWords,
+  placeOnPage,
+  tooFewAnswersWords,
+  verdictWords,
+  writtenWords,
+} from "./words.ts";
 
 // Loaded after the look, so the first screen stays small.
 const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
@@ -44,23 +55,30 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const missed = targets.filter((term) => !cameUp(term) && !term.partly && term.reached);
   const missedAsked = missed.filter((term) => term.asked);
   const labelsOf = (terms: typeof targets) => terms.map((term) => term.label);
-  const missedFact = reveal.roleCorrect ? undefined : missedFacts[reveal.slug];
-  const lesson =
-    missedFact ?? lessonWords(labelsOf(missedAsked), labelsOf(notReached.filter((term) => term.asked)));
   const extras = reveal.terms.filter((term) => term.kind === "extra");
-  const ownGlance = results?.answers.find((row) => row.answerId === reveal.answerId)?.glance;
-  const marks = [...targets, ...extras].flatMap((term) =>
-    term.box === null
-      ? []
-      : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0, isUntested: term.kind === "extra" }],
-  );
-  const stuck = [...remembered, ...extras].flatMap(({ termId, label, box, kind }): StuckLabel[] =>
+  const named = [...reveal.terms.filter((term) => term.recalled), ...reveal.printed].map(({ label }) => label);
+  const written = writtenWords(reveal.words);
+  const caught = caughtWords(reveal.hits, reveal.targets, notReached.length);
+  const lesson =
+    missedFactOf(reveal.slug, named) ?? lessonWords(labelsOf(missedAsked), labelsOf(notReached.filter((term) => term.asked)));
+  const marks = [
+    ...[...targets, ...extras].flatMap((term) =>
+      term.box === null
+        ? []
+        : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0, isUntested: term.kind === "extra" }],
+    ),
+    ...reveal.printed.flatMap(({ key, boxes }) =>
+      boxes.map((box, index) => ({ id: `${key}/${index}`, box, strength: 1, isUntested: true })),
+    ),
+  ];
+  const stuckTerms = [...remembered, ...extras].flatMap(({ termId, label, box, kind }): StuckLabel[] =>
     box === null
       ? []
       : [{ id: termId, label, box, strength: 1, tone: kind === "extra" ? "untested" : "remembered" }],
   );
+  const stuck = [...stuckTerms, ...printedLabels(reveal.printed)];
   // A remembered term without a place would be missing from the blank page, so none is shown.
-  const canBlank = image !== "failed" && stuck.length === remembered.length + extras.length;
+  const canBlank = image !== "failed" && stuckTerms.length === remembered.length + extras.length;
   const isWhole = showsWhole || !canBlank;
   const shownMarks = isWhole ? marks : marks.filter((mark) => mark.strength > 0);
   const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
@@ -72,8 +90,9 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
       <section className="split look-result">
         <div className="stack stack--tight">
           <h1 ref={heading} className="look-verdict look-focus" tabIndex={-1}>
-            {verdictWords(reveal)}
+            {written ?? verdictWords(reveal)}
           </h1>
+          {(written !== null || notReached.length > 0) && <p className="look-caught">{caught}</p>}
           {lesson !== null && <p className="lede">{lesson}</p>}
         </div>
         <figure className="look-result__page stack stack--tight">
@@ -91,7 +110,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               <div aria-hidden={!isWhole}>
                 <HighlightLayer
                   boxes={shownMarks}
-                  description="Yellow marks on what you remembered, a line under what you named and we did not test, thin outlines on the other terms we tested. The list on this page names each one."
+                  description="Yellow marks on what you remembered, pale ones on what you named and we did not test, thin outlines on the other terms we tested. The list on this page names each one."
                 />
               </div>
             )}
@@ -103,10 +122,10 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 isOff={isWhole}
               />
             )}
-            {image !== "loading" && isWhole && ownGlance !== undefined && (
+            {image !== "loading" && isWhole && (
               <GlanceDots
-                points={[{ id: "own", ...ownGlance, tone: "own" }]}
-                description={`You said your eye went first to the ${placeOnPage(ownGlance)} of the page`}
+                points={[{ id: "own", ...reveal.glance, tone: "own" }]}
+                description={`You said your eye went first to the ${placeOnPage(reveal.glance)} of the page`}
               />
             )}
           </Sheet>
@@ -133,7 +152,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                   {
                     hits: reveal.hits,
                     targets: reveal.targets,
-                    extras: extras.length,
+                    extras: extras.length + reveal.printed.length,
                     inPart: inPart.length,
                     notReached: notReached.length,
                   },
@@ -141,16 +160,15 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 )}
             {/* Beside an empty page it answers the first question. */}
             {stuck.length === 0 && ` ${NOT_SCORED}`}
-            {isWhole &&
-              ownGlance !== undefined &&
-              " The ringed dot is where you said your eye went first."}
+            {isWhole && " The ringed dot is where you said your eye went first."}
           </figcaption>
         </figure>
         <div className="look-result__details stack">
           <p>
             {reveal.roleCorrect
               ? `You picked the right job, ${reveal.roleAnswer}.`
-              : `The job was ${reveal.roleAnswer}. You picked another one.`}
+              : `The job was ${reveal.roleAnswer}. You picked another one.`}{" "}
+            {choiceWords(reveal.glance, reveal.call)}
           </p>
           <div className="cluster">
             <Button to="/new">Test your own resume</Button>
@@ -205,6 +223,9 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
         <Button to="/new" size="large">
           Test your own resume
         </Button>
+        <p>
+          <Link to="/before-and-after">See what one change to a page can do</Link>
+        </p>
       </section>
     </div>
   );

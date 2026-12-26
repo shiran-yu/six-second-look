@@ -144,6 +144,14 @@ function Sides({ slug }: { slug: string }) {
   const reader = useRef<HTMLIFrameElement>(null);
   const look = useQuery(api.looks.state, ticket === null ? "skip" : { ticket });
   const isRemembering = look?.state === "closed" && look.remembered === null;
+  const owner = useRef<HTMLElement>(null);
+
+  // On a phone the owner's page moves above the first question and stays there while it is answered.
+  useEffect(() => {
+    if (isRemembering && window.matchMedia("(max-width: 55.99rem)").matches) {
+      owner.current?.scrollIntoView({ block: "start" });
+    }
+  }, [isRemembering]);
 
   // The reader's page stores its ticket when the resume has arrived, and this window hears of it.
   useEffect(() => {
@@ -159,7 +167,7 @@ function Sides({ slug }: { slug: string }) {
   }, [slug]);
 
   return (
-    <div className="split">
+    <div className={isRemembering ? "split both-sides is-writing" : "split both-sides"}>
       <section className="stack">
         <h2>You, the reader</h2>
         <iframe
@@ -169,7 +177,7 @@ function Sides({ slug }: { slug: string }) {
           src={`/look/${encodeURIComponent(slug)}`}
         />
       </section>
-      <section className="stack">
+      <section ref={owner} className="stack both-sides__owner">
         <h2>The owner, live</h2>
         <OwnerSide key={ticket} slug={slug} ticket={ticket} />
       </section>

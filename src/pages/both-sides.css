@@ -14,6 +14,38 @@
   height: min(85svh, 31rem);
 }
 
+@media (max-width: 55.99rem) {
+  .is-writing > .both-sides__owner {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    order: -1;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    background: var(--desk);
+  }
+
+  .is-writing .both-steps {
+    display: none;
+  }
+
+  /* The sheet, and beside it what was named. */
+  .is-writing .live-sheet {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .is-writing .live-sheet > .sheet {
+    width: 100%;
+  }
+
+  .is-writing .live-sheet > figcaption {
+    order: 1;
+  }
+}
+
 /* The sheet, and then the steps: under it on a phone, beside it with more room. */
 .both-owner {
   display: grid;

@@ -101,12 +101,6 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
                 </div>
               )}
               <div ref={choices} className="stack stack--tight">
-                {!isFramed && (
-                  <p className="look-cover__note look-cover__turn">
-                    Turn your phone sideways first. The page is larger that way, and you scroll
-                    to read on. Unlock rotation if it does not turn.
-                  </p>
-                )}
                 <p className="visually-hidden">
                   The resume is a picture, so a screen reader cannot read it, and the questions cannot be
                   answered without seeing it.
@@ -127,6 +121,11 @@ export function Cover({ eyebrow, note, problem, onStart, canSpeak, ownerReads = 
                     </Button>
                     {voice === "refused" && <p role="alert">{NO_MICROPHONE}</p>}
                     <p className="muted look-cover__note">{note}</p>
+                    {!isFramed && (
+                      <p className="muted look-cover__note look-cover__turn">
+                        Small print? Turn your phone sideways first, then scroll.
+                      </p>
+                    )}
                     {canSpeak !== false && voice === "idle" && (
                       <button
                         type="button"

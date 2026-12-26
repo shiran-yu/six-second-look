@@ -1,10 +1,10 @@
 // While a reader writes or says what they remember, the terms they name light up on a blank page in
-// front of the owner. Term ids are kept here for that time, never the words.
+// front of the owner. The numbers of terms and of printed words are kept for that time, never what was written.
 
 import { type Infer, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { MOST_REMEMBERED_CHARACTERS, litBy, lookByTicket, lookToAnswer } from "./looks.ts";
+import { litBy, lookByTicket, lookToAnswer, printedBy, printedValidator } from "./looks.ts";
 import { termsOf } from "./results.ts";
 import { boxValidator } from "./schema.ts";
 
@@ -20,6 +20,7 @@ const litPageValidator = v.object({
   terms: v.array(
     v.object({ termId: v.id("terms"), label: v.string(), box: v.union(boxValidator, v.null()) }),
   ),
+  printed: v.array(printedValidator), // on a made-up page, its other words
 });
 
 /** The browser calls this about once a second while the first answer is being written. */
@@ -29,10 +30,7 @@ export const write = mutation({
   handler: async (ctx, { ticket, words, isSpeaking }) => {
     const look = await lookToAnswer(ctx, ticket);
     if (look.remembered !== undefined) return null;
-    const lit = await litBy(ctx, look, words.slice(0, MOST_REMEMBERED_CHARACTERS));
-    // Words still being heard change back and forth, so a term goes out only when they are final.
-    if (isSpeaking === true) lit.litTermIds = [...new Set([...(look.litTermIds ?? []), ...lit.litTermIds])];
-    const isSame = lit.litTermIds.join() === (look.litTermIds ?? []).join();
+    const { isSame, ...lit } = await litBy(ctx, look, words, isSpeaking);
     // Every write runs the owner's query again, so one that changes nothing is skipped.
     if (isSame && lit.litAt < (look.litAt ?? 0) + STILL_THERE_EVERY_MS) return null;
     await ctx.db.patch("looks", look._id, lit);
@@ -80,14 +78,14 @@ function litPage(
   look: Doc<"looks">,
 ): Infer<typeof litPageValidator> {
   const lit = new Set(look.litTermIds);
+  const shown = terms.filter(({ _id, kind }) => kind !== "decoy" && lit.has(_id));
   return {
     lookId: look._id,
     pageWidth: resume.pageWidth,
     pageHeight: resume.pageHeight,
     isLocked: look.remembered !== undefined,
     activeAt: look.litAt ?? look.closesAt ?? look._creationTime,
-    terms: terms
-      .filter(({ _id, kind }) => kind !== "decoy" && lit.has(_id))
-      .map(({ _id, label, box }) => ({ termId: _id, label, box: box ?? null })),
+    terms: shown.map(({ _id, label, box }) => ({ termId: _id, label, box: box ?? null })),
+    printed: printedBy(resume, look.printed, shown),
   };
 }

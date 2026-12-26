@@ -4,8 +4,10 @@ import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
 import { isNotReached } from "../../src/look/types.ts";
 import type { RevealTerm } from "../../src/look/types.ts";
-import { chooseDemo, missedFacts } from "../../src/look/demos.ts";
+import { chooseDemo, missedFactOf, missedFacts } from "../../src/look/demos.ts";
 import {
+  caughtWords,
+  choiceWords,
   extrasWords,
   lessonWords,
   moveMarker,
@@ -14,6 +16,7 @@ import {
   placeOnPage,
   rememberedWords,
   verdictWords,
+  writtenWords,
 } from "../../src/look/words.ts";
 
 test("what the job asks for and the reader missed is said in one sentence", () => {
@@ -46,6 +49,26 @@ test("a new browser starts with the page that hides its best fact, then goes rou
   } finally {
     Reflect.deleteProperty(globalThis, "window");
   }
+});
+
+test("a fact is not called missed by somebody who wrote it", () => {
+  assert.equal(missedFactOf("demo-3", ["Waitress", "sales"]), missedFacts["demo-3"]);
+  assert.equal(missedFactOf("demo-3", ["team of 26"]), undefined);
+  assert.equal(missedFactOf("demo-3", ["General Manager"]), undefined);
+  assert.equal(missedFactOf("demo-1", []), undefined);
+});
+
+test("the result starts with what they wrote, and counts only terms that were on their screen", () => {
+  assert.equal(writtenWords({ written: 8, all: 384 }), "You wrote 8 of the page's 384 words.");
+  assert.equal(writtenWords({ written: 0, all: 384 }), null);
+  assert.equal(writtenWords(null), null);
+  assert.equal(caughtWords(3, 7, 0), "You caught 3 of the 7 terms we tested.");
+  assert.equal(caughtWords(3, 7, 3), "You caught 3 of the 4 tested terms that were on your screen.");
+  assert.equal(caughtWords(0, 7, 3), "You caught none of the 4 tested terms that were on your screen.");
+  assert.equal(
+    choiceWords({ x: 0.1, y: 0.1 }, "no"),
+    "Your eye went first to the top left, and you would not call this person.",
+  );
 });
 
 test("a missed fact is on the page it is told about", () => {
@@ -110,9 +133,9 @@ test("the line under the page is true when an untested term was named", () => {
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck, enlarged near its place. Underlined: you named it, and we did not test it.",
+    "What stuck, enlarged near its place. Pale yellow: you named it, and we did not test it.",
   );
-  assert.match(pageWords(counts, true), /^Underlined/);
+  assert.match(pageWords(counts, true), /^Pale yellow/);
 });
 
 test("a term that was never on screen is not called missed", () => {

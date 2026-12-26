@@ -20,6 +20,9 @@ export const termKindValidator = v.union(
 // A stretch of the page from top to bottom, as fractions of its height.
 export const stretchValidator = v.object({ top: v.number(), bottom: v.number() });
 
+// Printed words of a made-up page that follow one another, by number: see shared/printed.ts.
+export const runValidator = v.object({ from: v.number(), to: v.number() });
+
 export const callValidator = v.union(
   v.literal("yes"),
   v.literal("maybe"),
@@ -89,6 +92,7 @@ export default defineSchema({
     remembered: v.optional(v.string()),
     litTermIds: v.optional(v.array(v.id("terms"))), // named so far in the first answer, see live.ts
     litAt: v.optional(v.number()), // when that was last looked at
+    printed: v.optional(v.array(runValidator)), // other words of a made-up page in the first answer
     seatId: v.optional(v.id("seats")), // when the look was taken in a room
     spoken: v.optional(v.boolean()), // a token for the one spoken answer has been given
   })
@@ -127,6 +131,7 @@ export default defineSchema({
     // Terms on the page that were only named in part. Not scored. Older answers and samples lack it.
     partlyTermIds: v.optional(v.array(v.id("terms"))),
     tappedTermIds: v.array(v.id("terms")),
+    printed: v.optional(v.array(runValidator)), // on a made-up page: which of its words they wrote
     onScreen: v.optional(stretchValidator), // the part of the page the reviewer had on screen
     byRobot: v.optional(v.boolean()), // the test robot's answer on an example, see shared/robot.ts
     glance: v.object({ x: v.number(), y: v.number() }),

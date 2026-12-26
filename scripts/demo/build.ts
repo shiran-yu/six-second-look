@@ -2,8 +2,10 @@
 
 import { createHash } from "node:crypto";
 import type { DemoPage } from "../../shared/demo/types.ts";
+import type { PrintedPage } from "../../shared/printed.ts";
 import { parsePastedPosting } from "../../shared/posting.ts";
 import { buildTest } from "../../shared/terms.ts";
+import { printOf } from "./print.ts";
 import { demoResumes } from "./resumes.ts";
 import type { DemoResume } from "./resumes.ts";
 import { samplesBySlug } from "./samples.ts";
@@ -73,4 +75,9 @@ function buildPage({ slug, title, posting: postingText, layout }: DemoResume): D
 
 export function buildDemoPages(): DemoPage[] {
   return demoResumes.map(buildPage);
+}
+
+/** Apart from the pages, so that a change here does not replace them and delete their answers. */
+export function buildPrint(): Record<string, PrintedPage> {
+  return Object.fromEntries(demoResumes.map(({ slug, layout }) => [slug, printOf(layout)]));
 }

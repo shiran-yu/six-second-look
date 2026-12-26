@@ -28,6 +28,15 @@ export interface StuckLabelsProps {
   renderLabel?: (term: StuckLabel, written: ReactNode) => ReactNode;
 }
 
+/** Words of a made-up page that somebody named and that were not tested. */
+export function printedLabels(
+  printed: readonly { key: string; label: string; boxes: readonly FractionalBox[] }[],
+): StuckLabel[] {
+  return printed.flatMap(({ key, label, boxes: [box] }) =>
+    box === undefined ? [] : [{ id: key, label, box, strength: 1, tone: "untested" as const }],
+  );
+}
+
 const NOTE_PLACES: Record<NoteSide, CSSProperties> = {
   right: { left: "100%", top: "0.1em" },
   left: { right: "100%", top: "0.1em" },

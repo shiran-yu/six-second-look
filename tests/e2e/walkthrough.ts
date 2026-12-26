@@ -214,12 +214,13 @@ async function demo(): Promise<void> {
   // One of seven terms typed and four tapped leave at least two that were missed or named in part.
   const seconds = await look(page, "demo", `${tested}, life support, and something with ${untested}`, 4, { unpicked: halfNamed });
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
-  await page.getByRole("heading", { name: /You caught/ }).waitFor();
+  await page.getByRole("heading", { name: /^You wrote \d+ of the page's \d+ words\.$/ }).waitFor();
+  await page.getByText(/^You caught \d of the \d/).waitFor();
 
   const missed = page.locator(".look-result .highlight--unmarked");
   await page.locator(".look-result .results-blank").waitFor();
   const tally = page.locator(".look-tally");
-  await tally.locator("div").filter({ hasText: "Named, not tested" }).getByText(untested, { exact: true }).waitFor();
+  await tally.locator("div").filter({ hasText: "On the page, not tested" }).getByText(untested, { exact: true }).waitFor();
   const rowOf = (term: string) => tally.locator("li").filter({ has: page.getByText(term, { exact: true }) });
   await rowOf(tested).getByText("you named it").waitFor();
   await rowOf(halfNamed).getByText("you wrote part of it").waitFor();
@@ -311,7 +312,13 @@ async function bothSides(): Promise<void> {
   const onPage = demoPages.find((example) => example.slug === slug)?.terms ?? [];
   const placed = onPage.find((term) => term.kind === "target" && term.box !== undefined)?.label ?? "";
   const seeItLightUp = async () => {
+    // First a word of the page that is no term, alone: the sheet has to be there for it too.
+    const other = { "demo-1": "Welsh", "demo-2": "sourdough", "demo-3": "choir" }[slug ?? ""] ?? "";
+    const answer = reader.getByLabel("What do you remember?");
+    await answer.fill(other);
+    await page.locator(".live-sheet .mark--untested").getByText(other, { exact: true }).waitFor();
     const start = Date.now();
+    await answer.fill(`Not much, ${placed}`);
     await page.locator(".live-sheet").getByText(placed, { exact: true }).waitFor();
     console.log(`both sides: "${placed}" appeared after ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await page.waitForTimeout(700);
@@ -323,15 +330,15 @@ async function bothSides(): Promise<void> {
   await step("Done", "First answer locked");
   await askAgain.click();
   await page.getByText('The server answered 410: "This look is over."').waitFor();
-  await reader.getByRole("heading", { name: /You caught/ }).waitFor();
+  await reader.locator(".look-verdict").waitFor();
   const wayOut = reader.locator('main a[href="/new"]').first();
   assert.equal(await wayOut.getAttribute("target"), "_top", "links leave the frame");
   await results.waitFor();
   await page.waitForTimeout(1_500);
   await picture(page, "both-answered");
   // The owner's side ends with the whole answer: also what was picked from the list.
-  const caught = (await reader.getByRole("heading", { name: /You caught/ }).textContent())?.match(/\d+ of \d+/)?.[0];
-  await page.locator(".live-sheet figcaption").getByText(`${caught} remembered`).waitFor();
+  const caught = await reader.locator(".look-tally li mark").count();
+  await page.locator(".live-sheet figcaption").getByText(`${caught} of 7 remembered`).waitFor();
   assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".stuck-label").count());
   await noSidewaysScroll(page, "both sides");
   await page.setViewportSize({ width: 320, height: 568 });

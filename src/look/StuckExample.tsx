@@ -7,14 +7,14 @@ const A4 = { pageWidth: 595, pageHeight: 842 };
 
 // Made up, and from another trade than the examples, so it gives nothing of them away.
 const TERMS: readonly StuckLabel[] = [
-  { id: "close", label: "month-end close", box: { x: 0.14, y: 0.24, width: 0.2, height: 0.02 }, strength: 1 },
-  { id: "payroll", label: "payroll", box: { x: 0.2, y: 0.47, width: 0.1, height: 0.02 }, strength: 1 },
-  { id: "acca", label: "ACCA", box: { x: 0.12, y: 0.68, width: 0.1, height: 0.02 }, strength: 1 },
+  { id: "teacher", label: "Teacher", box: { x: 0.12, y: 0.2, width: 0.2, height: 0.02 }, strength: 1 },
+  { id: "year", label: "Year 5", box: { x: 0.24, y: 0.45, width: 0.1, height: 0.02 }, strength: 1 },
+  { id: "choir", label: "school choir", box: { x: 0.14, y: 0.68, width: 0.2, height: 0.02 }, strength: 1 },
 ];
 
-// What somebody says of that page, word by word, and the term that is named in full with the word.
+// What a reader says of that page, word by word, and the term that is named in full with the word.
 const SPOKEN: readonly (readonly [word: string, termId?: string])[] = [
-  ["\u201cMonth-end"], ["close,", "close"], ["payroll,", "payroll"], ["ACCA.\u201d", "acca"],
+  ["\u201cTeacher,", "teacher"], ["Year"], ["5,", "year"], ["school"], ["choir.\u201d", "choir"],
 ];
 const FIRST_WORD_AFTER_MS = 2_000; // when the print is gone, see blank.css
 const NEXT_WORD_AFTER_MS = 420;
@@ -88,7 +88,7 @@ export function StuckExample() {
             </span>
           ))}
         </span>
-        As they say it, you see it. This is an example.
+        A reader says it. The resume's owner sees it.
       </figcaption>
       <p>
         <Link to="/both">Watch what the owner sees</Link>

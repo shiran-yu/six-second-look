@@ -13,11 +13,15 @@ const fontFamilies = {
   serif: "Times, 'Times New Roman', 'Liberation Serif', serif",
 };
 // How far a mark reaches above and below the baseline, as multiples of the text size.
-const ABOVE_BASELINE = 0.8;
-const BELOW_BASELINE = 0.24;
+export const ABOVE_BASELINE = 0.8;
+export const BELOW_BASELINE = 0.24;
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+export function fraction(value: number, whole: number): number {
+  return Math.round((value / whole) * 1e5) / 1e5;
 }
 
 function grey(tint: number): string {
@@ -105,7 +109,6 @@ export function drawPage(layout: Layout, labels: readonly string[]): { svg: stri
   }
   parts.push("</g>", "</g>", "</svg>");
 
-  const fraction = (value: number, whole: number): number => Math.round((value / whole) * 1e5) / 1e5;
   const boxes = marks.map(({ label, line, start }) => {
     const { size } = line.style;
     const x = line.x + textWidth(line.text.slice(0, start), layout.face, line.style);

@@ -1,6 +1,8 @@
 // Sentences and positions for the reviewer. No React, no Convex.
 
-export const NOT_SCORED = "The name and other words you wrote are not scored.";
+import type { Call } from "../../shared/score.ts";
+
+export const NOT_SCORED = "Only the terms we tested are scored.";
 
 export interface Point {
   x: number;
@@ -35,6 +37,24 @@ export function verdictWords({ hits, targets }: Omit<OwnNumbers, "falseAlarms">)
   return `You caught ${caught}.`;
 }
 
+/** How much of a made-up page they wrote down, as a headline. Null for nothing, or a page we do not know. */
+export function writtenWords(words: { written: number; all: number } | null): string | null {
+  if (words === null || words.written === 0) return null;
+  return `You wrote ${words.written} of the page's ${words.all} words.`;
+}
+
+/** The tested terms they caught, among those that were on their screen. */
+export function caughtWords(hits: number, targets: number, notReached: number): string {
+  if (notReached === 0) return `You caught ${amountOf(hits, targets)} terms we tested.`;
+  return `You caught ${amountOf(hits, targets - notReached)} tested terms that were on your screen.`;
+}
+
+/** Their last two answers. */
+export function choiceWords(glance: Point, call: Call): string {
+  const would = { yes: "would call this person", maybe: "might call this person", no: "would not call this person" };
+  return `Your eye went first to the ${placeOnPage(glance)}, and you ${would[call]}.`;
+}
+
 /** What the job asks for and this person did not catch, or else what stands further down than they got. */
 export function lessonWords(missed: readonly string[], notReached: readonly string[]): string | null {
   const labels = missed.length > 0 ? missed : notReached;
@@ -66,7 +86,7 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   const { hits, targets, extras, inPart, notReached } = counts;
   if (!isWhole) {
     if (hits > 0) {
-      const named = extras === 0 ? "" : " Underlined: you named it, and we did not test it.";
+      const named = extras === 0 ? "" : " Pale yellow: you named it, and we did not test it.";
       return `What stuck, enlarged near its place.${named}`;
     }
     const none = `None of the ${targets} terms we tested stuck`;
@@ -75,7 +95,7 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   }
   const yellow =
     (hits > 0 ? "Yellow is what you remembered. " : "") +
-    (extras > 0 ? "Underlined is what you named and we did not test. " : "");
+    (extras > 0 ? "Pale yellow is what you named and we did not test. " : "");
   const outlines = [
     ...(targets - hits - inPart - notReached > 0 ? ["what you missed"] : []),
     ...(inPart > 0 ? ["what you wrote part of"] : []),

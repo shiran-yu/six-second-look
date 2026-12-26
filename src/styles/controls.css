@@ -339,8 +339,8 @@ textarea.field__control {
 .mark--untested {
   border-bottom: 2px solid;
   border-radius: 0;
-  background: none;
-  color: inherit;
+  background: rgb(var(--highlight-channels) / 0.4);
+  color: var(--paper-ink);
 }
 
 .mark--decoy {

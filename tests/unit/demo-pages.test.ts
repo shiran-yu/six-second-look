@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildDemoPages } from "../../scripts/demo/build.ts";
+import { buildDemoPages, buildPrint } from "../../scripts/demo/build.ts";
 import { problemsWith } from "../../scripts/demo/check.ts";
 import { demoResumes } from "../../scripts/demo/resumes.ts";
 import { demoPages } from "../../shared/demo/pages.ts";
+import { demoPrint } from "../../shared/demo/print.ts";
 import type { DemoPage } from "../../shared/demo/types.ts";
 import { recalledTerms } from "../../shared/score.ts";
 
@@ -20,6 +21,7 @@ test("the written demo pages are the ones the script builds", () => {
     buildDemoPages().map(comparable),
     "shared/demo/pages.ts is out of date: run npm run demo:build",
   );
+  assert.deepEqual(demoPrint, buildPrint(), "shared/demo/print.ts is out of date: run npm run demo:build");
 });
 
 for (const page of demoPages) {

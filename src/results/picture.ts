@@ -70,6 +70,8 @@ export async function drawPicture(picture: StuckPicture): Promise<Blob> {
     pen.font = `600 ${size}px ${TEXT}`;
     const written = Math.min(pen.measureText(place.label).width, width * 0.9);
     if (place.tone === "untested") {
+      pen.fillStyle = "rgb(255 229 0 / 0.4)"; // as .mark--untested
+      pen.fillRect(x, y + size * 0.1, written + size * 0.6, size * 1.22);
       pen.fillStyle = INK;
       pen.fillRect(x, y + size * 1.32, written + size * 0.6, 3);
     } else {

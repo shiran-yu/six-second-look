@@ -12,14 +12,14 @@ const OWNER = "owner-key";
 
 type State = "open" | "closed" | "answered";
 
-async function startWithLook(options: { kind?: "user" | "demo"; state?: State } = {}) {
+async function startWithLook(options: { kind?: "user" | "demo"; state?: State; slug?: string } = {}) {
   const t = convexTest(schema, modules);
   aggregateTest.register(t);
   rateLimiterTest.register(t);
   await t.run(async (ctx) => {
     const resumeId = await ctx.db.insert("resumes", {
       kind: options.kind ?? "user",
-      slug: "slug",
+      slug: options.slug ?? "slug",
       ownerKey: OWNER,
       guestKey: "guest",
       roleOptions: ["Platform Engineer", "Nurse"],
@@ -89,6 +89,39 @@ test("a reader of a real page is not told which words are right, a reader of an 
   const example = await startWithLook({ kind: "demo" });
   await example.write("python");
   expect((await example.t.query(api.live.forExample, { ticket: TICKET }))?.terms).toHaveLength(1);
+});
+
+test("on a made-up page every printed word lights up, on a real one only the terms", async () => {
+  const words = "a python manager with a team of 26, violin";
+  const example = await startWithLook({ kind: "demo", slug: "demo-3" });
+  await example.write(words);
+  const page = await example.t.query(api.live.forExample, { ticket: TICKET });
+  expect(page?.terms.map(({ label }) => label)).toEqual(["Python"]);
+  expect(page?.printed.map(({ label }) => label)).toEqual(["Manager", "team of 26"]);
+  const looks = await example.t.run(async (ctx) => await ctx.db.query("looks").collect());
+  expect(JSON.stringify(looks)).not.toMatch(/manager|violin/);
+
+  const real = await startWithLook({ slug: "demo-3" });
+  await real.write(words);
+  expect((await real.t.query(api.live.forOwner, { ownerKey: OWNER }))[0]?.printed).toEqual([]);
+});
+
+test("the printed words come back with the result, and the look forgets them", async () => {
+  const { t } = await startWithLook({ kind: "demo", slug: "demo-3" });
+  await t.mutation(api.looks.recall, { ticket: TICKET, remembered: "team of 26" });
+  await t.mutation(api.looks.answer, {
+    ticket: TICKET,
+    roleChoice: 0,
+    tappedTermIds: [],
+    glance: { x: 0.1, y: 0.1 },
+    call: "no",
+  });
+  const reveal = await t.query(api.looks.reveal, { ticket: TICKET });
+  expect(reveal?.printed.map(({ label }) => label)).toEqual(["team of 26"]);
+  expect(reveal?.words).toEqual({ written: 3, all: 384 });
+  expect(reveal?.call).toBe("no");
+  const [look] = await t.run(async (ctx) => await ctx.db.query("looks").collect());
+  expect(look?.printed).toBeUndefined();
 });
 
 test("nothing can be written while the page is open, or when the look is over", async () => {
