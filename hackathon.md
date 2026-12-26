@@ -72,16 +72,14 @@ reader and owner at once (`src/pages/BothSides.tsx`).
 ### 2026-12-23 - f8a74b8: a whole room looks at once
 `/room` opens a room, phones wait at `/r/<code>`, and one press by the host reaches all
 of them through the same live query (`convex/rooms.ts`, `src/pages/Room.tsx`). With 60
-clients on one computer, all had the page within 0.4 s of each other. In a second round
-with the same clients it was 8.6 s, because all wrote one rate limit counter. A seat now
-skips that counter for its first look: 0.19 s (`tests/e2e/room.ts`).
+clients on one computer, a second round took 8.6 s, because all wrote one rate limit
+counter. A seat now skips it for its first look: 0.19 s (`tests/e2e/room.ts`).
 
 ### 2026-12-23 - fb2efe3: what comes back, on the first screen
 The start shows a page emptied except for what stuck, over a trace of the print
 (`src/look/StuckExample.tsx`, `src/results/blank.css`). After a look, the page with the
 remembered terms can be saved as a picture, drawn in the browser
-(`src/results/picture.ts`). The desk is green now: yellow on the grey one had a contrast
-of 1.01, on the green one 7.2 (`src/styles/tokens.css`).
+(`src/results/picture.ts`).
 
 ### 2026-12-23 - e3e9d1e: the link says what it did
 For any posting the owner now sees which terms of the test it asked for, and which it asks for
@@ -89,7 +87,7 @@ in vain. Once Firecrawl is switched on, a posting read from a link also shows wh
 and when (`src/pages/New.tsx`, `convex/postings.ts`). A link with a long job number that lands on
 an address without it is refused, because closed jobs often redirect to the employer's list of
 jobs (tested against stand-ins). The results name
-the posting first (`src/results/TermLists.tsx`). High contrast, print and long terms repaired.
+the posting first (`src/results/TermLists.tsx`).
 
 ### 2026-12-23 - 87640fa: the live moment stands where the owner looks
 While somebody answers from memory, the owner's page now shows that above the results. On a wide
@@ -144,3 +142,8 @@ One says what stuck, the other sees it on the resume (`src/look/StuckScene.tsx`)
 who join a room take numbered places, so nobody counts the seats: 60 clients at once are
 in after 0.7 to 2.1 s, before it was 8 to 14 (`convex/rooms.ts`,
 `tests/data/room-runs.json`).
+
+### 2026-12-26 - 4fc00a1: the first minute, alone
+On a laptop most tested terms of the example were below the edge of the window, so its page now fits
+the window (`src/look/look.css`). A host who is alone can send five practice readers into a room,
+always labelled as made up (`convex/rooms.ts`, `shared/demo/practice.ts`).
