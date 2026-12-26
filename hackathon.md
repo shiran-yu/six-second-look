@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-26T03:30:17Z
+- **Last updated:** 2026-12-26T07:41:00Z
 
 ## Partner evidence
 
@@ -24,7 +24,7 @@
 ## Measured
 
 - **One look:** two requests with one ticket, and only one gets the page (`tests/convex/core.test.ts`).
-- **Six seconds:** on screen for 5.7 to 6.5 s in 37 browser walkthroughs, up to 2026-12-23 03:31 UTC. The test accepts 5.5 to 7.5 s (`tests/e2e/walkthrough.ts`). The single times are not in this repository.
+- **Six seconds:** on screen for 5.6 to 6.5 s in 77 browser walkthroughs up to 2026-12-26 (`tests/data/viewing-times.json`).
 - **A room:** 60 clients on one computer had the page within 0.4 s of each other (`tests/e2e/room.ts`).
 - **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. So the results show apart what a reader named from memory before seeing any term. It has not been tried with job seekers or recruiters (`LIMITS.md`).
 
@@ -32,11 +32,11 @@
 
 - **One look:** a ticket gets the page image once. The transaction that opens the look also sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`).
 - **The score:** reviewers write what they remember, and only then does the server send up to twelve terms: about seven from the page, the rest not on it. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). What the job posting asks for is tested first (`shared/posting.ts`).
-- **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and the refused second request.
+- **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and a race of 20 requests for one page.
 - **Interface:** React and Vite, for computers and phones, light and dark. The browser walk goes through the screens in both sizes and checks that they do not scroll sideways at 360 px (`src/`, `tests/e2e/walkthrough.ts`). Taking a look needs sight, because the page is a picture (`LIMITS.md`).
-- **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. Pages go after 30 days or on request.
+- **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. A reader's answer is kept for the page's owner only; on an example the words are deleted once compared. Pages go after 30 days or on request.
 - **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
-- **Tests:** `tests/unit/`, `tests/convex/` and a browser walk (`tests/e2e/walkthrough.ts`), on every push to `main`.
+- **Tests:** 368 unit tests, 123 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
 
 ## Log
 
@@ -131,3 +131,10 @@ live on `/both`, and the result opens with "You wrote 9 of the page's 384 words.
 stays in its owner's browser. "Try to get it twice" sends 20 requests at once with one ticket: one
 gets the page, 19 get `410 Gone` (`src/look/Race.tsx`). `/judges` is a short tour. The made-up resume
 now makes a test in two presses, and one person can host a room and join it on the same device.
+
+### 2026-12-26 - 39942ed: an answer can be played back
+Owners saw words light up only if they were watching at that moment. The server now keeps how long
+after the look each term first came up, and "Play it back" lets them land again in that order
+(`convex/looks.ts`, `shared/replay.ts`, `src/results/Replay.tsx`). A room's big screen also shows the
+printed words that no test asked for, and a browser that has reached the questions of a real page
+gets no second try, even if the picture is asked for again (`convex/rooms.ts`, `convex/looks.ts`).
