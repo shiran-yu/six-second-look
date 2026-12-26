@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import { AnswersTable } from "./AnswersTable.tsx";
 import { Comparison } from "./Comparison.tsx";
 import { MarkedPage } from "./MarkedPage.tsx";
+import { canReplay } from "./Replay.tsx";
 import { Switch } from "./Switch.tsx";
 import { TermLists } from "./TermLists.tsx";
 import type { Results } from "./types.ts";
@@ -39,6 +40,7 @@ function LookingNow({ page }: { page: { slug: string } | { ownerKey: string } })
 export default function ResultsView({ results, highlightAnswerId, imageUrl, ownerKey, next }: ResultsViewProps) {
   // The term under the pointer or the focus, shared by the mark on the page and its row.
   const [linkedTermId, setLinkedTermId] = useState<string | null>(null);
+  const [playedId, setPlayedId] = useState<string | null>(null);
   const [sampleChoice, setSampleChoice] = useState<boolean | null>(null);
 
   const realCount = results.realCount;
@@ -58,6 +60,7 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
       <Switch label="Show sample answers" checked={showSamples} onChange={setSampleChoice} />
     </div>
   );
+  const latest = results.answers.find(({ isSample }) => !isSample);
   const answersNotListed = realCount + sampleCount > results.answers.length;
 
   return (
@@ -70,6 +73,11 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
         blanksSamples={isPreview && showSamples}
         linkedTermId={linkedTermId}
         onLink={setLinkedTermId}
+        onPlayLatest={
+          latest !== undefined && latest.answerId !== playedId && canReplay(latest.arrivals)
+            ? () => setPlayedId(latest.answerId)
+            : undefined
+        }
       />
 
       <div className="stack stack--loose">
@@ -109,6 +117,8 @@ export default function ResultsView({ results, highlightAnswerId, imageUrl, owne
             answers={results.answers}
             highlightAnswerId={highlightAnswerId}
             showSamples={showSamples}
+            playedId={playedId}
+            onPlay={setPlayedId}
             page={{ ...results, terms: results.terms.filter(({ kind }) => kind !== "decoy"), printed: [] }}
             imageUrl={imageUrl}
           />

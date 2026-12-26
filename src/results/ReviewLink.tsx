@@ -1,7 +1,7 @@
 import { OpenRoom } from "../room/OpenRoom.tsx";
 import { ShareLink } from "./ShareLink.tsx";
 
-const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what you remember?";
+const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what you remember? It is easiest to read on a computer.";
 
 export interface ReviewLinkProps {
   slug: string;

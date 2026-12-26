@@ -59,7 +59,7 @@ Four Convex components, each with one job:
 4. The reviewer writes or says what they remember. On a real page and on `/both` the browser sends the words about once a second meanwhile, and the server keeps only which terms they name and when (on an example also which other printed words), for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 5. The first answer is locked (`looks.recall`). Only then does the server send the jobs and the terms to choose from. The whole answer is accepted once, within 15 minutes.
 
-The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. The server does not check whether the image arrived. The example resumes can be looked at again, and a new answer replaces the earlier one.
+The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not once it has reached the first question. The server does not check whether the image arrived. The example resumes can be looked at again, and a new answer replaces the earlier one.
 
 What this cannot stop: a screenshot, a second phone, or someone asking for another look from a different browser.
 

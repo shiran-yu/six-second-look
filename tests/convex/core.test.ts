@@ -700,6 +700,15 @@ test.each([1, 2])("a real page gives one more try and no other, begun %i times",
   expect(await t.query(api.looks.state, { ticket })).toMatchObject({ state: "open" });
 });
 
+test("whoever has reached the first question of a real page gets no second try", async () => {
+  const t = startBackend();
+  const { slug } = await createUserPage(t);
+  const ticket = await openPage(t, slug);
+  await t.mutation(api.live.write, { ticket, words: "" }); // the browser sends this as the question opens
+  await expect(beginLook(t, slug)).rejects.toThrow("One look per person");
+  expect(await t.query(api.looks.state, { ticket })).toMatchObject({ state: "closed" });
+});
+
 test("a key longer than a browser makes is refused before it is stored", async () => {
   const t = startBackend();
   const { slug } = await createUserPage(t);

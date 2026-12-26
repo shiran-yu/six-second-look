@@ -92,7 +92,6 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const shownMarks = isWhole ? marks : marks.filter((mark) => mark.strength > 0);
   const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
   const tooFewAnswers = results == null ? null : tooFewAnswersWords(results.realCount, isAmongAnswers);
-  const leadsToBoth = tooFewAnswers !== null && !isFramed; // on /both this page stands in a frame
 
   return (
     <div className="stack look-reveal">
@@ -186,6 +185,12 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 Look at another
               </Button>
             )}
+            {/* On /both this page stands in a frame. */}
+            {!isFramed && (
+              <Button variant="quiet" to="/both">
+                Watch it from the owner's side
+              </Button>
+            )}
           </div>
           <Tally reveal={reveal} saysNotScored={stuck.length > 0} />
         </div>
@@ -193,28 +198,17 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
 
       <section className="stack look-everyone">
         <h2 ref={everyone} className="title look-focus" tabIndex={-1}>
-          {leadsToBoth ? "Now see the owner's side" : "Everyone who looked at this page"}
+          Everyone who looked at this page
         </h2>
         {results === undefined && <Skeleton lines={5} />}
         {results === null && <p>The results of this page are not available.</p>}
         {tooFewAnswers !== null && (
-          <>
-            {leadsToBoth && (
-              <>
-                <p>
-                  Look once more, with the owner's page beside you. What you name lights up there
-                  while you write.
-                </p>
-                <Button to="/both">See both sides at once</Button>
-              </>
-            )}
-            <p className="muted">
-              {tooFewAnswers}{" "}
-              <Link to={`/results/demo/${encodeURIComponent(reveal.slug)}`}>
-                See the results of this page
-              </Link>
-            </p>
-          </>
+          <p className="muted">
+            {tooFewAnswers}{" "}
+            <Link to={`/results/demo/${encodeURIComponent(reveal.slug)}`}>
+              See the results of this page
+            </Link>
+          </p>
         )}
         {results != null && tooFewAnswers === null && (
           showsEveryone ? (

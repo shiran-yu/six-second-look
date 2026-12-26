@@ -21,6 +21,9 @@ export const termKindValidator = v.union(
 export const stretchValidator = v.object({ top: v.number(), bottom: v.number() });
 
 // Printed words of a made-up page that follow one another, by number: see shared/printed.ts.
+/** Printed words with their places. */
+export const printedValidator = v.object({ key: v.string(), label: v.string(), boxes: v.array(boxValidator) });
+
 export const runValidator = v.object({ from: v.number(), to: v.number() });
 
 // When something first came up in the first answer: see shared/replay.ts.
@@ -126,6 +129,7 @@ export default defineSchema({
     reviewerKey: v.string(),
     stage: seatStageValidator,
     termIds: v.array(v.id("terms")), // named from memory, once the first answer is in
+    printed: v.optional(v.array(runValidator)), // and on a made-up page its other words
     hasBegun: v.optional(v.boolean()), // joining paid for one look, the next ones are counted
   }).index("by_roomId_and_reviewerKey", ["roomId", "reviewerKey"]),
 
@@ -169,6 +173,7 @@ export default defineSchema({
     fetchedAt: v.optional(v.number()),
   })
     .index("by_urlKey", ["urlKey"])
+    .index("by_urlKey_and_status", ["urlKey", "status"])
     .index("by_fetchedAt", ["fetchedAt"]),
 
   // Hedra renders of the summary. Rows exist only for real, funded jobs.

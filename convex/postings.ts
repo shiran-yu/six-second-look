@@ -155,9 +155,8 @@ export const request = mutation({
       // An older reading is better than none, and the page says when it was read.
       const older = await ctx.db
         .query("postings")
-        .withIndex("by_urlKey", (range) => range.eq("urlKey", urlKey))
+        .withIndex("by_urlKey_and_status", (q) => q.eq("urlKey", urlKey).eq("status", "ready"))
         .order("desc")
-        .filter((q) => q.eq(q.field("status"), "ready"))
         .first();
       if (older === null) throw refusal;
       return { postingId: older._id };

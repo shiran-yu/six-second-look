@@ -11,11 +11,9 @@ import { ROBOT_REVIEWER_KEY } from "../shared/robot.ts";
 import { demoPrint } from "../shared/demo/print.ts";
 import { countWritten, earlierPlaceOf, joinRuns, printedPlaces, writtenRuns } from "../shared/printed.ts";
 import { timeOfRun, withNew } from "../shared/replay.ts";
-import { boxValidator, callValidator, stretchValidator, termKindValidator } from "./schema.ts";
+import { boxValidator, callValidator, printedValidator, stretchValidator, termKindValidator } from "./schema.ts";
 import { ALREADY_LOOKED, SAW_EARLIER_VERSION } from "../shared/refusals.ts";
 import { partlyNamed, recalledTerms, scoreAnswer } from "../shared/score.ts";
-
-export const printedValidator = v.object({ key: v.string(), label: v.string(), boxes: v.array(boxValidator) });
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -78,7 +76,7 @@ export const recall = mutation({
     await ctx.db.patch("looks", look._id, { remembered, ...lit });
     // After the time the room waits, the other questions of this phone hold nobody up.
     const isLate = look.closesAt !== undefined && Date.now() > look.closesAt + ROOM_WAITS_MS;
-    await noteInRoom(ctx, look, { stage: isLate ? "done" : "locked", termIds: lit.litTermIds });
+    await noteInRoom(ctx, look, { stage: isLate ? "done" : "locked", termIds: lit.litTermIds, printed: lit.printed });
     return null;
   },
 });
@@ -103,14 +101,14 @@ export const begin = mutation({
     if (previous !== null) {
       const isOver =
         previous.state === "answered" ||
-        previous.remembered !== undefined || // the terms have been sent
+        previous.litAt !== undefined || // on a real page the browser has reached the questions
         (previous.closesAt !== undefined &&
           (previous.isRetry === true || Date.now() > previous.closesAt + RETRY_WINDOW_MS));
       if (isOver && resume.kind === "user") {
         throw new ConvexError(ALREADY_LOOKED);
       }
       if (previous.state !== "answered") {
-        await noteInRoom(ctx, previous, { stage: "waiting", termIds: [] });
+        await noteInRoom(ctx, previous, { stage: "waiting", termIds: [], printed: undefined });
         await ctx.db.delete("looks", previous._id);
       }
     }
@@ -462,10 +460,10 @@ function printOf({ kind, slug }: Doc<"resumes">) {
   return kind === "demo" ? demoPrint[slug] : undefined;
 }
 
-/** The words they wrote that are on a made-up page, without those that a shown term covers. */
+/** The words that one or more people wrote and that are on a made-up page, without those that a shown term covers. */
 export function printedBy(resume: Doc<"resumes">, runs: Doc<"looks">["printed"], shown: Doc<"terms">[]) {
   const print = printOf(resume);
-  return print === undefined ? [] : printedPlaces(print, runs ?? [], shown);
+  return print === undefined ? [] : printedPlaces(print, joinRuns([], runs ?? [], print), shown);
 }
 
 /** Storage refuses to delete a file that is already gone. */

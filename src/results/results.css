@@ -163,6 +163,10 @@
   white-space: normal;
 }
 
+.results-words q {
+  display: block;
+}
+
 .results-words .button,
 .replay {
   margin-top: var(--space-2);

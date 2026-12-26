@@ -6,6 +6,7 @@ import { problemSentence } from "../results/problem.ts";
 import { BlankPaper } from "../results/BlankPaper.tsx";
 import { SavePicture } from "../results/SavePicture.tsx";
 import { ShareLink } from "../results/ShareLink.tsx";
+import { printedLabels } from "../results/StuckLabels.tsx";
 import { Switch } from "../results/Switch.tsx";
 import { OpenRoom } from "../room/OpenRoom.tsx";
 import { QrCode } from "../room/QrCode.tsx";
@@ -97,6 +98,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
   // A blank page would leave out a term without a place, so then the page shows as it is.
   const canBeBlank = !room.terms.some(({ kind, box, named }) => kind !== "decoy" && named > 0 && box === null);
   const imageUrl = room.imageUrl ?? siteUrl(`/api/page?demo=${encodeURIComponent(room.slug ?? "")}`);
+  const written = [...named, ...printedLabels(room.printed)];
   const marks = named.map(({ id, box, strength }) => ({ id, box, strength }));
 
   return (
@@ -118,7 +120,7 @@ function RoomPaper({ room, hasWords }: PaperProps) {
         />
         {hasWords && canBeBlank && (
           <BlankPaper
-            terms={named}
+            terms={written}
             pageWidth={room.pageWidth}
             pageHeight={room.pageHeight}
             isOff={showsWhole}
@@ -128,12 +130,12 @@ function RoomPaper({ room, hasWords }: PaperProps) {
       {hasWords && canBeBlank && (
         <div className="cluster sheet-controls">
           <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-          {named.length > 0 && (
+          {written.length > 0 && (
             <SavePicture
               picture={{
                 heading: `${people(total)} saw a resume for six seconds. This is what stuck.`,
                 foot: room.kind === "demo" ? "From memory. The resume is made up." : "Named from memory.",
-                terms: named,
+                terms: written,
                 pageWidth: room.pageWidth,
                 pageHeight: room.pageHeight,
               }}
@@ -158,7 +160,7 @@ function Outcome({ room }: { room: RoomView }) {
   return (
     <>
       {ranked.every((term) => term.named === 0) ? (
-        <p className="lede">Nobody named any of the terms in full.</p>
+        <p className="lede">Nobody named any of the terms we test in full.</p>
       ) : (
         <h2>Named from memory</h2>
       )}
@@ -185,6 +187,18 @@ function Outcome({ room }: { room: RoomView }) {
           </div>
         ))}
       </div>
+      {room.printed.length > 0 && (
+        <div className="stack stack--tight">
+          <h2>Other words from the page</h2>
+          <div className="cluster">
+            {room.printed.map(({ key, label }) => (
+              <Mark key={key} tone="untested">
+                {label}
+              </Mark>
+            ))}
+          </div>
+        </div>
+      )}
       {invented.length > 0 && (
         <div className="stack stack--tight">
           <h2>Named, and never on the page</h2>

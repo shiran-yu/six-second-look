@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/index.ts";
 
-const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what you remember?";
+const SHARE_TEXT = "Could you look at my resume for six seconds and tell me what you remember? It is easiest to read on a computer.";
 
 export interface LinksStepProps {
   slug: string;
@@ -110,7 +110,8 @@ export function LinksStep({ slug, ownerKey, isNewVersion, isExample, onResultsLi
           <h2>Or be the first reader yourself</h2>
           <p>
             This resume is made up, so nobody else is needed. Open the results, then take the look in a
-            second window beside them, and watch your own words arrive.
+            second window, beside them if there is room. Your words arrive in the results, and you
+            can play them back there.
           </p>
           <p>
             <a href={reviewLink} target="_blank" rel="noreferrer">

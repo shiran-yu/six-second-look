@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { FEWEST_ANSWERS_FOR_REVEAL } from "../look/words.ts";
-import { GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.ts";
+import { Button, GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.ts";
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
 import { BlankPaper } from "./BlankPaper.tsx";
 import { SavePicture } from "./SavePicture.tsx";
@@ -18,6 +18,8 @@ export interface MarkedPageProps {
   blanksSamples: boolean;
   linkedTermId: string | null;
   onLink: (termId: string | null) => void;
+  /** Given while the newest answer can be played back and is not open. */
+  onPlayLatest: (() => void) | undefined;
 }
 
 /**
@@ -32,6 +34,7 @@ export function MarkedPage({
   blanksSamples,
   linkedTermId,
   onLink,
+  onPlayLatest,
 }: MarkedPageProps) {
   // A visitor who has just placed a dot sees it at once.
   const [showGlances, setShowGlances] = useState(highlightAnswerId !== undefined);
@@ -205,6 +208,11 @@ export function MarkedPage({
                 pageHeight: results.pageHeight,
               }}
             />
+          )}
+          {onPlayLatest !== undefined && (
+            <Button variant="quiet" onClick={onPlayLatest}>
+              Play back the latest answer
+            </Button>
           )}
           {isWhole && glances.length > 0 && (
             <Switch

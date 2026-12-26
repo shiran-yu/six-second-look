@@ -44,7 +44,8 @@ export default function How() {
           <p>
             The score is the share of real terms a person remembered, minus the share of absent
             terms they gave. A term counts once, whether they named it from memory or tapped it. A
-            term they never scrolled to counts as not remembered, and the results say so.
+            term they never scrolled to counts as not remembered, unless they wrote it from memory,
+            and the results say so.
           </p>
           <p>
             Say someone remembers 4 of 7 real terms and gives 1 of 5 absent ones. That is 57 percent
@@ -78,8 +79,8 @@ export default function How() {
           <p>
             On a real person's page each browser gets one look, and the questions close 15 minutes
             after it. The same browser may start one more try within a minute, in case the picture
-            never arrived, but not after its first answer is in. A made-up resume can be looked at again, and only
-            the latest answer from a browser counts.
+            never arrived, but not once it has reached the first question. A made-up resume can be
+            looked at again, and only the latest answer from a browser counts.
           </p>
           <p>
             It cannot stop a screenshot, a second phone, or someone who asks for another look from a

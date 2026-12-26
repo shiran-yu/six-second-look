@@ -245,3 +245,30 @@ test("a closed room, an old one and one of a deleted page leave nothing, and a l
   }
   expect(await left(deleted.t)).toEqual([0, 0]);
 });
+
+test("a room sees the other words of a made-up page too", async () => {
+  const { t, host, join, start } = await withRoom("demo");
+  await t.run(async (ctx) => {
+    const resume = await ctx.db.query("resumes").first();
+    if (resume !== null) await ctx.db.patch("resumes", resume._id, { slug: "demo-3" });
+  });
+  const beginHere = async (reviewerKey: string) => {
+    const { code } = await host();
+    return await t.mutation(api.looks.begin, { slug: "demo-3", reviewerKey, roomCode: code });
+  };
+  await join("one");
+  await join("two");
+  await start();
+  for (const [key, words] of [["one", "a team of 26, choir"], ["two", "choir, a violin"]] as const) {
+    const { ticket } = await beginHere(key);
+    await openLook(t, ticket);
+    await untilClosed(t);
+    expect((await host()).printed.map(({ label }) => label)).toEqual(key === "one" ? [] : ["team of 26", "choir"]);
+    await t.mutation(api.looks.recall, { ticket, remembered: words });
+  }
+  expect((await host()).printed.map(({ label }) => label)).toEqual(["team of 26", "choir"]);
+  // A second look on the same phone starts empty.
+  await beginHere("one");
+  await beginHere("two");
+  expect((await host()).printed).toEqual([]);
+});

@@ -1,12 +1,12 @@
 // While a reader writes or says what they remember, the terms they name light up on a blank page in
-// front of the owner. The numbers of terms and of printed words are kept for that time, never what was written.
+// front of the owner. Until the answer is in, only the numbers of terms and printed words are kept.
 
 import { type Infer, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { litBy, lookByTicket, lookToAnswer, printedBy, printedValidator } from "./looks.ts";
+import { litBy, lookByTicket, lookToAnswer, printedBy } from "./looks.ts";
 import { termsOf } from "./results.ts";
-import { boxValidator, termKindValidator } from "./schema.ts";
+import { boxValidator, printedValidator, termKindValidator } from "./schema.ts";
 
 const MOST_READERS = 6; // shown at once
 const STILL_THERE_EVERY_MS = 20_000;
@@ -28,7 +28,7 @@ const litPageValidator = v.object({
   printed: v.array(printedValidator), // on a made-up page, its other words
 });
 
-/** The browser calls this about once a second while the first answer is being written. */
+/** Called about once a second while the first answer is being written. */
 export const write = mutation({
   args: { ticket: v.string(), words: v.string(), isSpeaking: v.optional(v.boolean()) },
   returns: v.null(),
@@ -43,7 +43,7 @@ export const write = mutation({
   },
 });
 
-/** For the owner: everyone whose look is over and whose answer is not in yet, first come first. */
+/** For the owner: everyone who is answering now, first come first. */
 export const forOwner = query({
   args: { ownerKey: v.string() },
   returns: v.array(litPageValidator),
@@ -65,7 +65,7 @@ export const forOwner = query({
   },
 });
 
-/** For /both, on an example only: a reader of a real page is not told which of their words are right. */
+/** For /both, on an example only: a reader of a real page is not told which words are right. */
 export const forExample = query({
   args: { ticket: v.string() },
   returns: v.union(v.null(), litPageValidator),

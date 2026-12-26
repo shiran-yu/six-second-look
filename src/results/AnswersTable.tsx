@@ -20,10 +20,19 @@ export interface AnswersTableProps extends Pick<ReplayProps, "page" | "imageUrl"
   answers: AnswerRow[];
   highlightAnswerId: string | undefined;
   showSamples: boolean;
+  playedId: string | null;
+  onPlay: (answerId: string) => void;
 }
 
-export function AnswersTable({ answers, highlightAnswerId, showSamples, page, imageUrl }: AnswersTableProps) {
-  const [playedId, setPlayedId] = useState<string | null>(null);
+export function AnswersTable({
+  answers,
+  highlightAnswerId,
+  showSamples,
+  playedId,
+  onPlay,
+  page,
+  imageUrl,
+}: AnswersTableProps) {
   // Rows that were not here when the page opened arrive with a short flash.
   const [answerIdsAtOpen] = useState(
     () => new Set<string>(answers.map((answer) => answer.answerId)),
@@ -79,7 +88,7 @@ export function AnswersTable({ answers, highlightAnswerId, showSamples, page, im
                       <td colSpan={5}>
                         <q>{answer.words}</q>
                         {canReplay(answer.arrivals) && playedId !== answer.answerId && (
-                          <Button variant="quiet" onClick={() => setPlayedId(answer.answerId)}>
+                          <Button variant="quiet" onClick={() => onPlay(answer.answerId)}>
                             Play it back
                           </Button>
                         )}

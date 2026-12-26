@@ -7,8 +7,9 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { enforceLimit } from "./limits.ts";
+import { printedBy } from "./looks.ts";
 import { termsOf } from "./results.ts";
-import { boxValidator, seatStageValidator, termKindValidator } from "./schema.ts";
+import { boxValidator, printedValidator, seatStageValidator, termKindValidator } from "./schema.ts";
 import { randomKey } from "../shared/randomKey.ts";
 
 const ROOM_LASTS_MS = 3 * 60 * 60_000;
@@ -128,6 +129,7 @@ export const forHost = query({
           named: v.number(), // people who named it from memory
         }),
       ),
+      printed: v.array(printedValidator), // other words of a made-up page that somebody wrote
     }),
   ),
   handler: async (ctx, { hostKey }) => {
@@ -152,6 +154,11 @@ export const forHost = query({
           termId: _id, label, kind, asked, box: box ?? null, named: namedBy(_id),
         }))
         .filter(({ kind, named }) => kind === "target" || named > 0),
+      printed: printedBy(
+        resume,
+        seats.flatMap(({ printed }) => printed ?? []),
+        terms.filter(({ _id, kind }) => kind !== "decoy" && namedBy(_id) > 0),
+      ),
     };
   },
 });
@@ -215,7 +222,7 @@ export async function seatToLookFrom(
   if (room.startedAt === undefined) throw new ConvexError("The host has not started yet.");
   const seat = await seatIn(ctx, room._id, reviewerKey);
   if (seat === null) throw new ConvexError("Reload the page to join the room.");
-  await ctx.db.patch("seats", seat._id, { stage: "waiting", termIds: [], hasBegun: true });
+  await ctx.db.patch("seats", seat._id, { stage: "waiting", termIds: [], printed: undefined, hasBegun: true });
   return seat; // as it was before
 }
 
@@ -223,7 +230,7 @@ export async function seatToLookFrom(
 export async function noteInRoom(
   ctx: MutationCtx,
   { seatId }: Doc<"looks">,
-  change: Partial<Pick<Doc<"seats">, "stage" | "termIds">>,
+  change: Partial<Pick<Doc<"seats">, "stage" | "termIds" | "printed">>,
 ): Promise<void> {
   if (seatId === undefined || (await ctx.db.get("seats", seatId)) === null) return;
   await ctx.db.patch("seats", seatId, change);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { verdictFor } from "../../shared/verdict.ts";
@@ -87,15 +87,8 @@ function DemoResults({ slug }: { slug: string }) {
 
 const READER_LEFT_AFTER_MS = 2 * 60_000; // nothing written for so long, and the sheet goes away
 
-interface LiveReadersProps {
-  ownerKey: string;
-  imageUrl: string | null;
-  /** Says what will happen here while nobody is answering. */
-  saysWhatComes: boolean;
-}
-
-/** One sheet for each person who is giving their first answer right now. */
-function LiveReaders({ ownerKey, imageUrl, saysWhatComes }: LiveReadersProps) {
+/** Whoever is giving their first answer right now. */
+function useReaders(ownerKey: string) {
   const pages = useQuery(api.live.forOwner, { ownerKey }) ?? [];
   const [now, setNow] = useState(() => Date.now());
   const isWatching = pages.length > 0;
@@ -107,7 +100,20 @@ function LiveReaders({ ownerKey, imageUrl, saysWhatComes }: LiveReadersProps) {
     return () => clearInterval(timer);
   }, [isWatching]);
 
-  const here = pages.filter((page) => now <= page.activeAt + READER_LEFT_AFTER_MS);
+  return pages.filter((page) => now <= page.activeAt + READER_LEFT_AFTER_MS);
+}
+
+type Readers = ReturnType<typeof useReaders>;
+
+interface LiveReadersProps {
+  readers: Readers;
+  imageUrl: string | null;
+  /** Says what will happen here while nobody is answering. */
+  saysWhatComes: boolean;
+}
+
+/** One sheet for each person who is giving their first answer right now. */
+function LiveReaders({ readers: here, imageUrl, saysWhatComes }: LiveReadersProps) {
   if (here.length === 0) {
     if (!saysWhatComes) return null;
     return (
@@ -149,6 +155,33 @@ function LiveReaders({ ownerKey, imageUrl, saysWhatComes }: LiveReadersProps) {
   );
 }
 
+/** On a phone what happens is under the edge of the screen, so a button at the bottom leads there. */
+function BelowTheEdge({ target, children }: { target: RefObject<HTMLDivElement | null>; children: string }) {
+  const [isBelow, setIsBelow] = useState(false);
+  useEffect(() => {
+    if (target.current === null) return;
+    const watcher = new IntersectionObserver(([entry]) => {
+      setIsBelow(entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top > 0);
+    }, { rootMargin: "0px 0px -160px 0px" });
+    watcher.observe(target.current);
+    return () => watcher.disconnect();
+  }, [target]);
+
+  if (!isBelow) return null;
+  return (
+    <div className="live-below">
+      <Button
+        onClick={() => {
+          target.current?.focus({ preventScroll: true });
+          target.current?.scrollIntoView({ block: "start" });
+        }}
+      >
+        {children}
+      </Button>
+    </div>
+  );
+}
+
 interface OwnerPageProps {
   results: ResultsData;
   ownerKey: string;
@@ -160,13 +193,18 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
   // Decided once, so the link does not move away while the owner is copying it.
   const [linkComesFirst] = useState(nobodyAnswered);
   const page = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const readers = useReaders(ownerKey);
+  const isAnswering = readers.some(({ isLocked }) => !isLocked);
   const showPage = () => {
     page.current?.focus({ preventScroll: true });
     page.current?.scrollIntoView({ block: "start" });
   };
   const script = verdictFor(results);
   const liveReaders = (
-    <LiveReaders ownerKey={ownerKey} imageUrl={results.imageUrl} saysWhatComes={linkComesFirst} />
+    <div ref={live} tabIndex={-1} role="group" aria-label="Right now">
+      <LiveReaders readers={readers} imageUrl={results.imageUrl} saysWhatComes={linkComesFirst} />
+    </div>
   );
   const newVersion = (
     <section className="stack">
@@ -226,6 +264,18 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
           next={nobodyAnswered ? undefined : newVersion}
         />
       </div>
+      {isAnswering ? (
+        <BelowTheEdge key="live" target={live}>
+          Someone is remembering your page
+        </BelowTheEdge>
+      ) : (
+        linkComesFirst &&
+        !nobodyAnswered && (
+          <BelowTheEdge key="page" target={page}>
+            See what stuck
+          </BelowTheEdge>
+        )
+      )}
       {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
       {nobodyAnswered && newVersion}
