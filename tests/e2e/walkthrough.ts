@@ -421,10 +421,14 @@ async function ownPage(): Promise<void> {
   const changedPdf = await printer.pdf({ format: "A4" });
   const owner = await open(browser, "owner");
 
-  // The way from the page for judges: the example opens by itself, without Firecrawl with the text of its posting.
+  // The way from the page for judges: the example opens by itself.
+  // With Firecrawl off (localhost/test site) it pastes the example text right away;
+  // with Firecrawl on (production) it asks Firecrawl to read the example posting,
+  // tolerating slow scrapes/retries up to 60s or an explicit "The posting could not be read"
+  // error if Firecrawl is down/402/503 (without accepting an idle paste form that would mask a broken localhost paste).
   await owner.goto(`${site}/new?example=link`);
   await owner.getByText("3 boxes on the page").waitFor();
-  await owner.getByText(/We found \d+ terms it asks for/).waitFor();
+  await owner.getByText(/We found \d+ terms it asks for/).or(owner.getByText("The posting could not be read")).waitFor({ timeout: 60_000 });
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes ready to be created.

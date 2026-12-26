@@ -16,7 +16,7 @@ No language model is involved. Terms come from word lists and rules in [`shared/
 
 With fewer than five answers the page gives counts only. From five on it adds the score out of 100, which is about the tested terms and not the whole page. The comparison of two versions adds percentages of people once both have five.
 
-From the first real answer on, your results page opens blank except for the terms someone remembered, enlarged near their places, and a switch shows the whole page. It stays whole when a remembered term has no known place on it, as on a photo or a scan. After a look at an example, the answers of others are shown under it from three real answers on. Before that there is only a link to them. That page opens blank except for what the samples and any real answers remembered, with the samples in grey.
+From the first real answer on, your results page opens blank except for the terms someone remembered, enlarged near their places, and a switch shows the whole page. It stays whole when a remembered term has no known place on it, as on a photo or a scan. After a look at an example, the answers of others can be opened under it from three real answers on. Before that there is only a link to them. That page opens blank except for what the samples and any real answers remembered, with the samples in grey.
 
 The three example resumes, their job postings and their sample answers are invented. Sample answers are labelled and never counted.
 

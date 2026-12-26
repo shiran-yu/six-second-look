@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-26T10:53:19Z
+- **Last updated:** 2026-12-26T16:40:00Z
 
 ## Partner evidence
 
@@ -49,11 +49,10 @@ came back as text in about 4 (`convex/assemblyai.ts`). Convex features: schema, 
 queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage.
 
 ### 2026-12-22 - 812f0f7: fair absent terms, and a second version
-A review of our own test found absent terms that were on the page in other words. An
-absent term is now of the same kind as the tested term it stands in for
-(`shared/terms.ts`, `shared/jobs.ts`). Clever guessing still scores about half, and we
-published every verdict (`tests/data/absent-terms.json`). "Test a new version" shows the
-counts of both versions side by side, live (`shared/compare.ts`, `convex/results.ts`).
+A review found absent terms hinted at by the page. Each absent term now matches its target's kind
+(`shared/terms.ts`, `shared/jobs.ts`). Clever guessing still scores about half; every verdict is
+in `tests/data/absent-terms.json`. "Test a new version" shows both versions side by side, live
+(`shared/compare.ts`, `convex/results.ts`).
 
 ### 2026-12-22 - fd932d1: cold reads, and real postings
 The server now sends no term before the first answer is stored; until then only the
@@ -63,11 +62,10 @@ readers had both marked. It now also reads the grammar of the lines (`shared/phr
 (`tests/data/real-postings.json`).
 
 ### 2026-12-23 - f5b005a: the owner watches a memory being written
-While a reader writes or speaks, the words go to a mutation about once a second. It stores
-which terms they name, never the words, and a live query lights them up on the owner's
-page (`convex/live.ts`, `src/results/LiveSheet.tsx`). Speech streams to AssemblyAI's EU
-servers with a token from `assemblyai.start` (`convex/assemblyai.ts`). `/both` shows
-reader and owner at once (`src/pages/BothSides.tsx`).
+While a reader writes or speaks, words go to a mutation about once a second; it stores only which
+terms were named, never the words, lighting them up live (`convex/live.ts`,
+`src/results/LiveSheet.tsx`). Speech streams to AssemblyAI EU with a token from `assemblyai.start`
+(`convex/assemblyai.ts`); `/both` shows both sides (`src/pages/BothSides.tsx`).
 
 ### 2026-12-23 - f8a74b8: a whole room looks at once
 `/room` opens a room, phones wait at `/r/<code>`, and one press by the host reaches all
@@ -82,25 +80,23 @@ remembered terms can be saved as a picture, drawn in the browser
 (`src/results/picture.ts`).
 
 ### 2026-12-23 - e3e9d1e: the link says what it did
-For any posting the owner now sees which terms of the test it asked for, and which it asks for
-in vain. Once Firecrawl is switched on, a posting read from a link also shows where it was read
-and when (`src/pages/New.tsx`, `convex/postings.ts`). A link with a long job number that lands on
-an address without it is refused, because closed jobs often redirect to the employer's list of
-jobs (tested against stand-ins). The results name
-the posting first (`src/results/TermLists.tsx`).
+Owners now see which tested terms a posting asked for and which are missing, plus where and when
+Firecrawl read it (`src/pages/New.tsx`, `convex/postings.ts`). A job-number link that redirects
+without that number is refused (tested on stand-ins). Results name the posting first
+(`src/results/TermLists.tsx`).
 
 ### 2026-12-23 - 87640fa: the live moment stands where the owner looks
-While somebody answers from memory, the owner's page now shows that above the results. On a wide
-screen it stands beside the review link when the page was opened before the first answer. The sheet there is the owner's own page: it loses its print, and each term lights up on
-the trace (`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`). On `/both` it stays an empty
-sheet, because the reader sits at the same screen.
+Live recall now sits above the results, or beside the review link on wide screens before the first
+answer. The owner's page loses its print and each term lights up on the trace
+(`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`); on `/both` it stays blank because the
+reader shares the screen.
 
 ### 2026-12-23 - 3c398a8: what to do with the answer
-`/before-and-after` shows a page tested, changed and tested again, with made-up answers and labelled
-so (`src/pages/BeforeAndAfter.tsx`). `/both` ends with the whole answer on both sides. With the
-made-up resume, one person can be owner and reader (`src/new/LinksStep.tsx`). Two faults fixed:
-the first term named waited for the sweep over the page, and a link read more than seven days ago
-was refused when no page could be read that day. Its old reading is used now (`convex/postings.ts`).
+`/before-and-after` shows a page tested, changed and tested again, with labelled made-up answers
+(`src/pages/BeforeAndAfter.tsx`). `/both` ends with the full answer on both sides; one person can
+be owner and reader on the made-up resume (`src/new/LinksStep.tsx`). Fixed: the first named term no
+longer waits for the sweep, and cached links older than seven days fall back cleanly when a fetch
+fails (`convex/postings.ts`).
 
 ### 2026-12-25 - a7f1539: postings are read from their links
 Firecrawl is on in the live app, which now runs on the production deployment. It read 11 of 12
@@ -147,3 +143,9 @@ in after 0.7 to 2.1 s, before it was 8 to 14 (`convex/rooms.ts`,
 On a laptop most tested terms of the example were below the edge of the window, so its page now fits
 the window (`src/look/look.css`). A host who is alone can send five practice readers into a room,
 always labelled as made up (`convex/rooms.ts`, `shared/demo/practice.ts`).
+
+### 2026-12-26 - 086321d: one-press Firecrawl, folded reveal and room caption
+Spoken answers walked in Chrome, Firefox and WebKit, the dead `/api/page?ticket=` path is gone,
+and the solo reveal ends on the visitor's own result (`convex/http.ts`, `src/look/DemoReveal.tsx`).
+The room screen captions its yellow marks, and `/judges` links to `/new?example=link` for a
+one-press Firecrawl tour (`src/pages/Room.tsx`, `src/pages/Judges.tsx`).

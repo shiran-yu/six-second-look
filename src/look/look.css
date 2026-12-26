@@ -362,7 +362,7 @@
 
 /* Questions */
 
-.look-focus:focus {
+.look-focus:focus:not(:focus-visible) {
   outline: none;
 }
 

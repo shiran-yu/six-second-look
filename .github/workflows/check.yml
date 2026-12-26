@@ -12,7 +12,7 @@ on:
         default: chromium
 concurrency:
   # Every push has a check of its own. Two walks of one site would get in each other's way.
-  group: check-${{ inputs.site || github.sha }}-${{ inputs.site && github.ref }}
+  group: check-${{ inputs.site || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read

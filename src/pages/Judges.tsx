@@ -57,7 +57,8 @@ export default function Judges() {
         <section className="stack">
           <h2>4. As the owner</h2>
           <p>
-            Press "Try it with a made-up resume" and create the test with one more press.
+            Open "Test a resume", press "Try it with a made-up resume", and create the test with one
+            more press.
             {readsLinks === true &&
               ' To see Firecrawl work, press "Let Firecrawl read a job": it reads a made-up posting from its link, and step 3 shows what the job asks for. The link of a real job works too.'}{" "}
             Or see a finished one: a page tested, changed and tested again. That example has made-up
@@ -67,14 +68,14 @@ export default function Judges() {
             <Button variant="quiet" to="/new">
               Test a resume
             </Button>
+            <Button variant="quiet" to="/before-and-after">
+              Before and after
+            </Button>
             {readsLinks === true && (
               <Button variant="quiet" to="/new?example=link">
                 Let Firecrawl read a job
               </Button>
             )}
-            <Button variant="quiet" to="/before-and-after">
-              Before and after
-            </Button>
           </div>
         </section>
 

@@ -171,6 +171,7 @@ export default function New() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
+  const [postingProblem, setPostingProblem] = useState<string | null>(null);
   const [covers, setCovers] = useState<Cover[]>([]);
   const [checked, setChecked] = useState(false);
   const [pastedResume, setPastedResume] = useState("");
@@ -187,7 +188,8 @@ export default function New() {
   const [resultsLinkCopied, setResultsLinkCopied] = useState(false);
   // The made-up resume and its posting, for visitors without a resume at hand.
   const [isExample, setIsExample] = useState(false);
-  const latestChoice = useRef<File | "example" | null>(null);
+  const latestLoad = useRef(0);
+  const didAutoOpen = useRef(false);
   const exampleHeading = useRef<HTMLHeadingElement>(null);
   const jobHeading = useRef<HTMLHeadingElement>(null);
 
@@ -220,24 +222,40 @@ export default function New() {
 
   // The button that was pressed is gone, so focus and the view move on to the next step.
   useEffect(() => {
-    if (isExample) (showsReading ? jobHeading : exampleHeading).current?.focus();
-  }, [isExample, showsReading]);
+    if (isExample) (showsReading && readsLinks ? jobHeading : exampleHeading).current?.focus();
+  }, [isExample, showsReading, readsLinks]);
 
   const openFile = async (choice: File | "example") => {
-    latestChoice.current = choice;
+    const loadId = ++latestLoad.current;
     setReading(true);
     setFileProblem(null);
+    setPostingProblem(null);
     try {
       const page = await readPage(choice === "example" ? await fetchExampleResume() : choice);
-      // Without its posting the example still opens, with the text of the posting in its field.
-      const examplePosting =
-        choice === "example"
-          ? await (showsReading && readsLinks
-              ? requestPosting({ guestKey: guestKey(), url: siteUrl("/made-up-posting.html") })
-              : pastePosting({ guestKey: guestKey(), text: EXAMPLE_POSTING })
-            ).catch(() => null)
-          : null;
-      if (latestChoice.current !== choice) return;
+      let examplePosting: { postingId: Id<"postings"> } | null = null;
+      let examplePostingProblem: string | null = null;
+      if (choice === "example") {
+        if (showsReading && readsLinks) {
+          try {
+            examplePosting = await requestPosting({
+              guestKey: guestKey(),
+              url: siteUrl("/made-up-posting.html"),
+            });
+          } catch (error) {
+            examplePostingProblem = problemSentence(
+              error,
+              "Could not ask Firecrawl to read the example posting.",
+            );
+          }
+        } else {
+          // Without its posting the example still opens, with the text of the posting in its field.
+          examplePosting = await pastePosting({
+            guestKey: guestKey(),
+            text: EXAMPLE_POSTING,
+          }).catch(() => null);
+        }
+      }
+      if (latestLoad.current !== loadId) return;
       setRead(page);
       setFileName(choice === "example" ? null : choice.name);
       setCovers(page.privateBoxes.map(newCover));
@@ -248,20 +266,31 @@ export default function New() {
       // The made-up posting does not belong to a visitor's own resume.
       if (isExample) choosePosting(undefined);
       if (examplePosting !== null) choosePosting(examplePosting.postingId);
+      setPostingProblem(examplePostingProblem);
     } catch (error) {
-      if (latestChoice.current !== choice) return;
+      if (latestLoad.current !== loadId) return;
       setFileProblem(
         error instanceof PageProblem
           ? error.message
           : "This file could not be opened. Try another copy of it.",
       );
     } finally {
-      if (latestChoice.current === choice) setReading(false);
+      if (latestLoad.current === loadId) setReading(false);
     }
   };
 
   useEffect(() => {
-    if (showsReading && created === null && linksEnabled !== undefined) void openFile("example");
+    if (
+      !showsReading ||
+      created !== null ||
+      linksEnabled === undefined ||
+      didAutoOpen.current ||
+      latestLoad.current > 0
+    ) {
+      return;
+    }
+    didAutoOpen.current = true;
+    void openFile("example");
   }, [linksEnabled]); // once, when it is known whether Firecrawl can read
 
   const changeCovers = (next: Cover[]) => {
@@ -273,6 +302,7 @@ export default function New() {
     // Giving up a posting that is still stored means another job. Adding a lost one again does not.
     if (postingWasKept) setIsOtherJob(true);
     setChosenPostingId(id);
+    setPostingProblem(null);
     setRoleTitle(null);
     setRemoved([]);
   };
@@ -379,6 +409,7 @@ export default function New() {
 
   const isPostingFailed = posting === null || posting?.status === "failed";
   const isPostingRead = postingId !== null && !isPostingFailed;
+  const isOpeningExample = showsReading && read === null && created === null && fileProblem === null;
 
   return (
     <Page title="Test your page" width="wide">
@@ -417,14 +448,16 @@ export default function New() {
 
         <section className="stack" inert={creating}>
           <h2>1. Your resume</h2>
-          <FileStep hasPage={read !== null} fileName={fileName} onFile={(file) => void openFile(file)} />
+          {!isOpeningExample && (
+            <FileStep hasPage={read !== null} fileName={fileName} onFile={(file) => void openFile(file)} />
+          )}
           {/* Not on a new version: made-up results would stand beside real ones. */}
-          {read === null && (previousKey === "" || earlier === null) && (
+          {read === null && !isOpeningExample && (previousKey === "" || earlier === null) && (
             <Button variant="quiet" busy={reading} onClick={() => void openFile("example")}>
               Try it with a made-up resume
             </Button>
           )}
-          {read === null && isNewVersion && (
+          {read === null && !isOpeningExample && isNewVersion && (
             <p className="muted">
               Trying it out?{" "}
               <a href="/made-up-resume-2.pdf" download>
@@ -432,7 +465,9 @@ export default function New() {
               </a>
             </p>
           )}
-          {reading && <p role="status">Opening the page.</p>}
+          {(reading || isOpeningExample) && (
+            <p role="status">{isOpeningExample ? "Opening the example." : "Opening the page."}</p>
+          )}
           {fileProblem !== null && <Notice tone="problem">{fileProblem}</Notice>}
         </section>
 
@@ -518,6 +553,9 @@ export default function New() {
                   The same link can be tried again ten minutes after it failed.
                 </Notice>
               )}
+              {readyPosting === null && postingProblem !== null && (
+                <Notice tone="problem">{postingProblem}</Notice>
+              )}
               {!isPostingRead && (
                 <>
                   <p>
@@ -597,7 +635,9 @@ export default function New() {
                     </p>
                   )}
                   <Button variant="quiet" onClick={() => changePosting(null)}>
-                    {readsLinks && isExample ? "Read a posting from its link" : "Use another posting"}
+                    {readsLinks && isExample && readyPosting.source === "pasted"
+                      ? "Read a posting from its link"
+                      : "Use another posting"}
                   </Button>
                 </>
               )}
