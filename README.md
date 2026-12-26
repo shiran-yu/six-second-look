@@ -9,7 +9,7 @@
 **[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 104 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
-- **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload.
+- **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload. If you were not there, play the answer back: each term lands again, in the order it came to mind.
 - **People do the measuring.** No language model rates your resume. Readers answer from memory first. Then terms that were never on the page catch careless tapping, though [not clever guessing](LIMITS.md).
 - **A whole room at once.** One press reaches every phone through one live query. With 60 clients on one computer, all had the page within 0.4 seconds of each other.
 
@@ -56,7 +56,7 @@ Four Convex components, each with one job:
 1. The button on a review link gives the reviewer a ticket, and the browser asks `/api/glimpse` for the page image with it.
 2. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image. Any later request with that ticket gets `410 Gone`, also after a reload.
 3. The browser shows the page for six seconds from the moment it appears. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-4. The reviewer writes or says what they remember. On a real page and on `/both` the browser sends the words about once a second meanwhile, and the server keeps only which terms they name (on an example also which other printed words), for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
+4. The reviewer writes or says what they remember. On a real page and on `/both` the browser sends the words about once a second meanwhile, and the server keeps only which terms they name and when (on an example also which other printed words), for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 5. The first answer is locked (`looks.recall`). Only then does the server send the jobs and the terms to choose from. The whole answer is accepted once, within 15 minutes.
 
 The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not after its first answer is in. The server does not check whether the image arrived. The example resumes can be looked at again, and a new answer replaces the earlier one.
