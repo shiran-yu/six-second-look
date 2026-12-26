@@ -4,7 +4,7 @@
 
 - **It has not been tried with job seekers or recruiters.** There are no user numbers because there are none to give.
 - **A clever guesser scores well.** Two AI readers who never saw the page averaged 62 and 53 out of 100 on 12 invented resumes. The score catches careless tapping only. What a person named from memory, before they saw the list, says more, and the results show it separately. We have not measured how people guess.
-- **The posting reader misses about half.** On 32 real postings it had not seen, its first run found 52% of the terms that two AI readers both marked. Of the terms it found, 73% were marked by at least one of them. The rules have been repaired since, and the current version is not measured here. No person marked the postings. The links and all the marks are in `tests/data/real-postings.json`.
+- **The posting reader misses about half.** On 32 real postings it had not seen, its first run found 52% of the terms that two AI readers both marked. Of the terms it found, 73% were marked by at least one of them. The rules have been repaired since. On 2026-12-26 the current version read 31 of these postings again (the 32nd site refuses readers) and found 52%, with 74% marked by at least one. The repairs did not change that. Letting Firecrawl's own model list the requirements as well gave 56% and 67%, so the app does not do that. No person marked the postings. The links and all the marks are in `tests/data/real-postings.json`.
 - **It cannot stop a screenshot, a second phone or a second browser.** The server hands the page out once per ticket. A new browser is a new person to it.
 - **Few answers mean little.** With fewer than five, the app shows counts and no percentages.
 
