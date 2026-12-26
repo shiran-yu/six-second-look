@@ -1,0 +1,234 @@
+/* The two people of the first screen. Every rule describes the end, which is all that is shown without motion. */
+
+.scene {
+  --scene-light: #a3bdb2;
+  --scene-mid: #7da293;
+  --scene-deep: #2f6a57;
+  --scene-skin: #dbe6e0;
+  --scene-tan: #c6d7ce;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.scene-light {
+  fill: var(--scene-light);
+}
+
+.scene-mid {
+  fill: var(--scene-mid);
+}
+
+.scene-deep {
+  fill: var(--scene-deep);
+}
+
+.scene-skin {
+  fill: var(--scene-skin);
+}
+
+.scene-tan {
+  fill: var(--scene-tan);
+}
+
+.scene-ink,
+.scene-print {
+  fill: var(--paper-ink);
+}
+
+.scene-paper {
+  fill: var(--paper);
+}
+
+.scene-trace {
+  fill: rgb(20 23 26 / 0.09);
+}
+
+.scene-line {
+  fill: none;
+  stroke: var(--paper-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.scene-finger-gaps {
+  fill: none;
+  stroke: var(--scene-mid);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.scene-said path {
+  fill: var(--highlight);
+}
+
+.scene-said text {
+  fill: var(--paper-ink);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.scene--small .scene-said text {
+  font-size: 43px;
+}
+
+/* 1. The printed page is pulled away at 1.8 s, and leaves a blank one. */
+
+.scene-print {
+  transform: translateY(1300px);
+  animation: scene-print 320ms cubic-bezier(0.6, 0, 0.9, 0.6) 1800ms backwards;
+}
+
+/* Its edge shows while it passes over the blank one. */
+.scene-print .scene-paper {
+  stroke: var(--paper-line);
+  stroke-width: 3;
+}
+
+@keyframes scene-print {
+  from {
+    transform: none;
+  }
+}
+
+/* The reader's eye goes down the page. */
+.scene-reads {
+  animation: scene-reads 1400ms steps(5) 300ms backwards;
+}
+
+@keyframes scene-reads {
+  from {
+    transform: translateY(-9px);
+  }
+}
+
+/* 2. The eyes close at 2.2 s, and the mouth opens at 2.7 s. */
+
+.scene-until-look,
+.scene-until-words,
+.scene-until-mark {
+  opacity: 0;
+  animation: scene-until 1ms linear 2200ms backwards;
+}
+
+.scene-until-words {
+  animation-delay: 2700ms;
+}
+
+.scene-from-look,
+.scene-from-words,
+.scene-from-mark {
+  animation: scene-from 1ms linear 2200ms backwards;
+}
+
+.scene-from-words {
+  animation-delay: 2700ms;
+}
+
+@keyframes scene-until {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes scene-from {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 3. Each term comes out of the mouth and lands on the page: at 2.7, 3.6 and 4.5 s. */
+
+.scene-said {
+  --said-at: 2700ms;
+}
+
+.scene-said + .scene-said {
+  --said-at: 3600ms;
+}
+
+.scene-said + .scene-said + .scene-said {
+  --said-at: 4500ms;
+}
+
+.scene-said path {
+  transform-origin: 145px 305px;
+  animation: scene-said 380ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--said-at) backwards;
+}
+
+.scene-said text {
+  animation: scene-from 160ms linear calc(var(--said-at) + 240ms) backwards;
+}
+
+@keyframes scene-said {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* 4. The owner looks from mark to mark, and smiles. */
+
+.scene-until-mark,
+.scene-from-mark {
+  animation-delay: 3100ms;
+}
+
+.scene-perks-up {
+  animation: scene-perks-up 300ms ease-out 3050ms backwards;
+}
+
+@keyframes scene-perks-up {
+  from {
+    transform: translateY(9px);
+  }
+}
+
+.scene-brow {
+  animation: scene-brow 2300ms ease-out 3050ms backwards;
+}
+
+@keyframes scene-brow {
+  0% {
+    transform: translateY(6px);
+  }
+  12%,
+  32%,
+  54%,
+  74%,
+  100% {
+    transform: none;
+  }
+  43%,
+  85% {
+    transform: translateY(-5px);
+  }
+}
+
+.scene-follows {
+  animation: scene-follows 2300ms ease-out 2900ms backwards;
+}
+
+@keyframes scene-follows {
+  0% {
+    transform: translate(2px, -4px);
+  }
+  12%,
+  36% {
+    transform: translate(3px, -7px);
+  }
+  48%,
+  78% {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* Waits until it is on the screen. */
+.scene-waits .scene * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-waits .scene * {
+    animation-play-state: running;
+  }
+}

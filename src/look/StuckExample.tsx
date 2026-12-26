@@ -1,23 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BlankPaper } from "../results/BlankPaper.tsx";
-import type { StuckLabel } from "../results/StuckLabels.tsx";
-import { Link, Sheet } from "../ui/index.ts";
-
-const A4 = { pageWidth: 595, pageHeight: 842 };
-
-// Made up, and from another trade than the examples, so it gives nothing of them away.
-const TERMS: readonly StuckLabel[] = [
-  { id: "teacher", label: "Teacher", box: { x: 0.12, y: 0.2, width: 0.2, height: 0.02 }, strength: 1 },
-  { id: "year", label: "Year 5", box: { x: 0.24, y: 0.45, width: 0.1, height: 0.02 }, strength: 1 },
-  { id: "choir", label: "school choir", box: { x: 0.14, y: 0.68, width: 0.2, height: 0.02 }, strength: 1 },
-];
-
-// What a reader says of that page, word by word, and the term that is named in full with the word.
-const SPOKEN: readonly (readonly [word: string, termId?: string])[] = [
-  ["\u201cTeacher,", "teacher"], ["Year"], ["5,", "year"], ["school"], ["choir.\u201d", "choir"],
-];
-const FIRST_WORD_AFTER_MS = 2_000; // when the print is gone, see blank.css
-const NEXT_WORD_AFTER_MS = 420;
+import { Link } from "../ui/index.ts";
+import { StuckScene } from "./StuckScene.tsx";
 
 // Lines of print without letters: where each starts and ends, in points of the page.
 const LINES: readonly (readonly [y: number, from: number, to: number, height?: number])[] = [
@@ -29,20 +12,16 @@ const LINES: readonly (readonly [y: number, from: number, to: number, height?: n
   [556, 60, 150, 9], [578, 60, 480], [594, 60, 515], [610, 60, 280],
   [646, 60, 185, 9], [668, 60, 440], [684, 60, 505], [700, 60, 330],
 ];
+const PRINT = LINES.map(([y, from, to, height = 6]) => (
+  <rect key={y} x={from} y={y} width={to - from} height={height} />
+));
 
-function Print() {
-  return (
-    <svg className="look-example__print" viewBox="0 0 595 842" aria-hidden="true">
-      {LINES.map(([y, from, to, height = 6]) => (
-        <rect key={y} x={from} y={y} width={to - from} height={height} />
-      ))}
-    </svg>
-  );
-}
+// Keeps the lines of the captions whole.
+const NBSP = "\u00a0";
 
-/** What the visitor will get: a page without its print, on which each term lights up as somebody names it. */
+/** What the visitor will get, as a picture: what one person says from memory lights up for another. */
 export function StuckExample() {
-  // On a phone the example is below the first screen, so its print goes when it is seen.
+  // On a phone the large picture is below the first screen, so it starts when it is seen.
   const figure = useRef<HTMLElement>(null);
   const [isSeen, setIsSeen] = useState(() => !("IntersectionObserver" in window));
   useEffect(() => {
@@ -57,42 +36,21 @@ export function StuckExample() {
     return () => observer.disconnect();
   }, [isSeen]);
 
-  // Without motion everything is said at once.
-  const [wordCount, setWordCount] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? SPOKEN.length : 0,
-  );
-  useEffect(() => {
-    if (!isSeen || wordCount === SPOKEN.length) return;
-    const timer = setTimeout(
-      () => setWordCount(wordCount + 1),
-      wordCount === 0 ? FIRST_WORD_AFTER_MS : NEXT_WORD_AFTER_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [isSeen, wordCount]);
-  const named = SPOKEN.slice(0, wordCount).map(([, termId]) => termId);
-  const terms = TERMS.filter((term) => named.includes(term.id));
-
   return (
-    <figure ref={figure} className="look-example stack">
-      <Sheet {...A4}>
-        <Print />
-        {isSeen && <BlankPaper {...A4} terms={terms} size={0.072} isOff={false} />}
-      </Sheet>
-      <figcaption>
-        <span className="visually-hidden">{SPOKEN.map(([word]) => word).join(" ")}</span>
-        {/* The words to come keep their place, so nothing moves. */}
-        <span className="look-example__words" aria-hidden="true">
-          {SPOKEN.map(([word], index) => (
-            <span key={word} style={index < wordCount ? undefined : { visibility: "hidden" }}>
-              {word}{" "}
-            </span>
-          ))}
-        </span>
-        A reader says it. The resume's owner sees it.
-      </figcaption>
-      <p>
-        <Link to="/both">Watch what the owner sees</Link>
-      </p>
-    </figure>
+    <>
+      <div className="look-example-small">
+        <StuckScene isSmall print={PRINT} />
+      </div>
+      <figure ref={figure} className={`look-example${isSeen ? "" : " scene-waits"}`}>
+        <StuckScene print={PRINT} />
+        <figcaption className="look-example__captions">
+          <span>After{NBSP}six{NBSP}seconds, the recruiter says what{NBSP}stuck.</span>{" "}
+          <span>The{NBSP}resume's{NBSP}owner sees{NBSP}it{NBSP}live.</span>
+        </figcaption>
+        <p className="look-example__link">
+          <Link to="/both">Watch what the owner sees</Link>
+        </p>
+      </figure>
+    </>
   );
 }

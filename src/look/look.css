@@ -1,8 +1,11 @@
 /* The blank paper fits the screen, so its button is in view. It grows when the text is large. */
 
-.look-desk {
+.page {
   --cover-reserve: 11rem;
   --paper-width: max(16rem, calc((100vh - var(--cover-reserve)) * 210 / 297));
+}
+
+.look-desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
@@ -11,7 +14,7 @@
 }
 
 @supports (height: 100dvh) {
-  .look-desk {
+  .page {
     --paper-width: max(16rem, calc((100dvh - var(--cover-reserve)) * 210 / 297));
   }
 }
@@ -25,42 +28,121 @@
 
 /* The links under the paper are in view too. */
 @media (min-width: 56rem) and (min-height: 50rem) {
-  .look-desk {
+  .page {
     --cover-reserve: 14.5rem;
   }
 }
 
-.look-example {
-  width: 14rem;
-  margin-inline: auto;
+.look-desk:has(.look-example) {
+  position: relative;
+}
+
+.look-example__captions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
   font-size: var(--size-small);
-}
-
-.look-example__words {
-  display: block;
   font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
-.look-example__print {
+/* Keeps "The resume's owner" on one line under a picture of 18rem. */
+@media (max-width: 22rem), (max-height: 36rem) and (min-width: 26rem) {
+  .look-example__captions {
+    font-size: 0.875rem;
+  }
+}
+
+.look-example .scene {
+  aspect-ratio: 600 / 585;
+}
+
+.look-example__link {
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+/* On a phone the faces fill the corner beside the ring, so the first screen has them too. */
+.look-example-small {
   position: absolute;
-  inset: 0;
-  fill: var(--paper-ink);
+  top: 0;
+  right: 0;
+  width: min(84% - 5rem, 22rem);
+  background: var(--desk);
 }
 
-/* Wide enough for two papers of one size: the look, and what comes back. */
+/* Not display: none, which would play it again when the phone is turned back. */
+@media (min-width: 56rem), (max-height: 36rem) and (min-width: 26rem) {
+  .look-example-small {
+    visibility: hidden;
+  }
+}
+
+/* On a low screen the large picture is seen whole. */
+@media (max-height: 36rem) and (min-width: 26rem) {
+  .look-example {
+    width: min(100%, max(18rem, calc((100dvh - 7rem) * 600 / 585)));
+    margin-inline: auto;
+  }
+}
+
+/* Wide enough for the paper and the picture, which are of one height and stand in the middle of the window. */
 @media (min-width: 56rem) and (min-height: 36.01rem) {
+  /* The name at the top and the links at the foot start where the paper starts. */
+  .page:has(.look-example) {
+    --room: calc(100vw - 2 * var(--gutter) - var(--space-6));
+    --sheet-width: min(var(--paper-width), 31.5rem, var(--room) / 2.25);
+    --page-column: calc(var(--sheet-width) * 2.45 + var(--space-6) + 2 * var(--gutter));
+  }
+
   .look-desk:has(.look-example) {
-    grid-template-columns: repeat(2, minmax(0, var(--paper-width)));
+    grid-template-columns: var(--sheet-width) min(var(--sheet-width) * 1.45, var(--room) - var(--sheet-width));
+    grid-template-rows: auto auto;
     justify-content: center;
-    gap: var(--space-6);
+    gap: var(--space-5) var(--space-6);
     width: 100%;
   }
 
+  .look-desk:has(.look-example) .look-desk__main {
+    display: contents;
+  }
+
   .look-example {
-    align-self: start;
-    width: 100%;
-    font-size: inherit;
-    text-align: center;
+    position: relative;
+    display: grid;
+    grid-area: 1 / 2 / span 2;
+    grid-template-rows: subgrid;
+  }
+
+  /* As high as the paper. In a narrow window there is more wall above the heads. */
+  .look-example .scene {
+    height: 0;
+    min-height: 100%;
+  }
+
+  /* Above the heads, each on its own side. */
+  .look-example__captions {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    gap: 1.333%;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .look-example__link {
+    margin-top: var(--space-2); /* on one line with the button at the left */
+  }
+
+  .look-example__captions span {
+    padding: 0.85em 0 0 0.9em;
+    font-size: 3.5cqw;
+  }
+
+  .look-example__captions span:first-child {
+    color: var(--paper-ink);
   }
 }
 
@@ -103,7 +185,14 @@
   margin-top: 0.35em;
 }
 
-/* On a low screen the words still fit the paper, so that both papers keep one size. */
+/* Air between the small picture and the words. A short phone needs the room for the button. */
+@media (max-width: 55.99rem) and (min-height: 36.01rem) {
+  .look-desk:has(.look-example) .look-cover__line {
+    margin-top: 0.375rem;
+  }
+}
+
+/* On a low screen the words still fit the paper, so that it and the picture keep their size. */
 @media (min-width: 56rem) and (min-height: 36.01rem) and (max-height: 60rem) {
   .look-desk:has(.look-example) .look-cover {
     gap: var(--space-3);
@@ -124,6 +213,7 @@
 
 .look-cover__note {
   font-size: 0.9375rem;
+  text-wrap: pretty;
 }
 
 /* Looks like a link, so that the one large button stays the way to start. */

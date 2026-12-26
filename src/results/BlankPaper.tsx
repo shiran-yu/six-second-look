@@ -8,14 +8,12 @@ const SIZE_ON_BLANK = 0.056;
 const SWEEP_IS_OVER_AFTER_MS = 2_600; // see blank.css
 
 export interface BlankPaperProps extends Omit<StuckLabelsProps, "size"> {
-  /** The letters, as a share of the sheet's width. */
-  size?: number;
   /** The whole page shows through. */
   isOff: boolean;
 }
 
 /** A child of Sheet, over the page and its marks: white paper with a trace of the print and the remembered terms. */
-export function BlankPaper({ isOff, size = SIZE_ON_BLANK, ...labels }: BlankPaperProps) {
+export function BlankPaper({ isOff, ...labels }: BlankPaperProps) {
   // Paper that starts empty has no words to hold back, so the first one shows at once.
   const [isFirst, setIsFirst] = useState(labels.terms.length > 0);
   useEffect(() => {
@@ -29,7 +27,7 @@ export function BlankPaper({ isOff, size = SIZE_ON_BLANK, ...labels }: BlankPape
       role="group"
       aria-label="The page, blank except for the terms that were remembered"
     >
-      <StuckLabels {...labels} size={size} />
+      <StuckLabels {...labels} size={SIZE_ON_BLANK} />
     </div>
   );
 }
