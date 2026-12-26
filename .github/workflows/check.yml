@@ -11,7 +11,8 @@ on:
         description: chromium, firefox or webkit
         default: chromium
 concurrency:
-  group: check-${{ github.ref }}-${{ inputs.site }}
+  # Every push has a check of its own. Two walks of one site would get in each other's way.
+  group: check-${{ inputs.site || github.sha }}-${{ inputs.site && github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
