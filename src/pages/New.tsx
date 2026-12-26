@@ -192,7 +192,10 @@ export default function New() {
   const jobHeading = useRef<HTMLHeadingElement>(null);
 
   // The results key of the version before. It comes after the #, as on the results page.
-  const previousKey = useLocation().hash.slice(1);
+  const { hash, search } = useLocation();
+  const previousKey = hash.slice(1);
+  // From the page for judges: the example opens by itself, and Firecrawl reads its posting.
+  const [showsReading] = useState(new URLSearchParams(search).get("example") === "link");
   const readsLinks = useQuery(api.postings.enabled, {}) === true;
   const earlier = useQuery(
     api.resumes.forNextVersion,
@@ -204,6 +207,7 @@ export default function New() {
   const posting = useQuery(api.postings.get, postingId === null ? "skip" : { postingId });
   const createResume = useMutation(api.resumes.create);
   const pastePosting = useMutation(api.postings.paste);
+  const requestPosting = useMutation(api.postings.request);
 
   const nothingToLose = created === null ? read === null || isExample : resultsLinkCopied;
   useLeaveWarning(nothingToLose ? null : created === null ? UNSAVED_WORK : UNSAVED_LINK);
@@ -215,8 +219,8 @@ export default function New() {
 
   // The button that was pressed is gone, so focus and the view move on to the next step.
   useEffect(() => {
-    if (isExample) exampleHeading.current?.focus();
-  }, [isExample]);
+    if (isExample) (showsReading ? jobHeading : exampleHeading).current?.focus();
+  }, [isExample, showsReading]);
 
   const openFile = async (choice: File | "example") => {
     latestChoice.current = choice;
@@ -227,7 +231,10 @@ export default function New() {
       // Without its posting the example still opens, with the text of the posting in its field.
       const examplePosting =
         choice === "example"
-          ? await pastePosting({ guestKey: guestKey(), text: EXAMPLE_POSTING }).catch(() => null)
+          ? await (showsReading
+              ? requestPosting({ guestKey: guestKey(), url: siteUrl("/made-up-posting.html") })
+              : pastePosting({ guestKey: guestKey(), text: EXAMPLE_POSTING })
+            ).catch(() => null)
           : null;
       if (latestChoice.current !== choice) return;
       setRead(page);
@@ -251,6 +258,10 @@ export default function New() {
       if (latestChoice.current === choice) setReading(false);
     }
   };
+
+  useEffect(() => {
+    if (showsReading && created === null) void openFile("example");
+  }, []); // once, when the page opens
 
   const changeCovers = (next: Cover[]) => {
     setCovers(next);

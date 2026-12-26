@@ -420,6 +420,11 @@ async function ownPage(): Promise<void> {
   await printer.setContent(RESUME.replace("moved bookkeeping to Xero", "Power BI"));
   const changedPdf = await printer.pdf({ format: "A4" });
   const owner = await open(browser, "owner");
+
+  // The way from the page for judges: the example opens by itself. Without Firecrawl the text can be used.
+  await owner.goto(`${site}/new?example=link`);
+  await owner.getByText("3 boxes on the page").waitFor();
+  await owner.getByText(/Read by Firecrawl from/).or(owner.getByRole("button", { name: "Use this text" })).waitFor();
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes ready to be created.
