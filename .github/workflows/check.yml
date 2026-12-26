@@ -29,7 +29,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install chromium-headless-shell
       - if: ${{ inputs.browser != 'chromium' }}
-        run: npx playwright-core install --with-deps "$BROWSER"
+        run: |
+          npx playwright-core install --with-deps "$BROWSER"
+          # Without a sound card these browsers play nothing, and nobody can speak.
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink
         env:
           BROWSER: ${{ inputs.browser }}
       - run: node tests/e2e/walkthrough.ts "$SITE"

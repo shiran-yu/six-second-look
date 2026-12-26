@@ -50,7 +50,7 @@ function speakInstead(recording: string): void {
     voice.buffer = await sound.decodeAudioData(Uint8Array.from(atob(recording), (byte) => byte.charCodeAt(0)).buffer);
     const microphone = sound.createMediaStreamDestination();
     voice.connect(microphone);
-    await sound.resume();
+    void sound.resume();
     voice.start();
     return microphone.stream;
   };
@@ -126,7 +126,9 @@ async function look(
     whileWriting,
   }: { speaks?: boolean; unpicked?: string; reader?: Page | Frame; whileWriting?: () => Promise<void> } = {},
 ): Promise<number> {
-  if (speaks) {
+  // Safari's engine lets a page make sound only after a press, or while a real microphone is on.
+  const opensByItself = speaks && browserName !== "webkit";
+  if (opensByItself) {
     await reader.getByRole("button", { name: "Answer the first question by voice" }).click();
     await reader.getByRole("button", { name: "Agree and start" }).waitFor();
     await picture(page, `${name}-voice-start`);
@@ -143,7 +145,11 @@ async function look(
   const seconds = (Date.now() - shownAt) / 1000;
 
   if (speaks) {
-    // Agreed before the look, so the microphone opens by itself.
+    // Agreed before the look, the microphone opens by itself.
+    if (!opensByItself) {
+      await reader.getByRole("button", { name: "Say it out loud" }).click();
+      await reader.getByRole("button", { name: "Agree and speak" }).click();
+    }
     await speak(page, name, "");
   } else {
     await reader.getByLabel("What do you remember?").fill(words);
