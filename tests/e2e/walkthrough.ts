@@ -44,7 +44,8 @@ const SPOKEN = fileURLToPath(new URL("../data/spoken-answer.wav", import.meta.ur
 /** Only Chromium can play a file as its microphone. Elsewhere this stream takes the microphone's place. */
 function speakInstead(recording: string): void {
   if (!("mediaDevices" in navigator)) return;
-  navigator.mediaDevices.getUserMedia = async () => {
+  // On the prototype, because WebKit forgets what is set on navigator.mediaDevices itself.
+  MediaDevices.prototype.getUserMedia = async () => {
     const sound = new AudioContext();
     const voice = sound.createBufferSource();
     voice.buffer = await sound.decodeAudioData(Uint8Array.from(atob(recording), (byte) => byte.charCodeAt(0)).buffer);

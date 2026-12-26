@@ -132,7 +132,7 @@ npm run test:e2e -- http://localhost:5173   # walks the whole running app in Chr
 node tests/e2e/room.ts https://<deployment>.convex.site   # 60 clients in one room
 ```
 
-The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. With `BROWSER=webkit` or `BROWSER=firefox` the same walk runs in the engine of Safari or in Firefox, typed only. GitHub Actions runs the type check, both sets of tests and this walk on every push to `main`, against a Convex backend on the same machine.
+The browser test needs `npx playwright-core install chromium-headless-shell` once. It creates a page from an invented resume, answers it as a friend on a phone, waits for the answer to appear live, tests a new version of it, and deletes both. With `BROWSER=webkit` or `BROWSER=firefox` the same walk runs in the engine of Safari or in Firefox. GitHub Actions runs the type check, both sets of tests and this walk on every push to `main`, against a Convex backend on the same machine.
 
 `demo:build` refuses to write a page if a marked term is not under its box, or if a decoy is anywhere on the page. The unit tests run the same check, and fail when the written pages no longer match the script.
 
