@@ -421,10 +421,10 @@ async function ownPage(): Promise<void> {
   const changedPdf = await printer.pdf({ format: "A4" });
   const owner = await open(browser, "owner");
 
-  // The way from the page for judges: the example opens by itself. Without Firecrawl the text can be used.
+  // The way from the page for judges: the example opens by itself, without Firecrawl with the text of its posting.
   await owner.goto(`${site}/new?example=link`);
   await owner.getByText("3 boxes on the page").waitFor();
-  await owner.getByText(/Read by Firecrawl from/).or(owner.getByRole("button", { name: "Use this text" })).waitFor();
+  await owner.getByText(/We found \d+ terms it asks for/).waitFor();
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes ready to be created.
@@ -840,6 +840,6 @@ await browser.close();
 await chromiumBrowser.close();
 for (const outcome of outcomes) if (outcome.status === "rejected") console.error(outcome.reason);
 if (problems.length > 0) {
-  console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}\nDownloads that stopped:\n${lostFiles.join("\n")}`);
+  console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}\nDownloads that stopped:\n${[...new Set(lostFiles)].join("\n")}`);
 }
 if (problems.length > 0 || outcomes.some((outcome) => outcome.status === "rejected")) process.exit(1);

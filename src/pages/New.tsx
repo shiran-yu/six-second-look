@@ -196,7 +196,8 @@ export default function New() {
   const previousKey = hash.slice(1);
   // From the page for judges: the example opens by itself, and Firecrawl reads its posting.
   const [showsReading] = useState(new URLSearchParams(search).get("example") === "link");
-  const readsLinks = useQuery(api.postings.enabled, {}) === true;
+  const linksEnabled = useQuery(api.postings.enabled, {});
+  const readsLinks = linksEnabled === true;
   const earlier = useQuery(
     api.resumes.forNextVersion,
     previousKey === "" ? "skip" : { ownerKey: previousKey },
@@ -231,7 +232,7 @@ export default function New() {
       // Without its posting the example still opens, with the text of the posting in its field.
       const examplePosting =
         choice === "example"
-          ? await (showsReading
+          ? await (showsReading && readsLinks
               ? requestPosting({ guestKey: guestKey(), url: siteUrl("/made-up-posting.html") })
               : pastePosting({ guestKey: guestKey(), text: EXAMPLE_POSTING })
             ).catch(() => null)
@@ -260,8 +261,8 @@ export default function New() {
   };
 
   useEffect(() => {
-    if (showsReading && created === null) void openFile("example");
-  }, []); // once, when the page opens
+    if (showsReading && created === null && linksEnabled !== undefined) void openFile("example");
+  }, [linksEnabled]); // once, when it is known whether Firecrawl can read
 
   const changeCovers = (next: Cover[]) => {
     setCovers(next);
