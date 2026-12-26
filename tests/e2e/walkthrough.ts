@@ -58,9 +58,11 @@ function speakInstead(recording: string): void {
 }
 
 const problems: string[] = [];
+const lostFiles: string[] = []; // told only beside a problem, because leaving a page also stops its downloads
 
 function watch(page: Page, name: string): void {
   page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
+  page.on("requestfailed", (request) => lostFiles.push(`${name}: ${request.failure()?.errorText} ${request.url()}`));
   page.on("console", (message) => {
     // "/both" asks for a page a second time on purpose, and the browser logs the 410 as an error.
     const isRefusal =
@@ -826,5 +828,7 @@ const outcomes = await Promise.allSettled([
 await browser.close();
 await chromiumBrowser.close();
 for (const outcome of outcomes) if (outcome.status === "rejected") console.error(outcome.reason);
-if (problems.length > 0) console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}`);
+if (problems.length > 0) {
+  console.error(`Browser errors:\n${[...new Set(problems)].join("\n")}\nDownloads that stopped:\n${lostFiles.join("\n")}`);
+}
 if (problems.length > 0 || outcomes.some((outcome) => outcome.status === "rejected")) process.exit(1);
