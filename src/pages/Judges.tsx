@@ -36,9 +36,9 @@ export default function Judges() {
           <h2>2. Can you get the page twice?</h2>
           {slug !== undefined && <Race slug={slug} />}
           <p>
-            Handing the page out and marking the ticket as used are one Convex transaction. A
-            scheduled function then closes the look, whether or not the browser is still there. The
-            code is in <a href={code("convex/looks.ts")}>convex/looks.ts</a>.
+            Checking the ticket and marking it as used are one Convex transaction, so only one
+            request can find it unused. A scheduled function then closes the look, whether or not
+            the browser is still there. The code is in <a href={code("convex/looks.ts")}>convex/looks.ts</a>.
           </p>
         </section>
 

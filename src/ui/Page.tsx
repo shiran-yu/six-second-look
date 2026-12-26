@@ -35,8 +35,9 @@ export function Page({ title, width = "text", minimal = false, tagline, children
         {children}
       </main>
       {!minimal && !isFramed && (
-        <footer className="page__footer">
-          <Link to="/how">How it works</Link> <Link to="/judges">For judges</Link>
+        <footer className="page__footer cluster">
+          <Link to="/how">How it works</Link>
+          <Link to="/judges">For judges</Link>
         </footer>
       )}
     </div>

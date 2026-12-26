@@ -1,10 +1,10 @@
 /* One place for each request, filled in the order the answers arrive. */
 .race__answers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-2);
   max-width: 42rem;
-  margin: 0;
+  margin-bottom: 0;
   padding: 0;
   list-style: none;
   font-family: var(--font-figure);
@@ -27,6 +27,12 @@
   font-weight: 700;
   color: var(--desk);
   background: var(--ink);
+}
+
+@media (min-width: 40rem) {
+  .race__answers {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
 }
 
 /* Keeps its line, so that nothing jumps when the answers are in. */
