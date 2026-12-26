@@ -34,13 +34,6 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   recordVoiceOverall: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 2 },
   // Its free credit is spent by open time, so one day has an end too.
   recordVoiceToday: { kind: "fixed window", rate: 150, period: DAY, start: MINUTE },
-
-  checkFilmPerCaller: { kind: "token bucket", rate: 60, period: HOUR },
-  checkFilmOverall: { kind: "token bucket", rate: 200, period: HOUR },
-
-  // Films cost real money. Days start at 00:01 UTC, when forgetCallers clears the counters.
-  renderFilmPerCaller: { kind: "fixed window", rate: 2, period: DAY, start: MINUTE },
-  renderFilmOverall: { kind: "fixed window", rate: 3, period: DAY, start: MINUTE },
 });
 
 export type LimitedAction =
@@ -50,9 +43,7 @@ export type LimitedAction =
   | "readPosting"
   | "pastePosting"
   | "openRoom"
-  | "recordVoice"
-  | "checkFilm"
-  | "renderFilm";
+  | "recordVoice";
 
 const TOO_MANY_VOICES = "Many people are speaking right now. Type what you remember instead.";
 /** Where there is another way on, a refusal names it. */
@@ -97,9 +88,13 @@ export async function enforceLimit(
   }
 }
 
-/** For a token that never came, so an outage does not use up the day. */
-export async function giveBackVoice(ctx: MutationCtx): Promise<void> {
-  await rateLimiter.credit(ctx, "recordVoiceToday", { count: 1 });
+/** For a token that never came, so an outage does not use up the limits. */
+export async function giveBackVoice(ctx: MutationCtx, key?: string): Promise<void> {
+  const { ip } = await ctx.meta.getRequestMetadata();
+  const caller = ip === null ? key : networkOf(ip);
+  if (caller !== undefined) await rateLimiter.credit(ctx, "recordVoicePerCaller", { key: caller });
+  await rateLimiter.credit(ctx, "recordVoiceOverall");
+  await rateLimiter.credit(ctx, "recordVoiceToday");
 }
 
 /** Deletes every counter, and the addresses in them. Runs at 00:01 UTC. */

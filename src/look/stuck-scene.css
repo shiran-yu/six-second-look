@@ -222,6 +222,36 @@
   }
 }
 
+/* Understated button beside the link, so anyone arriving late can play the scene again. */
+.scene-replay {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick);
+}
+
+.scene-replay:hover {
+  border-color: var(--ink);
+  background: var(--surface-shade);
+  color: var(--ink);
+}
+
+.scene-replay:active {
+  transform: translateY(1px);
+}
+
 /* Waits until it is on the screen. */
 .scene-waits .scene * {
   animation-play-state: paused;
@@ -230,5 +260,9 @@
 @media (prefers-reduced-motion: reduce) {
   .scene-waits .scene * {
     animation-play-state: running;
+  }
+
+  .scene-replay {
+    display: none;
   }
 }

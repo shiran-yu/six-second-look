@@ -42,7 +42,6 @@ export const MOST_DEMOS = 20;
 const EXPIRED_BATCH = 20;
 const LOOK_BATCH = 50;
 const ANSWER_BATCH = 25;
-const FILM_BATCH = 10;
 const POSTING_BATCH = 100;
 
 const termValidator = v.object({
@@ -335,15 +334,6 @@ export const clearPage = internalMutation({
       .take(LOOK_BATCH);
     for (const look of looks) await ctx.db.delete("looks", look._id);
 
-    const films = await ctx.db
-      .query("verdicts")
-      .withIndex("by_resumeId", (q) => q.eq("resumeId", resumeId))
-      .take(FILM_BATCH);
-    for (const film of films) {
-      if (film.videoStorageId !== undefined) await deleteFile(ctx, film.videoStorageId);
-      await ctx.db.delete("verdicts", film._id);
-    }
-
     const terms = await ctx.db
       .query("terms")
       .withIndex("by_resumeId", (q) => q.eq("resumeId", resumeId))
@@ -356,7 +346,6 @@ export const clearPage = internalMutation({
       hasMoreRooms ||
       answers.length === ANSWER_BATCH ||
       looks.length === LOOK_BATCH ||
-      films.length === FILM_BATCH ||
       terms.length === MOST_TERMS;
     if (mayHaveMore) await ctx.scheduler.runAfter(0, internal.resumes.clearPage, { resumeId });
     return null;
@@ -382,7 +371,7 @@ export const purgeExpired = internalMutation({
 });
 
 /**
- * Deletes uploads that never became a page or a film: refused, abandoned or orphaned.
+ * Deletes uploads that never became a page: refused, abandoned or orphaned.
  * Runs every two hours over the last three days, one batch at a time, oldest first.
  */
 export const sweepUploads = internalMutation({
@@ -416,12 +405,7 @@ async function isUsed(ctx: MutationCtx, storageId: Id<"_storage">): Promise<bool
     .query("resumes")
     .withIndex("by_pageStorageId", (q) => q.eq("pageStorageId", storageId))
     .first();
-  if (page !== null) return true;
-  const film = await ctx.db
-    .query("verdicts")
-    .withIndex("by_videoStorageId", (q) => q.eq("videoStorageId", storageId))
-    .first();
-  return film !== null;
+  return page !== null;
 }
 
 /** Clears postings read from links that no page can still show. Pasted ones go with their last page. */

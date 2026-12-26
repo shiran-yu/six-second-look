@@ -6,12 +6,14 @@ import {
   callSentence,
   headline,
   lookingNowSentence,
+  memoryReadout,
   namedExtras,
   rankedDecoys,
   rankedTargets,
   scoreSentence,
   termNote,
   termReadout,
+  termRecallTone,
   wrongPicksWords,
 } from "../../src/results/words.ts";
 import type { TermCounts, Totals } from "../../src/results/words.ts";
@@ -354,4 +356,30 @@ test("a term that someone named a part of is not called forgotten", () => {
   assert.equal(termNote(partly), "1 named part of it");
   assert.equal(termReadout(partly), "Month-end close: remembered by 0 of 1. 1 named part of it.");
   assert.equal(termNote({ ...target("Month-end close", 3, 1), partly: 2 }), "2 more named part of it");
+});
+
+test("results separate cold recall from list-only picks in tone and readout", () => {
+  const cold = target("Python", 5, 4, 2);
+  const pickedOnly = target("SQL", 5, 3, 0);
+  const missed = target("Excel", 5, 0, 0);
+  assert.equal(termRecallTone(cold), "remembered");
+  assert.equal(termRecallTone(pickedOnly), "picked");
+  assert.equal(termRecallTone(missed), "none");
+
+  assert.equal(
+    memoryReadout(pickedOnly),
+    "SQL: picked from the list by 3 of 5 (none named from memory).",
+  );
+  assert.equal(
+    memoryReadout(cold, true),
+    "Python: named from memory by 2 of 5. 2 more picked it from the list.",
+  );
+  assert.equal(
+    memoryReadout(pickedOnly, true),
+    "SQL: named from memory by 0 of 5. 3 picked it from the list.",
+  );
+  assert.equal(
+    memoryReadout({ ...target("Xero", 4, 2, 2), kind: "extra" }, true),
+    "Xero: named without help by 2 of 4. Not part of the score.",
+  );
 });

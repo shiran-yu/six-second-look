@@ -28,6 +28,8 @@ interface Gesture {
 const SMALLEST_SIDE = 8;
 const KEY_STEP = 5;
 const NEW_COVER = { width: 220, height: 30 };
+const NEW_COVER_STEP = 24;
+const NEW_COVER_SLOTS = 5;
 
 let coversMade = 0;
 
@@ -150,7 +152,8 @@ export function CoverEditor({ picture, covers, onChange }: CoverEditorProps) {
 
   const add = () => {
     const x = (picture.width - NEW_COVER.width) / 2;
-    const cover = newCover(slideOntoPage({ x, y: picture.height * 0.08, ...NEW_COVER }, picture));
+    const y = picture.height * 0.08 + (covers.length % NEW_COVER_SLOTS) * NEW_COVER_STEP;
+    const cover = newCover(slideOntoPage({ x, y, ...NEW_COVER }, picture));
     focusNext.current = cover.id;
     onChange([...covers, cover]);
   };

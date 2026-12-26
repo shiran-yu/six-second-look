@@ -7,8 +7,9 @@ export function Mark({ tone, strength = 1, children }: MarkProps) {
   if (tone === "untested") return <mark className="mark mark--untested">{children}</mark>;
 
   const share = Math.min(1, Math.max(0, strength));
+  const kind = tone === "picked" ? "mark--picked" : "mark--remembered";
   return (
-    <mark className="mark mark--remembered" style={{ "--strength": share } as CSSProperties}>
+    <mark className={`mark ${kind}`} style={{ "--strength": share } as CSSProperties}>
       {children}
     </mark>
   );

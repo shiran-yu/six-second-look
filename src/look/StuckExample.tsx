@@ -21,20 +21,44 @@ const NBSP = "\u00a0";
 
 /** What the visitor will get, as a picture: what one person says from memory lights up for another. */
 export function StuckExample() {
-  // On a phone the large picture is below the first screen, so it starts when it is seen.
+  // On a phone the large picture is below the first screen, and a background tab is unseen, so it waits.
   const figure = useRef<HTMLElement>(null);
-  const [isSeen, setIsSeen] = useState(() => !("IntersectionObserver" in window));
+  const [isSeen, setIsSeen] = useState(
+    () => !("IntersectionObserver" in window) && document.visibilityState === "visible",
+  );
+  const [playKey, setPlayKey] = useState(0);
   useEffect(() => {
     if (isSeen || figure.current === null) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setIsSeen(true);
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(figure.current);
-    return () => observer.disconnect();
+    let inView = !("IntersectionObserver" in window);
+    const check = () => {
+      if (inView && document.visibilityState === "visible") setIsSeen(true);
+    };
+    const observer =
+      "IntersectionObserver" in window
+        ? new IntersectionObserver(
+            (entries) => {
+              const latest = entries.at(-1);
+              if (latest !== undefined) {
+                inView = latest.isIntersecting;
+                check();
+              }
+            },
+            { threshold: 0.4 },
+          )
+        : null;
+    observer?.observe(figure.current);
+    document.addEventListener("visibilitychange", check);
+    check();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", check);
+    };
   }, [isSeen]);
+
+  const replay = () => {
+    setIsSeen(true);
+    setPlayKey((count) => count + 1);
+  };
 
   return (
     <>
@@ -42,13 +66,21 @@ export function StuckExample() {
         <StuckScene isSmall print={PRINT} />
       </div>
       <figure ref={figure} className={`look-example${isSeen ? "" : " scene-waits"}`}>
-        <StuckScene print={PRINT} />
+        <StuckScene key={playKey} print={PRINT} />
         <figcaption className="look-example__captions">
           <span>After{NBSP}six{NBSP}seconds, the recruiter says what{NBSP}stuck.</span>{" "}
           <span>The{NBSP}resume's{NBSP}owner sees{NBSP}it{NBSP}live.</span>
         </figcaption>
         <p className="look-example__link">
           <Link to="/both">Watch what the owner sees</Link>
+          <button
+            type="button"
+            className="scene-replay"
+            aria-label="Replay the illustration"
+            onClick={replay}
+          >
+            Replay
+          </button>
         </p>
       </figure>
     </>

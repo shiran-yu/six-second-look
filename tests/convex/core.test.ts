@@ -822,17 +822,10 @@ test("removing a page leaves nothing behind", async () => {
   const ticket = await seePage(t, slug);
   await t.mutation(api.looks.answer, answerWith(ticket, []));
 
-  const film = await storeFile(t, "a film", "video/mp4");
   await t.run(async (ctx) => {
     const look = await ctx.db.query("looks").first();
     if (look === null) throw new Error("The look is missing.");
     const { resumeId } = look;
-    await ctx.db.insert("verdicts", {
-      resumeId,
-      script: "One person saw your page.",
-      status: "ready",
-      videoStorageId: film,
-    });
     // More than one batch of each, so that clearing has to reschedule itself.
     for (let count = 0; count < 60; count++) {
       await ctx.db.insert("looks", {
@@ -866,7 +859,6 @@ test("removing a page leaves nothing behind", async () => {
     terms: (await ctx.db.query("terms").take(5)).length,
     looks: (await ctx.db.query("looks").take(5)).length,
     answers: (await ctx.db.query("answers").take(5)).length,
-    verdicts: (await ctx.db.query("verdicts").take(5)).length,
     files: (await ctx.db.system.query("_storage").take(5)).length,
   }));
   expect(left).toEqual({
@@ -874,7 +866,6 @@ test("removing a page leaves nothing behind", async () => {
     terms: 0,
     looks: 0,
     answers: 0,
-    verdicts: 0,
     files: 0,
   });
 
@@ -969,16 +960,7 @@ test("the upload sweep deletes only files that belong to nothing", async () => {
   const t = startBackend();
   const { ownerKey } = await createUserPage(t);
   const demo = await createDemoPage(t);
-  const film = await storeFile(t, "a film", "video/mp4");
   await t.run(async (ctx) => {
-    const resume = await ctx.db.query("resumes").first();
-    if (resume === null) throw new Error("The page is missing.");
-    await ctx.db.insert("verdicts", {
-      resumeId: resume._id,
-      script: "Three people saw your page.",
-      status: "ready",
-      videoStorageId: film,
-    });
     // More than one batch.
     for (let count = 0; count < 250; count++) {
       await ctx.storage.store(new Blob([`tiny ${count}`], { type: "image/webp" }));
@@ -995,9 +977,8 @@ test("the upload sweep deletes only files that belong to nothing", async () => {
     (await t.run(async (ctx) => await ctx.db.system.get("_storage", id))) !== null;
   expect(await exists(orphan)).toBe(false);
   expect(await exists(fresh)).toBe(true);
-  expect(await exists(film)).toBe(true);
   const left = await t.run(async (ctx) => await ctx.db.system.query("_storage").take(300));
-  expect(left).toHaveLength(4);
+  expect(left).toHaveLength(3);
   const results = await t.query(api.results.forOwner, { ownerKey });
   expect(results?.imageUrl).toMatch(/^https:/);
   expect((await t.fetch(`/page?demo=${demo.slug}`)).status).toBe(200);

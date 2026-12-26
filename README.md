@@ -9,17 +9,17 @@
 **[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 104 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`.
-- **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload. If you were not there, play the answer back: each term lands again, in the order it came to mind.
-- **People do the measuring.** No language model rates your resume. Readers answer from memory first. Then terms that were never on the page catch careless tapping, though [not clever guessing](LIMITS.md).
+- **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload. If you were not there (or after your own solo look on an example), play the answer back: each term lands again, in the order it came to mind.
+- **People do the measuring.** No language model rates your resume. Readers answer from memory first. On the blank page and results, terms named from memory appear in solid yellow, apart from terms picked only from the list (dashed tint), with a "Named from memory only" switch on results. Terms that were never on the page catch careless tapping, though [not clever guessing](LIMITS.md).
 - **A whole room at once.** One press reaches every phone through one live query. With 60 clients on one computer, all had the page within 0.4 seconds of each other. A host who is alone can send in five made-up practice readers.
 
 ## For judges
 
 The same tour is in the app: [/judges](https://canny-snail-500.convex.site/judges).
 
-- **One minute:** open the [live app](https://canny-snail-500.convex.site) and press "Show me the resume". You are the recruiter.
+- **One minute:** open the [live app](https://canny-snail-500.convex.site) and press "Show me the resume". You are the recruiter. Afterwards, press "Play back what came to mind" to watch your own words land again on the blank page, or replay the two-person illustration on the cover.
 - **Both ends, alone:** [/both](https://canny-snail-500.convex.site/both) puts the reader on one side, and on the other what the server does and the owner sees, live. "Try to get it twice" under them sends 20 requests at once with one ticket: one gets the page, 19 get `410 Gone`.
-- **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press "Open a room", scan the code, press "Start for everyone". Without a phone, press "Send in five practice readers" first: they are made up, and their words are there half a minute after the start.
+- **With your phone:** open [/room](https://canny-snail-500.convex.site/room) on a laptop, press one of the "Open a room: ..." buttons, scan the code, press "Start for everyone". Without a phone, press "Send in five practice readers" first: they are made up, and their words are there half a minute after the start.
 - **What it is for:** [/before-and-after](https://canny-snail-500.convex.site/before-and-after) shows a page tested, changed and tested again. It is an example with made-up answers.
 - **As the owner:** press "Test your own resume". "Try it with a made-up resume" gives you one with its posting filled in. To watch Firecrawl read the made-up posting in one press, open [/new?example=link](https://canny-snail-500.convex.site/new?example=link) (or press "Read a posting from its link" at step 3 with the link of a real job, to see what the job changes in the test). Create it, open its results, take the look in a second window, and watch your words arrive. Then press "Test a new version" on the results page, choose [this file](public/made-up-resume-2.pdf), and open the new link in a private window, because a browser that saw the first version is refused.
 - **The code to read first:** [`convex/looks.ts`](convex/looks.ts), the look that opens once and is closed by the server.
@@ -40,14 +40,14 @@ What a link does to the test of [the made-up resume](public/made-up-resume.pdf),
 | Accountant, SpaceX | Excel | CPA license, GAAP, SQL, fixed assets and 6 more |
 | [Finance Manager](https://canny-snail-500.convex.site/made-up-posting.html), made up by us | accounts payable, VAT returns, payroll, Sage, Xero, bookkeeping | CIPP |
 
-Built and switched off: a spoken film of the results by Hedra ([`convex/verdicts.ts`](convex/verdicts.ts)). It has made no film, and we do not count it as a partner. Without the keys of its partners the app still works, on Convex alone.
+Without the keys of its partners the app still works, on Convex alone.
 
 Four Convex components, each with one job:
 
 | Component | Job |
 |---|---|
 | `@convex-dev/static-hosting` | Serves the site from the same deployment as the backend |
-| `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings, spoken answers and films |
+| `@convex-dev/rate-limiter` | Limits uploads, looks, rooms, postings and spoken answers |
 | `@convex-dev/aggregate` | Counts finished looks per page |
 | `@convex-dev/workpool` | Reads two postings at a time through Firecrawl, and tries again when one fails for a moment |
 
@@ -56,7 +56,7 @@ Four Convex components, each with one job:
 1. The button on a review link gives the reviewer a ticket, and the browser asks `/api/glimpse` for the page image with it.
 2. In one transaction the server marks the ticket `open` and sets its closing time. Only then does it send the image. Any later request with that ticket gets `410 Gone`, also after a reload.
 3. The browser shows the page for six seconds from the moment it appears. A scheduled function closes the look 7.5 seconds after it opened. The extra time is for the image to arrive. The questions start only after that.
-4. The reviewer writes or says what they remember. On a real page and on `/both` the browser sends the words about once a second meanwhile, and the server keeps only which terms they name and when (on an example also which other printed words), for the owner to see live (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
+4. The reviewer writes or says what they remember. Meanwhile the browser sends the words about once a second, and the server keeps only which terms they name and when (on an example also which other printed words), so the owner can see them live and answers can be played back (`live.write`). A reviewer of a real page is told so and is not shown, while writing, which words are right.
 5. The first answer is locked (`looks.recall`). Only then does the server send the jobs and the terms to choose from. The whole answer is accepted once, within 15 minutes.
 
 The same browser can start one more try within a minute of the closing time, in case the image never arrived, but not once it has reached the first question. The server does not check whether the image arrived. The example resumes can be looked at again, and a new answer replaces the earlier one.

@@ -12,7 +12,6 @@ const critique2020 = "https://www.ere.net/articles/is-the-6-second-resume-scan-a
 export default function How() {
   const speechEnabled = useQuery(api.assemblyai.enabled, {});
   const readsLinks = useQuery(api.postings.enabled, {});
-  const filmEnabled = useQuery(api.verdicts.enabled, {});
 
   return (
     <Page title="How it works">
@@ -32,7 +31,7 @@ export default function How() {
             tested first on up to two terms that were absent before and are on it now, then on the terms
             of the one before, where the page still says them. Mixed in are others that we did not find on
             the page. They fit the same job and are of the same kinds: a tool for a tool, an ability for an
-            ability, an invented employer for an employer. Among these, tools and certificates
+            ability, an invented employer for an employer. Among these, tools, certificates and languages
             the posting asks for come first. Some people tap whatever they expect to see, and these catch the
             careless ones. On 12 test pages, 7 of 60 of these terms were hinted at by the page, so
             the owner can remove them.
@@ -121,7 +120,7 @@ export default function How() {
             </li>
             <li>
               A room keeps the random key of each browser in it, how far each one is and which terms
-              its first answer named. The big screen shows counts and no names, and the host can show the page there once everyone has answered or the words are up. That goes when the host closes the
+              its first answer named (on an example, also which other printed words). The big screen shows counts and no names, and the host can show the page there once everyone has answered or the words are up. That goes when the host closes the
               room, or within an hour after its three hours are over. The answers stay with the page.
             </li>
             <li>
@@ -132,7 +131,7 @@ export default function How() {
             </li>
             <li>
               Answers to the made-up resumes are kept until we change that resume. What you wrote is
-              compared with the resume and then dropped. Which of its printed words you named is
+              compared with the resume and deleted when you finish, or within two days if you leave early. Which of its printed words you named is
               kept, and when.
             </li>
             <li>
@@ -177,18 +176,8 @@ export default function How() {
                   "Writes down a spoken answer while the person speaks, only after they agree. The voice goes from the browser straight to AssemblyAI's servers in the EU and never reaches us. AssemblyAI says it does not train its models on what those servers receive, but gives no date for deleting it. Typing sends it nothing."}
               </dd>
             </div>
-            <div>
-              <dt>Hedra</dt>
-              <dd>
-                {filmEnabled === undefined && "Checking whether films are switched on."}
-                {filmEnabled === false &&
-                  "Not switched on. It would turn the summary of your results into a short film."}
-                {filmEnabled === true &&
-                  "Can turn the summary of your results into a short film. The button appears only when our Hedra account can pay for one, and every film is labelled."}{" "}
-                The read-aloud button is your browser's own voice.
-              </dd>
-            </div>
           </dl>
+          <p>The read-aloud button is your browser's own voice.</p>
         </section>
 
         <div className="cluster look-how__next">

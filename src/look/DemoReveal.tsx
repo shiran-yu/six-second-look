@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { BlankPaper } from "../results/BlankPaper.tsx";
+import { Replay, canReplay } from "../results/Replay.tsx";
 import { SavePicture } from "../results/SavePicture.tsx";
 import { printedLabels } from "../results/StuckLabels.tsx";
 import type { StuckLabel } from "../results/StuckLabels.tsx";
@@ -12,7 +13,7 @@ import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Sheet, Skeleton } from "../ui/index.ts";
 import { missedFactOf } from "./demos.ts";
 import { Tally } from "./Tally.tsx";
-import { cameUp, isNotReached } from "./types.ts";
+import { cameUp, isNotReached, revealTone, wasPickedOnly } from "./types.ts";
 import type { Reveal } from "./types.ts";
 import {
   NOT_SCORED,
@@ -34,16 +35,20 @@ export interface DemoRevealProps {
   onAnother: (() => void) | undefined;
 }
 
-/** The made-up resume comes back with this person's marks, above everyone's live results. */
+/** What stuck from the made-up resume, with options to play it back, show the whole page, or open everyone's results. */
 export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   // The marks wait for the image, so the highlighter is seen drawing on the page.
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
   // At first the page is blank, with only what stuck written near its place.
   const [showsWhole, setShowsWhole] = useState(false);
+  const [isReplaying, setIsReplaying] = useState(false);
   // The full report is longer than this person's own result, so it waits for a press.
   const [showsEveryone, setShowsEveryone] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const everyone = useRef<HTMLHeadingElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const focusAfterReplay = useRef<"button" | "switch" | null>(null);
+  const hasSwept = useRef(false);
   const results = useQuery(api.results.forDemo, { slug: reveal.slug });
   const imageUrl = siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`);
 
@@ -52,8 +57,19 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
     heading.current?.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (isReplaying || focusAfterReplay.current === null) return;
+    const target =
+      focusAfterReplay.current === "switch"
+        ? controls.current?.querySelector<HTMLInputElement>("input")
+        : controls.current?.querySelector<HTMLButtonElement>("button");
+    focusAfterReplay.current = null;
+    target?.focus({ preventScroll: true });
+  }, [isReplaying]);
+
   const targets = reveal.terms.filter((term) => term.kind === "target");
   const remembered = targets.filter(cameUp);
+  const pickedCount = targets.filter(wasPickedOnly).length;
   const inPart = targets.filter((term) => term.partly);
   const notReached = targets.filter(isNotReached);
   const missed = targets.filter((term) => !cameUp(term) && !term.partly && term.reached);
@@ -74,20 +90,35 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
     ...[...targets, ...extras].flatMap((term) =>
       term.box === null
         ? []
-        : [{ id: term.termId, box: term.box, strength: cameUp(term) ? 1 : 0, isUntested: term.kind === "extra" }],
+        : [
+            {
+              id: term.termId,
+              box: term.box,
+              strength: cameUp(term) ? 1 : 0,
+              tone: revealTone(term),
+              isUntested: term.kind === "extra",
+            },
+          ],
     ),
     ...reveal.printed.flatMap(({ key, boxes }) =>
-      boxes.map((box, index) => ({ id: `${key}/${index}`, box, strength: 1, isUntested: true })),
+      boxes.map((box, index) => ({
+        id: `${key}/${index}`,
+        box,
+        strength: 1,
+        tone: "untested" as const,
+        isUntested: true,
+      })),
     ),
   ];
-  const stuckTerms = [...remembered, ...extras].flatMap(({ termId, label, box, kind }): StuckLabel[] =>
-    box === null
+  const stuckTerms = [...remembered, ...extras].flatMap((term): StuckLabel[] =>
+    term.box === null
       ? []
-      : [{ id: termId, label, box, strength: 1, tone: kind === "extra" ? "untested" : "remembered" }],
+      : [{ id: term.termId, label: term.label, box: term.box, strength: 1, tone: revealTone(term) }],
   );
   const stuck = [...stuckTerms, ...printedLabels(reveal.printed)];
   // A remembered term without a place would be missing from the blank page, so none is shown.
   const canBlank = image !== "failed" && stuckTerms.length === remembered.length + extras.length;
+  const hasReplay = canReplay(reveal.arrivals);
   const isWhole = showsWhole || !canBlank;
   const shownMarks = isWhole ? marks : marks.filter((mark) => mark.strength > 0);
   const isAmongAnswers = results?.answers.some((row) => row.answerId === reveal.answerId) ?? false;
@@ -103,74 +134,134 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           {(written !== null || notReached.length > 0) && <p className="look-caught">{caught}</p>}
           {lesson !== null && <p className="lede">{lesson}</p>}
         </div>
-        <figure className="look-result__page stack stack--tight">
-          <Sheet
-            pageWidth={reveal.pageWidth}
-            pageHeight={reveal.pageHeight}
-            imageUrl={imageUrl}
-            imageAlt="The resume you looked at"
-            fit="viewport"
-            onImageLoad={() => setImage("ready")}
-            onImageError={() => setImage("failed")}
-          >
-            {/* On the blank page these lie under the paper. */}
-            {image !== "loading" && shownMarks.length > 0 && (
-              <div aria-hidden={!isWhole}>
-                <HighlightLayer
-                  boxes={shownMarks}
-                  description="Yellow marks on what you remembered, pale ones on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
-                />
-              </div>
-            )}
-            {image === "ready" && canBlank && (
-              <BlankPaper
-                terms={stuck}
-                pageWidth={reveal.pageWidth}
-                pageHeight={reveal.pageHeight}
-                isOff={isWhole}
-              />
-            )}
-            {image !== "loading" && isWhole && (
-              <GlanceDots
-                points={[{ id: "own", ...reveal.glance, tone: "own" }]}
-                description={`You said your eye went first to the ${placeOnPage(reveal.glance)} of the page`}
-              />
-            )}
-          </Sheet>
-          {canBlank && (
-            <div className="cluster sheet-controls">
-              <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-              {stuck.length > 0 && (
-                <SavePicture
-                  picture={{
-                    heading: "I saw a resume for six seconds. This is what stuck.",
-                    foot: "The resume is made up.",
-                    terms: stuck,
-                    pageWidth: reveal.pageWidth,
-                    pageHeight: reveal.pageHeight,
-                  }}
+        {isReplaying ? (
+          <div className="look-result__page stack stack--tight">
+            <Replay
+              page={{
+                terms: [...remembered, ...extras],
+                printed: reveal.printed,
+                pageWidth: reveal.pageWidth,
+                pageHeight: reveal.pageHeight,
+              }}
+              arrivals={reveal.arrivals}
+              imageUrl={image === "failed" ? null : imageUrl}
+              marksUntested
+              secondPerson
+              controls={
+                <>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      focusAfterReplay.current = "button";
+                      setIsReplaying(false);
+                    }}
+                  >
+                    Back to the page
+                  </Button>
+                  {canBlank && (
+                    <Switch
+                      label="Show the whole page"
+                      checked={false}
+                      onChange={(checked) => {
+                        setShowsWhole(checked);
+                        focusAfterReplay.current = "switch";
+                        setIsReplaying(false);
+                      }}
+                    />
+                  )}
+                </>
+              }
+            />
+          </div>
+        ) : (
+          <figure className="look-result__page stack stack--tight">
+            <Sheet
+              pageWidth={reveal.pageWidth}
+              pageHeight={reveal.pageHeight}
+              imageUrl={imageUrl}
+              imageAlt="The resume you looked at"
+              fit="viewport"
+              onImageLoad={() => setImage("ready")}
+              onImageError={() => setImage("failed")}
+            >
+              {/* On the blank page these lie under the paper. */}
+              {image !== "loading" && shownMarks.length > 0 && (
+                <div aria-hidden={!isWhole}>
+                  <HighlightLayer
+                    boxes={shownMarks}
+                    description={
+                      pickedCount > 0
+                        ? "Yellow marks on what you named from memory, dashed tints on what you picked from the list, pale marks on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
+                        : "Yellow marks on what you remembered, pale ones on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
+                    }
+                  />
+                </div>
+              )}
+              {image === "ready" && canBlank && (
+                <BlankPaper
+                  terms={stuck}
+                  pageWidth={reveal.pageWidth}
+                  pageHeight={reveal.pageHeight}
+                  isOff={isWhole}
+                  skipSweep={hasSwept.current}
                 />
               )}
-            </div>
-          )}
-          <figcaption className="muted look-result__caption">
-            {image === "failed"
-              ? "The page image did not load. The marks still show where each thing was."
-              : pageWords(
-                  {
-                    hits: reveal.hits,
-                    targets: reveal.targets,
-                    extras: extras.length + reveal.printed.length,
-                    inPart: inPart.length,
-                    notReached: notReached.length,
-                  },
-                  isWhole,
+              {image !== "loading" && isWhole && (
+                <GlanceDots
+                  points={[{ id: "own", ...reveal.glance, tone: "own" }]}
+                  description={`You said your eye went first to the ${placeOnPage(reveal.glance)} of the page`}
+                />
+              )}
+            </Sheet>
+            {(canBlank || hasReplay) && (
+              <div ref={controls} className="cluster sheet-controls">
+                {canBlank && (
+                  <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
                 )}
-            {/* Beside an empty page it answers the first question. */}
-            {stuck.length === 0 && ` ${NOT_SCORED}`}
-            {isWhole && " The ringed dot is where you said your eye went first."}
-          </figcaption>
-        </figure>
+                {hasReplay && (
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      hasSwept.current = true;
+                      setIsReplaying(true);
+                    }}
+                  >
+                    Play back what came to mind
+                  </Button>
+                )}
+                {canBlank && stuck.length > 0 && (
+                  <SavePicture
+                    picture={{
+                      heading: "I saw a resume for six seconds. This is what stuck.",
+                      foot: "The resume is made up.",
+                      terms: stuck,
+                      pageWidth: reveal.pageWidth,
+                      pageHeight: reveal.pageHeight,
+                    }}
+                  />
+                )}
+              </div>
+            )}
+            <figcaption className="muted look-result__caption">
+              {image === "failed"
+                ? "The page image did not load. The marks still show where each thing was."
+                : pageWords(
+                    {
+                      hits: reveal.hits,
+                      targets: reveal.targets,
+                      picked: pickedCount,
+                      extras: extras.length + reveal.printed.length,
+                      inPart: inPart.length,
+                      notReached: notReached.length,
+                    },
+                    isWhole,
+                  )}
+              {/* Beside an empty page it answers the first question. */}
+              {stuck.length === 0 && ` ${NOT_SCORED}`}
+              {isWhole && " The ringed dot is where you said your eye went first."}
+            </figcaption>
+          </figure>
+        )}
         <div className="look-result__details stack">
           <p>
             {reveal.roleCorrect

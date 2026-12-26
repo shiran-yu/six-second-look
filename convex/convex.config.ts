@@ -11,7 +11,6 @@ const app = defineApp({
   env: {
     FIRECRAWL_API_KEY: v.optional(v.string()),
     ASSEMBLYAI_API_KEY: v.optional(v.string()),
-    HEDRA_API_KEY: v.optional(v.string()),
   },
 });
 

@@ -72,8 +72,14 @@
   animation: highlight-stroke 280ms ease-out both;
 }
 
+.highlight--picked {
+  outline: 1.5px dashed #8a6d1d;
+  background: rgb(243 231 201 / var(--strength));
+  box-shadow: none;
+}
+
 .highlight--untested {
-  background: rgb(var(--highlight-channels) / 0.4);
+  background: rgb(var(--highlight-channels) / 0.48);
 }
 
 .highlight--unmarked {

@@ -179,21 +179,4 @@ export default defineSchema({
     .index("by_urlKey", ["urlKey"])
     .index("by_urlKey_and_status", ["urlKey", "status"])
     .index("by_fetchedAt", ["fetchedAt"]),
-
-  // Hedra renders of the summary. Rows exist only for real, funded jobs.
-  verdicts: defineTable({
-    resumeId: v.id("resumes"),
-    script: v.string(),
-    status: v.union(
-      v.literal("speaking"),
-      v.literal("filming"),
-      v.literal("ready"),
-      v.literal("failed"),
-    ),
-    jobId: v.optional(v.string()),
-    videoStorageId: v.optional(v.id("_storage")),
-    error: v.optional(v.string()),
-  })
-    .index("by_resumeId", ["resumeId"])
-    .index("by_videoStorageId", ["videoStorageId"]),
 });

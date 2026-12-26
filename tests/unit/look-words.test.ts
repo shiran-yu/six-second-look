@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoPages } from "../../shared/demo/pages.ts";
 import { joinStretches, visibleStretch } from "../../src/look/onScreen.ts";
-import { isNotReached } from "../../src/look/types.ts";
+import { isNotReached, revealTone, wasPickedOnly } from "../../src/look/types.ts";
 import type { RevealTerm } from "../../src/look/types.ts";
 import { chooseDemo, missedFactOf, missedFacts } from "../../src/look/demos.ts";
 import {
@@ -177,6 +177,38 @@ test("a term named in part is not among those never on screen", () => {
   const term = { kind: "target", tapped: false, recalled: false, partly: false, reached: false } as RevealTerm;
   assert.equal(isNotReached(term), true);
   assert.equal(isNotReached({ ...term, partly: true }), false);
+});
+
+test("cold recall, list-only picks and extras get distinct reveal tones", () => {
+  const term = (kind: RevealTerm["kind"], recalled: boolean, tapped: boolean) =>
+    ({ kind, recalled, tapped, partly: false, reached: true }) as RevealTerm;
+  assert.equal(wasPickedOnly(term("target", false, true)), true);
+  assert.equal(wasPickedOnly(term("target", true, true)), false);
+  assert.equal(wasPickedOnly(term("target", true, false)), false);
+  assert.equal(revealTone(term("target", true, false)), "remembered");
+  assert.equal(revealTone(term("target", true, true)), "remembered");
+  assert.equal(revealTone(term("target", false, true)), "picked");
+  assert.equal(revealTone(term("extra", true, false)), "untested");
+});
+
+test("the line under the page separates cold recall from list-only picks", () => {
+  const counts = { hits: 3, targets: 7, picked: 2, extras: 0, inPart: 0, notReached: 0 };
+  assert.equal(
+    pageWords(counts, false),
+    "What stuck, enlarged near its place. Solid yellow: named from memory. Dashed box: picked from the list.",
+  );
+  assert.equal(
+    pageWords({ ...counts, picked: 3 }, false),
+    "What stuck, enlarged near its place. Dashed box: picked from the list only.",
+  );
+  assert.equal(
+    pageWords(counts, true),
+    "Solid yellow is what you named from memory. Dashed tint is what you picked from the list. A thin outline is what you missed.",
+  );
+  assert.equal(
+    pageWords({ ...counts, picked: 3 }, true),
+    "Dashed tint is what you picked from the list. A thin outline is what you missed.",
+  );
 });
 
 test("untested terms are listed as not part of the score", () => {

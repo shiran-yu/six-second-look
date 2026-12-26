@@ -334,6 +334,15 @@ export function sheetsWords(before: number, now: number): string {
   return `Two sheets, blank except for the tested terms that someone remembered: ${amount(before)} on the version before, ${amount(now)} on this one. The tables below give each count.`;
 }
 
+/** Whether anyone named this term from memory, only picked it from the list, or neither. */
+export function termRecallTone(
+  term: Pick<TermCounts, "recalled" | "remembered">,
+): "remembered" | "picked" | "none" {
+  if (term.recalled > 0) return "remembered";
+  if (term.remembered > 0) return "picked";
+  return "none";
+}
+
 /** One term's numbers, for the line under the page and for the mark's accessible name. */
 export function termReadout(term: TermCounts): string {
   if (term.shown === 0) return `${term.label}: no answers yet.`;
@@ -347,6 +356,37 @@ export function termReadout(term: TermCounts): string {
     sentences.push(`${term.notReached} of ${term.shown} never scrolled this far.`);
   }
   return sentences.join(" ");
+}
+
+/** One term's numbers for the marked page, separating cold recall from list-only picks. */
+export function memoryReadout(term: TermCounts, memoryOnly = false): string {
+  if (term.shown === 0) return `${term.label}: no answers yet.`;
+  if (term.kind === "extra") {
+    return `${term.label}: named without help by ${term.recalled} of ${term.shown}. Not part of the score.`;
+  }
+  if (memoryOnly) {
+    const sentences = [`${term.label}: named from memory by ${term.recalled} of ${term.shown}.`];
+    const pickedOnly = term.remembered - term.recalled;
+    if (pickedOnly > 0) {
+      sentences.push(`${pickedOnly} ${term.recalled > 0 ? "more " : ""}picked it from the list.`);
+    }
+    if (term.partly > 0) sentences.push(`${partlyWords(term)}.`);
+    if (term.notReached > 0) {
+      sentences.push(`${term.notReached} of ${term.shown} never scrolled this far.`);
+    }
+    return sentences.join(" ");
+  }
+  if (term.remembered > 0 && term.recalled === 0) {
+    const sentences = [
+      `${term.label}: picked from the list by ${term.remembered} of ${term.shown} (none named from memory).`,
+    ];
+    if (term.partly > 0) sentences.push(`${partlyWords(term)}.`);
+    if (term.notReached > 0) {
+      sentences.push(`${term.notReached} of ${term.shown} never scrolled this far.`);
+    }
+    return sentences.join(" ");
+  }
+  return termReadout(term);
 }
 
 /** The same for a term that so far only the made-up sample answers remember. */

@@ -28,6 +28,10 @@ export default function Judges() {
           <p>
             Take the look yourself. Beside it the resume's owner sees the words you remember light
             up while you write them, and what the server does.
+            {speechEnabled !== false &&
+              ' Choose "Answer the first question by voice" on the cover to try AssemblyAI live.'}{" "}
+            When you finish, press "Play it back" on the owner's side (or "Play back what came to
+            mind" after a solo look) to watch your words land again in order.
           </p>
           <Button to="/both">Open both sides</Button>
         </section>
@@ -89,7 +93,10 @@ export default function Judges() {
               reading it fails.
             </li>
             <li>
-              AssemblyAI writes down what a reader says from memory, while they speak.
+              AssemblyAI writes down what a reader says from memory, while they speak (
+              <a href={code("convex/assemblyai.ts")}>convex/assemblyai.ts</a>,{" "}
+              <a href={code("src/look/liveWords.ts")}>src/look/liveWords.ts</a>,{" "}
+              <a href={code("tests/data/partner-runs.json")}>recorded runs</a>).
               {speechEnabled === false && " It is switched off on this copy of the site."}
             </li>
             <li>
@@ -100,7 +107,8 @@ export default function Judges() {
             </li>
           </ul>
           <p>
-            <a href={repository}>The code</a>, <a href={code("CLAIMS.md")}>every claim and its test</a>,{" "}
+            <a href={repository}>The code</a>, <a href={code("hackathon.md")}>the build log</a>,{" "}
+            <a href={code("CLAIMS.md")}>every claim and its test</a>,{" "}
             <a href={code("LIMITS.md")}>the limits</a>, and <Link to="/how">how it works</Link>.
           </p>
         </section>

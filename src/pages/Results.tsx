@@ -7,7 +7,6 @@ import { missedFacts } from "../look/demos.ts";
 import { answerers } from "../results/words.ts";
 import { DeletePage } from "../results/DeletePage.tsx";
 import { HearIt } from "../results/HearIt.tsx";
-import { HedraFilm } from "../results/HedraFilm.tsx";
 import { LiveSheet } from "../results/LiveSheet.tsx";
 import ResultsView from "../results/ResultsView.tsx";
 import { ReviewLink } from "../results/ReviewLink.tsx";
@@ -277,7 +276,6 @@ function OwnerPage({ results, ownerKey, deletion }: OwnerPageProps) {
           </BelowTheEdge>
         )
       )}
-      {script !== null && <HedraFilm ownerKey={ownerKey} />}
       {!linkComesFirst && reviewLink}
       {nobodyAnswered && newVersion}
       {deletion}

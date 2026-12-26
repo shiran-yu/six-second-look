@@ -35,6 +35,13 @@
   animation-delay: calc(700ms + var(--y) * 1000ms);
 }
 
+/* Returning from replay shows the finished blank page at once. */
+.results-blank.results-blank--instant,
+.results-blank.results-blank--instant::after,
+.results-blank.results-blank--instant .stuck-label {
+  animation: none;
+}
+
 @keyframes results-sweep {
   from {
     clip-path: inset(0 0 100% 0);

@@ -5,7 +5,6 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Call } from "../../shared/score.ts";
 import { problemSentence } from "../results/problem.ts";
-import { isFramed } from "../router.tsx";
 import { Button, Chip, Choice, Notice, Skeleton, SlowNote, TextArea } from "../ui/index.ts";
 import type { ChoiceOption } from "../ui/index.ts";
 import { GlancePicker } from "./GlancePicker.tsx";
@@ -70,7 +69,11 @@ export function Questions({
 
   const recall = useMutation(api.looks.recall);
   const light = useMutation(api.live.write);
-  const lastLight = useRef<{ at: number; words: string | null; isSpeaking: boolean }>({ at: 0, words: null, isSpeaking: false });
+  const lastLight = useRef<{ at: number; words: string; isSpeaking: boolean }>({
+    at: 0,
+    words: "",
+    isSpeaking: false,
+  });
   const answer = useMutation(api.looks.answer);
   const heading = useRef<HTMLHeadingElement>(null);
   const step = steps[stepIndex] ?? "remember";
@@ -87,12 +90,11 @@ export function Questions({
     if (!typesAtOnce) heading.current?.focus({ preventScroll: true });
   }, [stepIndex]);
 
-  // The owner's blank page fills in meanwhile. It is an extra, so a failure is nobody's problem.
-  // An example has nobody who watches, except in the frame of /both.
+  // Records when each word comes to mind, and fills the owner's blank page meanwhile.
+  // It is an extra, so a failure is nobody's problem.
   useEffect(() => {
     const words = remembered.trim();
     const last = lastLight.current;
-    if (!ownerReads && !isFramed) return;
     if (memoryLocked || (words === last.words && voiceBusy === last.isSpeaking)) return;
     const send = () => {
       lastLight.current = { at: Date.now(), words, isSpeaking: voiceBusy };
@@ -100,7 +102,7 @@ export function Questions({
     };
     const timer = setTimeout(send, Math.max(0, last.at + LIGHT_EVERY_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [remembered, voiceBusy, memoryLocked, ticket, light, ownerReads]);
+  }, [remembered, voiceBusy, memoryLocked, ticket, light]);
 
   const toggleTerm = (termId: Id<"terms">, pressed: boolean) => {
     setTappedTermIds((current) => {
@@ -161,7 +163,7 @@ export function Questions({
   }
 
   let nextLabel = "Next";
-  if (step === "remember" && remembered.trim() === "") nextLabel = "Skip";
+  if (step === "remember" && !memoryLocked && remembered.trim() === "") nextLabel = "Skip";
   if (step === "seen" && tappedTermIds.size === 0) nextLabel = "I saw none of these";
   if (step === "call") nextLabel = "Finish";
 
@@ -269,7 +271,7 @@ export function Questions({
         {problem !== null && <Notice tone="problem">{problem}</Notice>}
 
         <div className="look-questions__moves">
-          {stepIndex > 0 && (
+          {stepIndex > (memoryLocked ? 1 : 0) && (
             <Button variant="quiet" disabled={sending} onClick={() => setStepIndex(stepIndex - 1)}>
               Back
             </Button>

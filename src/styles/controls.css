@@ -330,6 +330,25 @@ textarea.field__control {
   clip-path: polygon(0.28em 0, 100% 7%, calc(100% - 0.28em) 100%, 0 93%);
 }
 
+/* Picked from the list only: soft warm tint with a dashed border, never solid highlighter yellow. */
+.mark--picked {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  color: var(--paper-ink);
+}
+
+.mark--picked::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1.5px dashed #8a6d1d;
+  border-radius: 2px;
+  background: #f3e7c9;
+  background: color-mix(in srgb, #f3e7c9 calc(var(--strength, 1) * 65% + 35%), var(--paper));
+}
+
 /* What a made-up sample answer remembers. */
 .mark--sample {
   background: var(--paper-shade);
@@ -339,7 +358,7 @@ textarea.field__control {
 .mark--untested {
   border-bottom: 2px solid;
   border-radius: 0;
-  background: rgb(var(--highlight-channels) / 0.4);
+  background: rgb(var(--highlight-channels) / 0.48);
   color: var(--paper-ink);
 }
 
@@ -352,6 +371,8 @@ textarea.field__control {
 @media (forced-colors: active) {
   .on-paper,
   .mark--remembered,
+  .mark--picked,
+  .mark--untested,
   .mark--sample {
     forced-color-adjust: none;
   }

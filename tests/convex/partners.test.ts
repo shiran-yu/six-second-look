@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// Firecrawl, AssemblyAI and Hedra are stubs here: no request leaves the machine, and every
+// Firecrawl and AssemblyAI are stubs here: no request leaves the machine, and every
 // answer below is written by hand from their published API descriptions.
 import aggregateTest from "@convex-dev/aggregate/test";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
@@ -47,17 +47,11 @@ async function runScheduled(): Promise<void> {
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
 
-// Small steps: running every timer at once would fire the give-up timers before the work is done.
-async function runInSteps(): Promise<void> {
-  await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(2_000), 1_000);
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
   vi.stubEnv("FIRECRAWL_API_KEY", "stub-firecrawl-key");
   vi.stubEnv("ASSEMBLYAI_API_KEY", "stub-assemblyai-key");
-  vi.stubEnv("HEDRA_API_KEY", "stub-hedra-key");
   t = convexTest(schema, modules);
   aggregateTest.register(t);
   rateLimiterTest.register(t);
@@ -343,7 +337,9 @@ describe("speech, with a stubbed AssemblyAI", () => {
     await insertLook("closed");
     let isRefusing = true;
     stubFetch(() => (isRefusing ? json({ error: "Too many requests" }, 429) : token()));
-    await expect(start()).rejects.toThrow("Type what you remember instead.");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await expect(start()).rejects.toThrow("Type what you remember instead.");
+    }
     isRefusing = false;
     expect(await start()).toEqual({ token: "stub-token" });
   });
@@ -352,161 +348,5 @@ describe("speech, with a stubbed AssemblyAI", () => {
     expect(await t.query(api.assemblyai.enabled, {})).toBe(true);
     vi.stubEnv("ASSEMBLYAI_API_KEY", undefined);
     expect(await t.query(api.assemblyai.enabled, {})).toBe(false);
-  });
-});
-
-describe("verdicts, with a stubbed Hedra", () => {
-  const OWNER = "owner";
-  const HEDRA = "https://api.hedra.com/v3";
-  const VIDEO_LINK = "https://storage.stub.example/film.mp4?signature=stub";
-
-  async function insertAnsweredPage(answers: number, ownerKey = OWNER): Promise<void> {
-    const resumeId = await insertPage(ownerKey);
-    await t.run(async (ctx) => {
-      const termId = await ctx.db.insert("terms", {
-        resumeId,
-        label: "Kubernetes",
-        kind: "target",
-        asked: true,
-      });
-      for (let index = 0; index < answers; index++) {
-        await ctx.db.insert("answers", {
-          resumeId,
-          isSample: false,
-          roleChoice: 0,
-          recalledTermIds: [],
-          tappedTermIds: [termId],
-          glance: { x: 0.5, y: 0.5 },
-          call: "yes",
-          score: 1,
-        });
-      }
-    });
-  }
-
-  function stubHedra(wallet: { balance: number; speech?: number; film?: number }): Sent[] {
-    return stubFetch((sent) => {
-      if (sent.url === VIDEO_LINK) return new Response("stub video bytes");
-      const path = sent.url.slice(HEDRA.length);
-      if (path === "/balance") return json({ balance: wallet.balance, currency: "USD" });
-      if (path === "/files") return json({ url: "https://storage.stub.example/presenter" }, 201);
-      if (path === "/models/hedra-avatar/estimate") return json({ cost: wallet.film ?? 0.5 });
-      if (path.endsWith("/estimate")) return json({ cost: wallet.speech ?? 0.02 });
-      if (path === "/jobs/job_speech") {
-        return json({ status: "COMPLETED", outputs: [{ asset_id: "asset_speech", url: null }] });
-      }
-      if (path === "/jobs/job_film") {
-        return json({ status: "COMPLETED", outputs: [{ asset_id: null, url: VIDEO_LINK }] });
-      }
-      return json({ job_id: path.endsWith("hedra-avatar") ? "job_film" : "job_speech" }, 202);
-    });
-  }
-
-  const generations = (requests: readonly Sent[]) =>
-    requests.filter((sent) => /\/models\/[^/]+$/.test(sent.url));
-
-  test("available reads the key, the page and the stubbed wallet", async () => {
-    await insertAnsweredPage(3);
-    expect(await t.query(api.verdicts.enabled, {})).toBe(true);
-    stubHedra({ balance: 0 });
-    expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "empty" });
-    const requests = stubHedra({ balance: 5 });
-    expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "ready" });
-    expect(requests.map((sent) => `${sent.method} ${sent.url}`)).toEqual([`GET ${HEDRA}/balance`]);
-
-    expect(await t.action(api.verdicts.available, { ownerKey: "nobody" })).toEqual({ state: "off" });
-    vi.stubEnv("HEDRA_API_KEY", undefined);
-    expect(await t.action(api.verdicts.available, { ownerKey: OWNER })).toEqual({ state: "off" });
-    expect(await t.query(api.verdicts.enabled, {})).toBe(false);
-    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
-      "Films are not available.",
-    );
-    expect(requests).toHaveLength(1);
-  });
-
-  test("on a stubbed empty wallet only the balance is read, and the owner is told", async () => {
-    await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 0 });
-    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
-      "cannot pay for a film",
-    );
-    expect(requests.map((sent) => `${sent.method} ${sent.url}`)).toEqual([`GET ${HEDRA}/balance`]);
-    expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toBeNull();
-  });
-
-  test("a stubbed Hedra that is down leaves the page its film", async () => {
-    await insertAnsweredPage(3);
-    stubFetch(() => json({}, 503));
-    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
-      "Hedra did not answer.",
-    );
-    expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toBeNull();
-  });
-
-  test.each([
-    { name: "speech", costs: { speech: 0.2 }, sent: 0 },
-    { name: "film", costs: { film: 0.8 }, sent: 1 },
-  ])("a stubbed $name estimate above its budget is not bought", async ({ costs, sent }) => {
-    await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 100, ...costs });
-    await t.action(api.verdicts.render, { ownerKey: OWNER });
-    await runInSteps();
-    expect(generations(requests)).toHaveLength(sent);
-    expect(await t.query(api.verdicts.get, { ownerKey: OWNER })).toMatchObject({ status: "failed" });
-  });
-
-  test("the site stops at three films a day", async () => {
-    stubHedra({ balance: 100 });
-    for (let page = 0; page < 4; page++) await insertAnsweredPage(3, `owner-${page}`);
-    for (let page = 0; page < 3; page++) {
-      await t.action(api.verdicts.render, { ownerKey: `owner-${page}` });
-    }
-    await expect(t.action(api.verdicts.render, { ownerKey: "owner-3" })).rejects.toThrow(
-      "Try again in 13 hours.",
-    );
-    expect(await t.query(api.verdicts.get, { ownerKey: "owner-3" })).toBeNull();
-  });
-
-  test("a funded stub speaks, films, keeps the video, and does so once", async () => {
-    await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 5 });
-    await t.action(api.verdicts.render, { ownerKey: OWNER });
-    await runInSteps();
-
-    const film = await t.query(api.verdicts.get, { ownerKey: OWNER });
-    expect(film).toMatchObject({ status: "ready", error: null });
-    expect(film?.videoUrl).toMatch(/^https:/);
-    const [speech, video, ...others] = generations(requests);
-    expect(others).toHaveLength(0);
-    expect(JSON.parse(speech?.body ?? "").input.text).toContain("3 people saw your page");
-    expect(JSON.parse(video?.body ?? "").input).toMatchObject({
-      resolution: "540p",
-      audio: { source: "asset", asset_id: "asset_speech" },
-    });
-    const download = requests.find((sent) => sent.url === VIDEO_LINK);
-    expect(download?.headers.has("Authorization")).toBe(false);
-
-    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
-      "This page has already had its one film.",
-    );
-  });
-
-  test("no film is bought for a page deleted while the stub speaks", async () => {
-    await insertAnsweredPage(3);
-    const requests = stubHedra({ balance: 5 });
-    await t.action(api.verdicts.render, { ownerKey: OWNER });
-    await t.mutation(api.resumes.remove, { ownerKey: OWNER });
-    await runInSteps();
-    expect(generations(requests)).toHaveLength(1);
-    expect(requests.filter((sent) => /\/jobs\/|hedra-avatar/.test(sent.url))).toHaveLength(0);
-  });
-
-  test("two people are too few for a film", async () => {
-    await insertAnsweredPage(2);
-    const requests = stubHedra({ balance: 5 });
-    await expect(t.action(api.verdicts.render, { ownerKey: OWNER })).rejects.toThrow(
-      "three real people",
-    );
-    expect(requests).toHaveLength(0);
   });
 });

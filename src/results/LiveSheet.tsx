@@ -11,7 +11,10 @@ export type LitPage = NonNullable<FunctionReturnType<typeof api.live.forExample>
 const LABEL_SIZE = 0.066; // a share of the sheet's width
 
 export interface LiveSheetProps {
-  page: Pick<LitPage, "terms" | "printed" | "pageWidth" | "pageHeight"> & { isLocked?: boolean };
+  page: Pick<LitPage, "printed" | "pageWidth" | "pageHeight"> & {
+    terms: readonly (LitPage["terms"][number] & { recalled?: boolean | number })[];
+    isLocked?: boolean;
+  };
   /** Only for the owner: the page goes blank here too, and keeps a trace of its print. */
   imageUrl?: string | null;
   /** On an example, where the page says what pale means. */
@@ -23,10 +26,23 @@ export interface LiveSheetProps {
 /** An empty sheet on which each term appears near its place as a reader names it. */
 export function LiveSheet({ page, imageUrl = null, marksUntested = false, caption }: LiveSheetProps) {
   const names = [...page.terms, ...page.printed].map(({ label }) => label).join(", ");
-  const placed = page.terms.flatMap(({ termId, kind, label, box }): StuckLabel[] =>
+  const placed = page.terms.flatMap(({ termId, kind, label, box, recalled }): StuckLabel[] =>
     box === null
       ? []
-      : [{ id: termId, label, box, strength: 1, tone: marksUntested && kind === "extra" ? "untested" : "remembered" }],
+      : [
+          {
+            id: termId,
+            label,
+            box,
+            strength: 1,
+            tone:
+              marksUntested && kind === "extra"
+                ? "untested"
+                : recalled === false
+                  ? "picked"
+                  : "remembered",
+          },
+        ],
   );
   const labels = {
     terms: [...placed, ...printedLabels(page.printed)],

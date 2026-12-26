@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Mark } from "../ui/index.ts";
-import { cameUp, isNotReached } from "./types.ts";
+import { cameUp, isNotReached, revealTone } from "./types.ts";
 import type { Reveal, RevealTerm } from "./types.ts";
 import { NOT_SCORED, notReachedWords } from "./words.ts";
 
@@ -31,7 +31,7 @@ function Rows({ heading, terms }: { heading: string; terms: readonly RevealTerm[
         {sorted.map((term) => (
           <li key={term.termId} className="tally__row">
             {cameUp(term) ? (
-              <Mark tone="remembered">{term.label}</Mark>
+              <Mark tone={revealTone(term)}>{term.label}</Mark>
             ) : (
               <span className="look-tally__open">{term.label}</span>
             )}

@@ -24,33 +24,38 @@ function labelPlace({ x, y, width, height }: FractionalBox): CSSProperties {
 export function HighlightLayer({ boxes, description }: HighlightLayerProps) {
   return (
     <div className="highlights" role="img" aria-label={description}>
-      {boxes.map(({ id, box, strength, isUntested, label }) => (
-        <Fragment key={id}>
-          <div
-            className={
-              strength === 0
-                ? "highlight highlight--unmarked"
-                : isUntested
-                  ? "highlight highlight--untested"
-                  : "highlight"
-            }
-            style={
-              {
-                left: percent(box.x),
-                top: percent(box.y),
-                width: percent(box.width),
-                height: percent(box.height),
-                "--strength": markOpacity(strength),
-              } as CSSProperties
-            }
-          />
-          {label !== undefined && (
-            <span className="highlight__label" style={labelPlace(box)}>
-              {label}
-            </span>
-          )}
-        </Fragment>
-      ))}
+      {boxes.map(({ id, box, strength, tone, isUntested, label }) => {
+        const resolved = tone ?? (isUntested ? "untested" : "remembered");
+        const className =
+          strength === 0
+            ? "highlight highlight--unmarked"
+            : resolved === "untested"
+              ? "highlight highlight--untested"
+              : resolved === "picked"
+                ? "highlight highlight--picked"
+                : "highlight";
+        return (
+          <Fragment key={id}>
+            <div
+              className={className}
+              style={
+                {
+                  left: percent(box.x),
+                  top: percent(box.y),
+                  width: percent(box.width),
+                  height: percent(box.height),
+                  "--strength": markOpacity(strength),
+                } as CSSProperties
+              }
+            />
+            {label !== undefined && (
+              <span className="highlight__label" style={labelPlace(box)}>
+                {label}
+              </span>
+            )}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

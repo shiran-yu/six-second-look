@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-26T16:40:00Z
+- **Last updated:** 2026-12-26T19:50:00Z
 
 ## Partner evidence
 
@@ -21,131 +21,101 @@
 - **Firecrawl:** reads a job posting from its link into the terms that are tested first, through a workpool with retries; on in the live app since 2026-12-25, when it read 11 of 12 real postings (`convex/postings.ts`, `shared/posting.ts`, `tests/data/partner-runs.json`)
 - **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/assemblyai.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
 
-## Measured
-
-- **One look:** two requests with one ticket, and only one gets the page (`tests/convex/core.test.ts`).
-- **Six seconds:** on screen for 5.6 to 6.5 s in 77 browser walkthroughs up to 2026-12-26 (`tests/data/viewing-times.json`).
-- **A room:** 60 clients on one computer had the page within 0.33 s of each other (`tests/data/room-runs.json`).
-- **What it cannot do:** two AI readers who never saw the page still averaged 62 and 53 of 100, on 12 invented resumes. So the results show apart what a reader named from memory before seeing any term. It has not been tried with job seekers or recruiters (`LIMITS.md`).
-
-## How it works
-
-- **One look:** a ticket gets the page image once. The transaction that opens the look also sets its closing time, a scheduled function closes it, and any later request gets `410 Gone` (`convex/looks.ts`, `convex/http.ts`).
-- **The score:** reviewers write what they remember, and only then does the server send up to twelve terms: about seven from the page, the rest not on it. Score = targets remembered / targets shown - decoys tapped or named / decoys shown (`shared/score.ts`). What the job posting asks for is tested first (`shared/posting.ts`).
-- **Try it alone:** the first screen is the test itself, on an invented resume. `/both` adds the owner's side, live, and a race of 20 requests for one page.
-- **Interface:** React and Vite, for computers and phones, light and dark. The browser walk (Chromium; WebKit and Firefox by hand) goes through the screens in both sizes and checks that they do not scroll sideways at 360 px (`src/`, `tests/e2e/walkthrough.ts`). Taking a look needs sight, because the page is a picture (`LIMITS.md`).
-- **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. A reader's answer is kept for the page's owner only; on an example the words are deleted once compared. Pages go after 30 days or on request.
-- **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
-- **Tests:** 389 unit tests, 128 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
-
 ## Log
 
 ### 2026-12-22 - 64a6d05: the app
-The whole test: upload, one look, questions, live results, deletion after 30 days
-(`convex/resumes.ts`, `convex/looks.ts`, `convex/http.ts`, `convex/results.ts`). Rules
-read resumes and postings and score an answer (`shared/`). Three invented resumes to try
-it on (`convex/seed.ts`). AssemblyAI on in the live app: 6 seconds of a synthetic voice
-came back as text in about 4 (`convex/assemblyai.ts`). Convex features: schema, indexes,
-queries, mutations, actions, HTTP actions, scheduled functions, crons, file storage.
+Built the core test: upload with browser-side redaction, one-time look closed by a scheduled
+function (`410 Gone` on later requests; two requests with one ticket returns only one page in
+`tests/convex/core.test.ts`), five questions, live results and 30-day deletion (`convex/resumes.ts`,
+`convex/looks.ts`, `convex/http.ts`, `convex/results.ts`). The resume file and its text stay in the
+browser; answers on real pages are kept for the owner only, while answers on examples are public
+and the raw words are deleted when finished or within two days if abandoned (`docs/privacy.md`).
+Rules parse resumes and postings and score answers (`shared/`); three made-up examples seed the
+landing flow (`convex/seed.ts`). AssemblyAI live: 6 seconds of synthetic voice came back in about
+4 s (`convex/assemblyai.ts`). Convex features: schema, indexes, queries, mutations, actions, HTTP
+actions, scheduled functions, crons, file storage, realtime queries, components.
 
 ### 2026-12-22 - 812f0f7: fair absent terms, and a second version
-A review found absent terms hinted at by the page. Each absent term now matches its target's kind
-(`shared/terms.ts`, `shared/jobs.ts`). Clever guessing still scores about half; every verdict is
-in `tests/data/absent-terms.json`. "Test a new version" shows both versions side by side, live
-(`shared/compare.ts`, `convex/results.ts`).
+Matched each absent decoy term to its target's kind (`shared/terms.ts`, `shared/jobs.ts`). Two AI
+readers who never saw the page still averaged 62 and 53 of 100 on 12 invented resumes
+(`tests/data/absent-terms.json`, `LIMITS.md`), so results separate what readers named from memory
+before seeing the list. Added "Test a new version" to compare two versions live (`shared/compare.ts`,
+`convex/results.ts`).
 
 ### 2026-12-22 - fd932d1: cold reads, and real postings
-The server now sends no term before the first answer is stored; until then only the
-browser held them back (`convex/looks.ts`). The posting reader found 39% of what two AI
-readers had both marked. It now also reads the grammar of the lines (`shared/phrases.ts`,
-`shared/grammar.ts`), and found 52% on 32 postings it had not seen
-(`tests/data/real-postings.json`).
+The server sends no term before the first answer is locked (`convex/looks.ts`). Extended the posting
+reader to parse line grammar (`shared/phrases.ts`, `shared/grammar.ts`), raising recall from 39% to
+52% on 32 unseen real postings (`tests/data/real-postings.json`).
 
-### 2026-12-23 - f5b005a: the owner watches a memory being written
-While a reader writes or speaks, words go to a mutation about once a second; it stores only which
-terms were named, never the words, lighting them up live (`convex/live.ts`,
-`src/results/LiveSheet.tsx`). Speech streams to AssemblyAI EU with a token from `assemblyai.start`
-(`convex/assemblyai.ts`); `/both` shows both sides (`src/pages/BothSides.tsx`).
+### 2026-12-23 - f8a74b8: live recall, streamed voice and rooms
+While a reader writes or speaks, `live.write` runs about once a second and stores only which terms
+were named, never raw words, lighting them up live (`convex/live.ts`, `src/results/LiveSheet.tsx`).
+Speech streams to AssemblyAI EU with a token from `assemblyai.start` (`convex/assemblyai.ts`,
+`src/look/liveWords.ts`), and `/both` puts reader and owner side by side (`src/pages/BothSides.tsx`).
+Added `/room` and `/r/<code>` so one host press reaches every phone through one live query
+(`convex/rooms.ts`, `src/pages/Room.tsx`); skipping the shared rate-limit counter on a seat's first
+look cut a 60-client second round from 8.6 s to 0.19 s (`tests/e2e/room.ts`).
 
-### 2026-12-23 - f8a74b8: a whole room looks at once
-`/room` opens a room, phones wait at `/r/<code>`, and one press by the host reaches all
-of them through the same live query (`convex/rooms.ts`, `src/pages/Room.tsx`). With 60
-clients on one computer, a second round took 8.6 s, because all wrote one rate limit
-counter. A seat now skips it for its first look: 0.19 s (`tests/e2e/room.ts`).
+### 2026-12-23 - e3e9d1e: blank-page reveal, saved picture and job links
+The reveal shows a blank page with only what stuck over a trace of the print
+(`src/look/StuckExample.tsx`, `src/results/blank.css`) and exports a browser-drawn PNG
+(`src/results/picture.ts`). Owners see which tested terms a posting asked for, which are missing,
+and where and when Firecrawl read it (`src/pages/New.tsx`, `convex/postings.ts`,
+`src/results/TermLists.tsx`); job-number links that redirect without that number are refused.
 
-### 2026-12-23 - fb2efe3: what comes back, on the first screen
-The start shows a page emptied except for what stuck, over a trace of the print
-(`src/look/StuckExample.tsx`, `src/results/blank.css`). After a look, the page with the
-remembered terms can be saved as a picture, drawn in the browser
-(`src/results/picture.ts`).
-
-### 2026-12-23 - e3e9d1e: the link says what it did
-Owners now see which tested terms a posting asked for and which are missing, plus where and when
-Firecrawl read it (`src/pages/New.tsx`, `convex/postings.ts`). A job-number link that redirects
-without that number is refused (tested on stand-ins). Results name the posting first
-(`src/results/TermLists.tsx`).
-
-### 2026-12-23 - 87640fa: the live moment stands where the owner looks
-Live recall now sits above the results, or beside the review link on wide screens before the first
-answer. The owner's page loses its print and each term lights up on the trace
-(`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`); on `/both` it stays blank because the
-reader shares the screen.
-
-### 2026-12-23 - 3c398a8: what to do with the answer
-`/before-and-after` shows a page tested, changed and tested again, with labelled made-up answers
-(`src/pages/BeforeAndAfter.tsx`). `/both` ends with the full answer on both sides; one person can
-be owner and reader on the made-up resume (`src/new/LinksStep.tsx`). Fixed: the first named term no
-longer waits for the sweep, and cached links older than seven days fall back cleanly when a fetch
-fails (`convex/postings.ts`).
+### 2026-12-23 - 3c398a8: live sheet placement and before-and-after
+Moved the live sheet above results (or beside the review link on wide screens;
+`src/results/LiveSheet.tsx`, `src/pages/Results.tsx`), added `/before-and-after` with labelled
+made-up answers (`src/pages/BeforeAndAfter.tsx`), ended `/both` with the full answer on both sides,
+allowed one person to be owner and reader on the made-up resume (`src/new/LinksStep.tsx`), and
+added a clean fallback when cached links older than seven days fail to refresh (`convex/postings.ts`).
 
 ### 2026-12-25 - a7f1539: postings are read from their links
-Firecrawl is on in the live app, which now runs on the production deployment. It read 11 of 12
-real postings, and the twelfth page was gone. Duolingo's page sends a plain request 3 KB
-without a word about the job (not recorded), and Firecrawl finds 16 terms in it. Three tests were then made from links:
-a posting by Affirm put month-end close, balance sheet reconciliations and Excel into the test, and
-told the owner of 11 things it asks for that the resume does not say
+Switched Firecrawl on in the live production deployment. It read 11 of 12 real postings in 1.4 to
+4.5 s each (the twelfth page was gone); Duolingo's page returned 3 KB with no job text to a plain
+request (not recorded), while Firecrawl found 16 terms. Affirm's posting put month-end close,
+balance sheet reconciliations and Excel into the test and flagged 11 missing terms
 (`tests/data/partner-runs.json`, `convex/postings.ts`).
 
-### 2026-12-25 - ea6e680: the solo look leads to the owner's side
-A single visitor's look used to end on the results of a page that few have answered. Below three
-answers it now leads to `/both`, where the words light up for the owner (`src/look/DemoReveal.tsx`).
-The form accounts for every term a posting asks for (`src/pages/New.tsx`), and the title of the
-made-up posting no longer keeps "payroll" out of the test (`tests/unit/new-example.test.ts`).
+### 2026-12-25 - e70c38b: solo reveal, posting checks and week 2 film
+Linked solo looks below three answers to `/both` (`src/look/DemoReveal.tsx`), accounted for every
+term a posting asks for in setup (`src/pages/New.tsx`, `tests/unit/new-example.test.ts`), verified
+the made-up posting behind the example link live (`tests/data/partner-runs.json`), and recorded the
+week 2 film from production.
 
-### 2026-12-26 - e70c38b: the film shows a posting read from its link
-The film of week 2 has the owner paste the link of a real job at Cloudflare:
-Firecrawl reads it, and four of the terms it asks for go into the test. The made-up posting behind
-the example link was read and tested on the live app too (`tests/data/partner-runs.json`).
+### 2026-12-26 - 39942ed: untested words, 20-request race and answer replay
+Printed words a reader writes now light up on made-up resumes, `/both` and room screens (common
+words aside; real resume text still stays in the browser; `shared/printed.ts`, `convex/live.ts`).
+Added "Try to get it twice" (20 concurrent requests with one ticket: 1 gets the page, 19 get
+`410 Gone`; `src/look/Race.tsx`), the `/judges` tour, and two-press made-up test creation. The
+server now stores per-term arrival times so "Play it back" replays words in the order they came to
+mind (`shared/replay.ts`, `src/results/Replay.tsx`), and browsers that reached the questions on a
+real page get no second try (`convex/looks.ts`, `convex/rooms.ts`).
 
-### 2026-12-26 - fd06b9b: what a reader wrote lights up, tested or not
-People wrote true facts about the made-up resumes, such as "team of 26", and the result ignored them,
-because only the tested terms counted. Now the printed words they wrote light up, a few common ones aside, on the result and
-live on `/both`, and the result opens with "You wrote 9 of the page's 384 words." (`shared/printed.ts`,
-`convex/live.ts`). The score still rests on the tested terms, and the text of a real resume still
-stays in its owner's browser. "Try to get it twice" sends 20 requests at once with one ticket: one
-gets the page, 19 get `410 Gone` (`src/look/Race.tsx`). `/judges` is a short tour. The made-up resume
-now makes a test in two presses, and one person can host a room and join it on the same device.
+### 2026-12-26 - e049343: two-person opener, fast room joins, practice readers and 3-browser speech
+Added the two-person landing illustration (`src/look/StuckScene.tsx`). Numbered room places cut
+60-client join time from 8 to 14 s down to 0.7 to 2.1 s, with all 60 clients receiving the page
+within 0.33 s of each other (`convex/rooms.ts`, `tests/data/room-runs.json`); 77 browser
+walkthroughs kept the page on screen for 5.6 to 6.5 s (`tests/data/viewing-times.json`). Fitted the
+example page to laptop windows (`src/look/look.css`), added five labelled made-up practice readers
+for solo room hosts (`shared/demo/practice.ts`), walked spoken answers through Chromium, Firefox
+and WebKit, removed the unused `/api/page?ticket=` path (`convex/http.ts`), ended solo reveals on
+the visitor's own result, captioned room yellow marks, and linked `/new?example=link` from `/judges`
+for one-press Firecrawl (`src/pages/Room.tsx`, `src/pages/Judges.tsx`).
 
-### 2026-12-26 - 39942ed: an answer can be played back
-Owners saw words light up only if they were watching at that moment. The server now keeps how long
-after the look each term first came up, and "Play it back" lets them land again in that order
-(`convex/looks.ts`, `shared/replay.ts`, `src/results/Replay.tsx`). A room's big screen also shows the
-printed words that no test asked for, and a browser that has reached the questions of a real page
-gets no second try, even if the picture is asked for again (`convex/rooms.ts`, `convex/looks.ts`).
-
-### 2026-12-26 - ff2fdae: two people on the first screen, and no queue at the door
-One says what stuck, the other sees it on the resume (`src/look/StuckScene.tsx`). People
-who join a room take numbered places, so nobody counts the seats: 60 clients at once are
-in after 0.7 to 2.1 s, before it was 8 to 14 (`convex/rooms.ts`,
-`tests/data/room-runs.json`).
-
-### 2026-12-26 - 4fc00a1: the first minute, alone
-On a laptop most tested terms of the example were below the edge of the window, so its page now fits
-the window (`src/look/look.css`). A host who is alone can send five practice readers into a room,
-always labelled as made up (`convex/rooms.ts`, `shared/demo/practice.ts`).
-
-### 2026-12-26 - 086321d: one-press Firecrawl, folded reveal and room caption
-Spoken answers walked in Chrome, Firefox and WebKit, the dead `/api/page?ticket=` path is gone,
-and the solo reveal ends on the visitor's own result (`convex/http.ts`, `src/look/DemoReveal.tsx`).
-The room screen captions its yellow marks, and `/judges` links to `/new?example=link` for a
-one-press Firecrawl tour (`src/pages/Room.tsx`, `src/pages/Judges.tsx`).
+### 2026-12-26 - working tree: cold recall vs list picks, landing replay and cleanup
+Separated unprompted memory from list-only picks across the blank page, whole page, tally, `/both`
+and saved PNG: solid yellow marks terms named from memory, a pale warm tint with a dashed outline
+marks terms picked from the list only, and results add a "Named from memory only" switch
+(`src/look/types.ts`, `src/results/BlankPaper.tsx`, `src/results/MarkedPage.tsx`,
+`src/results/picture.ts`, `src/ui/HighlightLayer.tsx`, `src/ui/Mark.tsx`). Added "Play back what
+came to mind" to solo demo reveals (`src/look/Questions.tsx`, `src/look/DemoReveal.tsx`,
+`src/results/Replay.tsx`), a visibility-gated "Replay" button on the landing illustration
+(`src/look/StuckExample.tsx`), 720p stopwatch visibility, a locked Q2 Back/Skip guard, keyboard
+focus sync in `GlancePicker`, and staggered new cover boxes in `CoverEditor`. Removed the inactive
+video-generation stub and unused `convex-helpers` dependency while keeping browser read-aloud
+(`src/results/HearIt.tsx`), fixed voice rate-limit refunds (`convex/limits.ts`,
+`convex/assemblyai.ts`), and aligned `/judges` and docs (`src/pages/Judges.tsx`,
+`src/pages/How.tsx`, `docs/privacy.md`). Has not been tried with job seekers or recruiters
+(`LIMITS.md`); unit tests, Convex function tests and browser walks run on push (`tests/`,
+`.github/workflows/check.yml`).

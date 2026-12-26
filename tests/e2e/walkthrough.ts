@@ -125,9 +125,22 @@ async function look(
   {
     speaks = false,
     unpicked,
+    mustPick,
+    firstWords,
+    writesItself = false,
+    checkGlanceKeys = false,
     reader = page,
     whileWriting,
-  }: { speaks?: boolean; unpicked?: string; reader?: Page | Frame; whileWriting?: () => Promise<void> } = {},
+  }: {
+    speaks?: boolean;
+    unpicked?: string;
+    mustPick?: string;
+    firstWords?: string;
+    writesItself?: boolean;
+    checkGlanceKeys?: boolean;
+    reader?: Page | Frame;
+    whileWriting?: () => Promise<void>;
+  } = {},
 ): Promise<number> {
   // Safari's engine lets a page make sound only after a press, or while a real microphone is on.
   const opensByItself = speaks && browserName !== "webkit";
@@ -154,7 +167,13 @@ async function look(
       await reader.getByRole("button", { name: "Agree and speak" }).click();
     }
     await speak(page, name, "");
-  } else {
+  } else if (firstWords !== undefined) {
+    const field = reader.getByLabel("What do you remember?");
+    await field.fill(firstWords);
+    await page.waitForTimeout(1_000);
+    await field.fill(words);
+    await page.waitForTimeout(900);
+  } else if (!writesItself) {
     await reader.getByLabel("What do you remember?").fill(words);
   }
   await whileWriting?.();
@@ -168,7 +187,7 @@ async function look(
     await reader.getByRole("button", { name: "Type instead" }).click();
     assert.equal(await reader.getByLabel("What do you remember?").inputValue(), words);
   }
-  await answerRest(page, name, chips, reader, unpicked);
+  await answerRest(page, name, chips, reader, unpicked, checkGlanceKeys, mustPick);
   return seconds;
 }
 
@@ -191,17 +210,37 @@ async function answerRest(
   chips: number,
   reader: Page | Frame = page,
   unpicked?: string,
+  checkGlanceKeys = false,
+  mustPick?: string,
 ): Promise<void> {
   await reader.getByRole("button", { name: "Next" }).click();
   await reader.getByRole("radio").first().check();
+  assert.equal(await reader.getByRole("button", { name: "Back" }).count(), 0, "cannot go back to locked Q1");
   await picture(page, `${name}-question-2`);
   await reader.getByRole("button", { name: "Next" }).click();
   const chipButtons = reader.locator("button[aria-pressed]");
   await chipButtons.first().waitFor();
-  const toPick = unpicked === undefined ? chipButtons : chipButtons.filter({ hasNotText: unpicked });
-  for (let index = 0; index < chips; index += 1) await toPick.nth(index).click();
+  let remaining = chips;
+  if (mustPick !== undefined) {
+    await chipButtons.filter({ hasText: mustPick }).first().click();
+    remaining -= 1;
+  }
+  const toPick = reader.locator('button[aria-pressed="false"]');
+  const pool = unpicked === undefined ? toPick : toPick.filter({ hasNotText: unpicked });
+  for (let index = 0; index < remaining; index += 1) await pool.first().click();
   await picture(page, `${name}-question-3`);
   await reader.getByRole("button", { name: "Next" }).click();
+  if (checkGlanceKeys) {
+    await reader.locator(".look-blur .sheet__region").first().focus();
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowRight");
+    assert.equal(
+      await reader.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+      "Top center",
+      "arrow keys move keyboard focus into the active region",
+    );
+    await page.keyboard.press("Enter");
+    await reader.locator(".look-blur [role=status]").getByText("Marker at the top center of the page").waitFor();
+  }
   await reader.locator(".look-blur .sheet").click({ position: { x: 90, y: 60 } });
   await picture(page, `${name}-question-4`);
   await reader.getByRole("button", { name: "Next" }).click();
@@ -233,6 +272,11 @@ async function demo(): Promise<void> {
   await page.getByRole("button", { name: "Show me the resume" }).waitFor();
   await page.evaluate(() => window.localStorage.setItem("six-second-look:last-demo", "demo-3"));
   await picture(page, "demo-start");
+  await page.getByRole("button", { name: "Replay the illustration" }).click();
+  // On a 720p laptop viewport (inside browser chrome, <= 44rem tall), the stopwatch stays visible.
+  await page.setViewportSize({ width: 1280, height: 680 });
+  const watchBox = await page.locator(".look-cover > .stopwatch").boundingBox();
+  assert.ok(watchBox !== null && watchBox.width > 0 && watchBox.height > 0, "stopwatch stays visible at 720p");
   await page.setViewportSize({ width: 360, height: 640 });
   await picture(page, "demo-start-small");
   const button = await page.getByRole("button", { name: "Show me the resume" }).boundingBox();
@@ -244,8 +288,17 @@ async function demo(): Promise<void> {
   assert.ok(tested !== undefined && untested !== undefined, "the first example has both kinds");
   const halfNamed = "Immediate Life Support";
   assert.ok(demoPages[0]?.terms.some((term) => term.kind === "target" && term.label === halfNamed));
+  const pickedOnly = demoPages[0]?.terms.find(
+    (term) => term.kind === "target" && term.label !== tested && term.label !== halfNamed,
+  )?.label;
+  assert.ok(pickedOnly !== undefined, "the first example has a second target to pick from the list");
   // One of seven terms typed and four tapped leave at least two that were missed or named in part.
-  const seconds = await look(page, "demo", `${tested}, life support, and something with ${untested}`, 4, { unpicked: halfNamed });
+  const seconds = await look(page, "demo", `${tested}, life support, and something with ${untested}`, 4, {
+    firstWords: tested,
+    mustPick: pickedOnly,
+    unpicked: halfNamed,
+    checkGlanceKeys: true,
+  });
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
   await page.getByRole("heading", { name: /^You wrote \d+ of the page's \d+ words\.$/ }).waitFor();
   await page.locator(".look-caught").getByText(/^You caught \d of the \d/).waitFor();
@@ -261,12 +314,21 @@ async function demo(): Promise<void> {
   await page.waitForTimeout(3_000);
   await picture(page, "demo-reveal");
   assert.equal(await missed.count(), 0, "the blank page shows no missed term");
+  assert.ok((await page.locator(".look-result .stuck-label .mark--remembered").count()) >= 1, "cold recall is solid yellow");
+  assert.ok((await page.locator(".look-result .stuck-label .mark--picked").count()) >= 1, "list-only picks use distinct tier");
   assert.deepEqual(
     (await page.locator(".look-result .stuck-label").allTextContents()).sort(),
     (await page.locator(".look-tally mark").allTextContents()).sort(),
     "every term that came up is written on the page, the untested one too",
   );
   await checkLabels(page, ".look-result .sheet", "on the reveal at 1440 px");
+
+  // Play back the arrival order on the solo reveal, then return without re-running the blanking sweep.
+  await page.getByRole("button", { name: "Play back what came to mind" }).click();
+  await page.locator(".look-result .replay figcaption").getByText(/That was the last\./).waitFor();
+  await page.getByRole("button", { name: "Back to the page" }).click();
+  await page.locator(".look-result .results-blank--instant").waitFor();
+
   await page.setViewportSize({ width: 360, height: 740 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await picture(page, "demo-reveal-phone");
@@ -277,6 +339,7 @@ async function demo(): Promise<void> {
   // The results below can have a switch of the same name.
   await page.locator(".look-result").getByRole("switch", { name: "Show the whole page" }).check();
   await missed.first().waitFor();
+  assert.ok((await page.locator(".look-result .highlight--picked").count()) >= 1, "whole page separates list-only picks");
   await page.waitForTimeout(1_000);
   await picture(page, "demo-reveal-whole");
   await picture(page, "demo-reveal-full", true);
@@ -374,7 +437,7 @@ async function bothSides(): Promise<void> {
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   };
-  await Promise.all([look(page, "both", words, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
+  await Promise.all([look(page, "both", words, 2, { reader, writesItself: true, whileWriting: seeItLightUp }), watchServer()]);
 
   await step("Done", "Answer in");
   await step("Done", "First answer locked");
@@ -455,6 +518,18 @@ async function ownPage(): Promise<void> {
   assert.equal(await postingText.inputValue(), "", "the made-up posting is gone");
   await owner.getByText("Using resume.pdf").waitFor();
   await owner.waitForTimeout(500);
+  // Adding cover boxes twice staggers them so they never stack invisibly at the same y.
+  const coversBefore = await owner.locator(".cover-surface .cover").count();
+  await owner.getByRole("button", { name: "Add a box" }).click();
+  await owner.getByRole("button", { name: "Add a box" }).click();
+  const firstAdded = await owner.locator(".cover-surface .cover").nth(coversBefore).boundingBox();
+  const secondAdded = await owner.locator(".cover-surface .cover").nth(coversBefore + 1).boundingBox();
+  assert.ok(
+    firstAdded !== null && secondAdded !== null && Math.abs(secondAdded.y - firstAdded.y) >= 5,
+    "added cover boxes stagger vertically",
+  );
+  await owner.getByRole("button", { name: "Delete this box" }).click();
+  await owner.getByRole("button", { name: "Delete this box" }).click();
   await picture(owner, "owner-covered", true);
   await checkedBox.check();
   await postingText.fill(POSTING);
@@ -516,7 +591,7 @@ async function ownPage(): Promise<void> {
     await picture(owner, "owner-live");
     assert.deepEqual(await copyLink.boundingBox(), copyLinkAt, "the link stays where it was");
   };
-  await look(friend, "friend", words, 4, { unpicked: "month-end close", whileWriting: seeItLive });
+  await look(friend, "friend", words, 4, { mustPick: "ACCA", unpicked: "month-end close", whileWriting: seeItLive });
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
   await friend.getByText("named without help:").waitFor();
   await picture(friend, "friend-thanks", true);
@@ -665,6 +740,11 @@ async function blankResults(owner: Page): Promise<void> {
   await picture(owner, "owner-results", true);
   assert.equal(await missed.count(), 0, "the blank page shows no forgotten term");
   assert.ok((await written.count()) > 0, "what the friend named is written on it");
+  assert.ok((await owner.locator(".results-page .mark--picked").count()) >= 1, "list-only picks stand apart on owner results");
+  const memorySwitch = owner.getByRole("switch", { name: "Named from memory only" });
+  await memorySwitch.check();
+  assert.equal(await owner.locator(".results-page .mark--picked").count(), 0, "memory-only hides list-only picks");
+  await memorySwitch.uncheck();
   assert.equal(await written.getByRole("button").count(), await written.count(), "each term is a button");
   assert.equal(await spots.count(), 0, "no button lies over the blank");
   await checkLabels(owner, ".results-page .sheet", "on the blank results at 1440 px");

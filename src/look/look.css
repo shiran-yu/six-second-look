@@ -60,6 +60,11 @@
 }
 
 .look-example__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
   margin-top: var(--space-4);
   text-align: center;
 }
@@ -133,7 +138,8 @@
   }
 
   .look-example__link {
-    margin-top: var(--space-2); /* on one line with the button at the left */
+    align-self: center;
+    margin-top: 0; /* on one line with the button at the left */
   }
 
   .look-example__captions span {
@@ -204,15 +210,33 @@
   }
 }
 
-/* On a very low one the ring goes, because the words already say six seconds. */
+/* On a low laptop screen, tighten the cover and shrink the ring so it stays in view. */
 @media (min-width: 56rem) and (min-height: 36.01rem) and (max-height: 44rem) {
+  .look-desk:has(.look-example) .look-cover {
+    gap: var(--space-2);
+    padding-block: clamp(0.75rem, 4.5cqw, 1.5rem);
+  }
+
   .look-desk:has(.look-example) .look-cover > .stopwatch {
-    display: none;
+    width: 3rem;
+  }
+
+  .look-desk:has(.look-example) .look-cover > .stopwatch .stopwatch__seconds {
+    font-size: 1.25rem;
+  }
+
+  .look-desk:has(.look-example) .look-cover__line {
+    font-size: clamp(1.625rem, 10.5cqw, 3rem);
+  }
+
+  .look-desk:has(.look-example) .look-cover__line span {
+    margin-top: 0.2em;
   }
 }
 
 .look-cover__note {
   font-size: 0.9375rem;
+  line-height: 1.4;
   text-wrap: pretty;
 }
 
@@ -223,7 +247,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--ink-soft);
   font: inherit;
   font-size: 0.9375rem;
   text-align: start;
@@ -232,9 +256,18 @@
   cursor: pointer;
 }
 
-/* Keeps the words of the button on one line at 360 px. */
+.look-cover__speak:hover {
+  color: var(--ink);
+}
+
+/* Keeps the words of the button on one line at 360 px and anchors it as the primary action. */
 .look-cover .button {
   padding-inline: var(--space-4);
+}
+
+.look-cover > .stack > .button {
+  width: 100%;
+  max-width: 26rem;
 }
 
 .look-cover__turn {
@@ -512,6 +545,20 @@
   --sheet-reserve: 14rem;
 }
 
+.look-result__page .replay {
+  margin-top: 0;
+}
+
+.look-result__page .replay:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.look-result__page .live-sheet > .sheet {
+  width: min(100%, max(16rem, calc((100vh - var(--sheet-reserve)) * var(--page-ratio))));
+  width: min(100%, max(16rem, calc((100dvh - var(--sheet-reserve)) * var(--page-ratio))));
+  margin-inline: auto;
+}
+
 /* Two lines beside the list, so that little moves when the page is shown whole. */
 @media (min-width: 56rem) {
   .look-result__caption {
@@ -521,7 +568,8 @@
 
 /* The sheet, the switch and the caption share one left edge. */
 @media (min-width: 56rem) {
-  .look-result__page .sheet {
+  .look-result__page .sheet,
+  .look-result__page .live-sheet > .sheet {
     margin-inline: 0;
   }
 }

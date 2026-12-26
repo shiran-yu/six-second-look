@@ -88,6 +88,8 @@ export function lessonWords(missed: readonly string[], notReached: readonly stri
 export interface PageCounts {
   hits: number;
   targets: number;
+  /** Tested terms picked from the list without being named from memory first. */
+  picked?: number;
   /** Terms named without help that were not among the tested ones. */
   extras: number;
   /** Tested terms that were only named in part. */
@@ -98,19 +100,30 @@ export interface PageCounts {
 
 /** The line under the page when it comes back, blank except for what stuck, or whole. */
 export function pageWords(counts: PageCounts, isWhole: boolean): string {
-  const { hits, targets, extras, inPart, notReached } = counts;
+  const { hits, targets, picked = 0, extras, inPart, notReached } = counts;
+  const recalled = Math.max(0, hits - picked);
   if (!isWhole) {
     if (hits > 0) {
+      const tiers =
+        picked === 0
+          ? ""
+          : recalled > 0
+            ? " Solid yellow: named from memory. Dashed box: picked from the list."
+            : " Dashed box: picked from the list only.";
       const named = extras === 0 ? "" : " Pale yellow: other words you wrote.";
-      return `What stuck, enlarged near its place.${named}`;
+      return `What stuck, enlarged near its place.${tiers}${named}`;
     }
     const none = `None of the ${targets} terms we tested stuck`;
     if (extras === 0) return `${none}, so the page is blank.`;
     return `${none}. The page shows only what you named without help, enlarged near its place.`;
   }
   const yellow =
-    (hits > 0 ? "Yellow is what you remembered. " : "") +
-    (extras > 0 ? "Pale yellow is what else you wrote. " : "");
+    picked > 0
+      ? (recalled > 0 ? "Solid yellow is what you named from memory. " : "") +
+        "Dashed tint is what you picked from the list. " +
+        (extras > 0 ? "Pale yellow is what else you wrote. " : "")
+      : (hits > 0 ? "Yellow is what you remembered. " : "") +
+        (extras > 0 ? "Pale yellow is what else you wrote. " : "");
   const outlines = [
     ...(targets - hits - inPart - notReached > 0 ? ["what you missed"] : []),
     ...(inPart > 0 ? ["what you wrote part of"] : []),

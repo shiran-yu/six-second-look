@@ -7,7 +7,7 @@ import { BlankPaper } from "./BlankPaper.tsx";
 import { SavePicture } from "./SavePicture.tsx";
 import { Switch } from "./Switch.tsx";
 import type { Results, TermResult } from "./types.ts";
-import { answerers, namedExtras, sampleReadout, stuckTerms, termReadout } from "./words.ts";
+import { answerers, memoryReadout, namedExtras, sampleReadout, stuckTerms, termRecallTone } from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -42,6 +42,7 @@ export function MarkedPage({
     imageUrl === null ? "failed" : "loading",
   );
   const [showsWhole, setShowsWhole] = useState(false);
+  const [memoryOnly, setMemoryOnly] = useState(false);
   const focusedTermId = useRef<string | null>(null);
 
   const targets = results.terms.filter((term) => term.kind === "target");
@@ -54,15 +55,22 @@ export function MarkedPage({
   const fewestToBlank = results.kind === "demo" ? FEWEST_ANSWERS_FOR_REVEAL : 1;
   // What a real person remembered stays yellow among the grey samples.
   const isFromSamples = (term: TermResult) => blanksSamples && term.remembered === 0 && term.sampleTapped > 0;
+  const hasListPicks =
+    !blanksSamples && results.realCount > 0 && listed.some((term) => term.remembered > term.recalled);
+  const activeMemoryOnly = memoryOnly && hasListPicks;
   const counted = results.terms.map((term) =>
-    isFromSamples(term) ? { ...term, remembered: term.sampleTapped, shown: term.sampleShown } : term,
+    isFromSamples(term)
+      ? { ...term, remembered: term.sampleTapped, shown: term.sampleShown }
+      : activeMemoryOnly
+        ? { ...term, remembered: term.recalled }
+        : term,
   );
   const stuck =
     (results.realCount < fewestToBlank && !blanksSamples) || image === "failed" ? null : stuckTerms(counted);
   const isWhole = showsWhole || stuck === null;
   const samplesOnly = new Set(results.terms.filter(isFromSamples).map(({ termId }) => termId));
   const readout = (term: TermResult) =>
-    !isWhole && samplesOnly.has(term.termId) ? sampleReadout(term) : termReadout(term);
+    !isWhole && samplesOnly.has(term.termId) ? sampleReadout(term) : memoryReadout(term, activeMemoryOnly);
   const isWritten = ({ term }: { term: TermResult }) =>
     stuck !== null && stuck.some(({ termId }) => termId === term.termId);
   const inView = isWhole ? placed : placed.filter(isWritten);
@@ -71,14 +79,16 @@ export function MarkedPage({
     (spot) => spot.term.termId === linkedTermId && !inView.includes(spot),
   );
 
+  const shownCountOf = (term: TermResult) => (activeMemoryOnly ? term.recalled : term.remembered);
   const countOf = (term: TermResult) =>
     term.termId === linkedTermId && term.shown > 0
-      ? `${term.remembered} of ${term.shown}`
+      ? `${shownCountOf(term)} of ${term.shown}`
       : undefined;
   const markOf = ({ term, box }: (typeof placed)[number]): HighlightBox => ({
     id: term.termId,
     box,
-    strength: term.shown === 0 ? 0 : term.remembered / term.shown,
+    strength: term.shown === 0 ? 0 : shownCountOf(term) / term.shown,
+    tone: !activeMemoryOnly && termRecallTone(term) === "picked" ? "picked" : "remembered",
     label: countOf(term),
   });
   // The same button lies over a mark on the whole page and holds a term on the blank one.
@@ -131,8 +141,17 @@ export function MarkedPage({
     .filter((sentence) => sentence !== null)
     .join(" ");
   // Hiding the samples can leave no dots to draw while the switch is still on.
-  const remembered = placed.filter(({ term }) => term.remembered > 0);
+  const hasRecalled = placed.some(({ term }) => term.recalled > 0);
+  const hasPickedOnly = !activeMemoryOnly && placed.some(({ term }) => termRecallTone(term) === "picked");
+  const inPicture = placed.filter(({ term }) => shownCountOf(term) > 0);
+  const pictureHasPicked =
+    !activeMemoryOnly && inPicture.some(({ term }) => termRecallTone(term) === "picked");
   const glancesVisible = isWhole && showGlances && glances.length > 0;
+  const highlightDescription = activeMemoryOnly
+    ? "Yellow marks on terms named from memory. The list of terms gives each count."
+    : hasPickedOnly
+      ? "Solid yellow marks on terms named from memory, dashed tint on terms picked from the list only. The list of terms gives each count."
+      : "Highlighter marks on the terms that were remembered. The list of terms gives each count.";
 
   return (
     <figure className="results-page stack stack--tight">
@@ -150,7 +169,7 @@ export function MarkedPage({
           <div aria-hidden={!isWhole}>
             <HighlightLayer
               boxes={inView.map((spot) => (isWhole ? markOf(spot) : { ...markOf(spot), label: undefined }))}
-              description="Highlighter marks on the terms that were remembered. The list of terms gives each count."
+              description={highlightDescription}
             />
           </div>
         )}
@@ -161,12 +180,21 @@ export function MarkedPage({
               label: term.label,
               box: term.box,
               strength: term.remembered / term.shown,
-              tone: samplesOnly.has(term.termId) ? "sample" : "remembered",
+              tone: samplesOnly.has(term.termId)
+                ? "sample"
+                : !activeMemoryOnly && termRecallTone(term) === "picked"
+                  ? "picked"
+                  : "remembered",
               note: term.termId === linkedTermId ? `${term.remembered} of ${term.shown}` : undefined,
             }))}
             pageWidth={results.pageWidth}
             pageHeight={results.pageHeight}
             isOff={isWhole}
+            ariaLabel={
+              activeMemoryOnly
+                ? "The page, blank except for the terms named from memory"
+                : undefined
+            }
             renderLabel={({ id }, written) => {
               const term = listed.find(({ termId }) => termId === id);
               return term === undefined ? written : termButton(term, "results-label", written);
@@ -187,22 +215,35 @@ export function MarkedPage({
         {glancesVisible && <GlanceDots points={glances} description={glanceWords} />}
       </Sheet>
 
-      {(stuck !== null || (isWhole && glances.length > 0)) && (
+      {(stuck !== null || hasListPicks || (isWhole && glances.length > 0)) && (
         <div className="cluster sheet-controls">
           {stuck !== null && (
             <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
           )}
-          {results.kind === "user" && stuck !== null && remembered.length > 0 && (
+          {hasListPicks && (
+            <Switch
+              label="Named from memory only"
+              checked={memoryOnly}
+              onChange={setMemoryOnly}
+            />
+          )}
+          {results.kind === "user" && stuck !== null && inPicture.length > 0 && (
             <SavePicture
               picture={{
-                heading: `${answerers(remembered[0]?.term.shown ?? 0, "user")} saw a resume for six seconds. This is what stuck.`,
-                foot: "Named or picked after the look.",
-                terms: remembered.map(({ term, box }) => ({
+                heading: `${answerers(inPicture[0]?.term.shown ?? 0, "user")} saw a resume for six seconds. ${
+                  activeMemoryOnly ? "This is what they named from memory." : "This is what stuck."
+                }`,
+                foot:
+                  activeMemoryOnly || !pictureHasPicked
+                    ? "Named from memory after the look."
+                    : "After a six-second look.",
+                terms: inPicture.map(({ term, box }) => ({
                   id: term.termId,
                   label: term.label,
                   box,
-                  strength: term.remembered / term.shown,
-                  note: `${term.remembered} of ${term.shown}`,
+                  strength: shownCountOf(term) / term.shown,
+                  tone: activeMemoryOnly || term.recalled > 0 ? "remembered" : "picked",
+                  note: `${shownCountOf(term)} of ${term.shown}`,
                 })),
                 pageWidth: results.pageWidth,
                 pageHeight: results.pageHeight,
@@ -232,8 +273,10 @@ export function MarkedPage({
           </p>
         ) : blanksSamples && !isWhole ? (
           <p>
-            What you get back: the page, blank except for what stuck. Grey is from the samples, yellow
-            from real answers.
+            What you get back: the page, blank except for what stuck. Grey is from the samples,
+            {hasPickedOnly
+              ? " solid yellow is named from memory, and dashed tint is picked from the list."
+              : " yellow from real answers."}
           </p>
         ) : results.realCount === 0 ? (
           <p>
@@ -241,11 +284,39 @@ export function MarkedPage({
             except for what was remembered.
           </p>
         ) : stuck?.length === 0 && !isWhole ? (
-          <p>No answer includes any of the terms in full, so the page is blank.</p>
+          <p>
+            {activeMemoryOnly
+              ? results.kind === "demo"
+                ? "No answer named any of the terms before seeing the list, so the page is blank."
+                : "Nobody named any of the terms before seeing the list, so the page is blank."
+              : "No answer includes any of the terms in full, so the page is blank."}
+          </p>
+        ) : hasPickedOnly && hasRecalled ? (
+          <p>
+            <Mark tone="remembered">Solid yellow</Mark>: named from memory.{" "}
+            <Mark tone="picked">Dashed tint</Mark>: picked from the list only.
+            {isWhole
+              ? " A thin outline means neither. Select a mark to see its count."
+              : " Select a term to see its count."}
+          </p>
+        ) : hasPickedOnly ? (
+          <p>
+            <Mark tone="picked">Dashed tint</Mark>: picked from the list only (none named from
+            memory).
+            {isWhole
+              ? " A thin outline means none. Select a mark to see its count."
+              : " Select a term to see its count."}
+          </p>
         ) : (
           <p>
-            {isWhole ? "Remembered" : "Only what was remembered,"} in{" "}
-            <Mark tone="remembered">every answer</Mark> down to{" "}
+            {isWhole
+              ? activeMemoryOnly
+                ? "Named from memory"
+                : "Remembered"
+              : activeMemoryOnly
+                ? "Only what was named from memory,"
+                : "Only what was remembered,"}{" "}
+            in <Mark tone="remembered">every answer</Mark> down to{" "}
             <Mark tone="remembered" strength={0.25}>
               a few
             </Mark>

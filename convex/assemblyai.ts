@@ -84,7 +84,7 @@ export const giveBack = internalMutation({
       .withIndex("by_ticket", (range) => range.eq("ticket", ticket))
       .unique();
     if (look !== null) await ctx.db.patch("looks", look._id, { spoken: undefined });
-    await giveBackVoice(ctx);
+    await giveBackVoice(ctx, look?.reviewerKey);
     return null;
   },
 });
