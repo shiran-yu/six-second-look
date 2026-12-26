@@ -36,7 +36,7 @@
 - **Interface:** React and Vite, for computers and phones, light and dark. The browser walk goes through the screens in both sizes and checks that they do not scroll sideways at 360 px (`src/`, `tests/e2e/walkthrough.ts`). Taking a look needs sight, because the page is a picture (`LIMITS.md`).
 - **Privacy:** the file and its text stay in the browser. The server gets a picture with the contact details it recognised covered, a tiny blurred copy, the terms with their places, what the posting asks for that the page does not say, the job titles offered, and a random key for the browser. A reader's answer is kept for the page's owner only; on an example the words are deleted once compared. Pages go after 30 days or on request.
 - **Built, not active:** Hedra makes a film of the results (`convex/verdicts.ts`). The wallet is not funded, and it has made no film.
-- **Tests:** 368 unit tests, 123 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
+- **Tests:** 368 unit tests, 124 tests of the Convex functions, such as "nothing about the questions leaks before the look is closed", and a browser walk, on every push to `main` (`tests/`, `.github/workflows/check.yml`).
 
 ## Log
 
@@ -138,3 +138,9 @@ after the look each term first came up, and "Play it back" lets them land again 
 (`convex/looks.ts`, `shared/replay.ts`, `src/results/Replay.tsx`). A room's big screen also shows the
 printed words that no test asked for, and a browser that has reached the questions of a real page
 gets no second try, even if the picture is asked for again (`convex/rooms.ts`, `convex/looks.ts`).
+
+### 2026-12-26 - ff2fdae: two people on the first screen, and no queue at the door
+One says what stuck, the other sees it on the resume (`src/look/StuckScene.tsx`). People
+who join a room take numbered places, so nobody counts the seats: 60 clients at once are
+in after 0.7 to 2.1 s, before it was 8 to 14 (`convex/rooms.ts`,
+`tests/data/room-runs.json`).
