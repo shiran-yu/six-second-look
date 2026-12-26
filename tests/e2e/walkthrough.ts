@@ -339,7 +339,7 @@ async function bothSides(): Promise<void> {
   // The owner's side ends with the whole answer: also what was picked from the list.
   const caught = await reader.locator(".look-tally li mark").count();
   await page.locator(".live-sheet figcaption").getByText(`${caught} of 7 remembered`).waitFor();
-  assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".stuck-label").count());
+  assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".look-result .stuck-label").count());
   await noSidewaysScroll(page, "both sides");
   await page.setViewportSize({ width: 320, height: 568 });
   await picture(page, "both-answered-phone", true);
