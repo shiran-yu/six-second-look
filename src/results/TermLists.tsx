@@ -76,7 +76,8 @@ export function TermLists({ results, showSamples, isPreview, linkedTermId, onLin
   const hasAnswers = results.realCount > 0 || (showSamples && results.sampleCount > 0);
   const linkedRow = (termId: string) => ({
     className: termId === linkedTermId ? "results-term is-linked" : "results-term",
-    onPointerEnter: () => onLink(termId),
+    // Not onPointerEnter: Firefox misses it when the page has moved under a resting mouse.
+    onPointerOver: () => onLink(termId),
     onPointerLeave: () => onLink(null),
   });
   const meterOf = (term: TermCounts) => ({

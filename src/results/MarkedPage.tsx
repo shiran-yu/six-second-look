@@ -91,7 +91,7 @@ export function MarkedPage({
       }}
       className={term.termId === linkedTermId ? `${className} is-linked` : className}
       aria-label={readout(term)}
-      onPointerEnter={() => onLink(term.termId)}
+      onPointerOver={() => onLink(term.termId)} // as in TermLists.tsx
       onPointerLeave={() => onLink(null)}
       onFocus={() => {
         focusedTermId.current = term.termId;

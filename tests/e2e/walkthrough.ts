@@ -632,9 +632,7 @@ async function blankResults(owner: Page): Promise<void> {
 
   // The choices come in a random order and the friend picks the first four, so look for a term with no pick.
   const forgotten = owner.locator(".meter__count", { hasText: /^0 of/ });
-  const row = owner.locator("ol.results-terms .results-term").filter({ has: forgotten }).last();
-  await row.scrollIntoViewIfNeeded(); // Firefox loses the first event of a mouse that jumps while the page scrolls
-  await row.hover();
+  await owner.locator("ol.results-terms .results-term").filter({ has: forgotten }).last().hover();
   await owner.getByText("The outline shows where it is on the page.").waitFor();
   assert.equal(await missed.count(), 1, "the selected term is outlined on the blank page");
   await owner.waitForTimeout(1_000);
