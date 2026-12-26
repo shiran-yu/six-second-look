@@ -36,6 +36,11 @@
   font-size: var(--size-small);
 }
 
+.look-example__words {
+  display: block;
+  font-weight: 700;
+}
+
 .look-example__print {
   position: absolute;
   inset: 0;

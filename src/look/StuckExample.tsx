@@ -12,6 +12,13 @@ const TERMS: readonly StuckLabel[] = [
   { id: "acca", label: "ACCA", box: { x: 0.12, y: 0.68, width: 0.1, height: 0.02 }, strength: 1 },
 ];
 
+// What somebody says of that page, word by word, and the term that is named in full with the word.
+const SPOKEN: readonly (readonly [word: string, termId?: string])[] = [
+  ["\u201cMonth-end"], ["close,", "close"], ["payroll,", "payroll"], ["ACCA.\u201d", "acca"],
+];
+const FIRST_WORD_AFTER_MS = 2_000; // when the print is gone, see blank.css
+const NEXT_WORD_AFTER_MS = 420;
+
 // Lines of print without letters: where each starts and ends, in points of the page.
 const LINES: readonly (readonly [y: number, from: number, to: number, height?: number])[] = [
   [62, 60, 250, 16], [90, 60, 330],
@@ -33,7 +40,7 @@ function Print() {
   );
 }
 
-/** What the visitor will get: a page that is blank except for what stuck. */
+/** What the visitor will get: a page without its print, on which each term lights up as somebody names it. */
 export function StuckExample() {
   // On a phone the example is below the first screen, so its print goes when it is seen.
   const figure = useRef<HTMLElement>(null);
@@ -50,14 +57,38 @@ export function StuckExample() {
     return () => observer.disconnect();
   }, [isSeen]);
 
+  // Without motion everything is said at once.
+  const [wordCount, setWordCount] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? SPOKEN.length : 0,
+  );
+  useEffect(() => {
+    if (!isSeen || wordCount === SPOKEN.length) return;
+    const timer = setTimeout(
+      () => setWordCount(wordCount + 1),
+      wordCount === 0 ? FIRST_WORD_AFTER_MS : NEXT_WORD_AFTER_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [isSeen, wordCount]);
+  const named = SPOKEN.slice(0, wordCount).map(([, termId]) => termId);
+  const terms = TERMS.filter((term) => named.includes(term.id));
+
   return (
     <figure ref={figure} className="look-example stack">
       <Sheet {...A4}>
         <Print />
-        {isSeen && <BlankPaper {...A4} terms={TERMS} size={0.072} isOff={false} />}
+        {isSeen && <BlankPaper {...A4} terms={terms} size={0.072} isOff={false} />}
       </Sheet>
       <figcaption>
-        What you get back: the page, blank except for what stuck. This one is an example.
+        <span className="visually-hidden">{SPOKEN.map(([word]) => word).join(" ")}</span>
+        {/* The words to come keep their place, so nothing moves. */}
+        <span className="look-example__words" aria-hidden="true">
+          {SPOKEN.map(([word], index) => (
+            <span key={word} style={index < wordCount ? undefined : { visibility: "hidden" }}>
+              {word}{" "}
+            </span>
+          ))}
+        </span>
+        As they say it, you see it. This is an example.
       </figcaption>
       <p>
         <Link to="/both">Watch what the owner sees</Link>
