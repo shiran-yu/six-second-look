@@ -61,7 +61,7 @@ export function Tally({ reveal, saysNotScored }: { reveal: Reveal; saysNotScored
       <Rows heading="The job asks for these" terms={targets.filter((term) => term.asked)} />
       <Rows heading="Also on the page" terms={targets.filter((term) => !term.asked)} />
       {extras.length + reveal.printed.length > 0 && (
-        <Group heading="On the page, not tested">
+        <Group heading="Other words you wrote">
           <div className="cluster">
             {extras.map((term) => (
               <span key={term.termId}>

@@ -62,8 +62,9 @@ function AnsweredSheet({ reveal }: { reveal: Reveal }) {
   return (
     <LiveSheet
       page={{ ...reveal, terms }}
+      marksUntested
       imageUrl={siteUrl(`/api/page?demo=${encodeURIComponent(reveal.slug)}`)}
-      caption={`${reveal.hits} of ${reveal.targets} remembered, ${named} of them named from memory.`}
+      caption={`${reveal.hits} of ${reveal.targets} tested terms remembered, ${named} of them named from memory.`}
     />
   );
 }
@@ -97,7 +98,7 @@ function OwnerSide({ slug, ticket }: { slug: string; ticket: string | null }) {
       {reveal != null ? (
         <AnsweredSheet reveal={reveal} />
       ) : lastLit !== null ? (
-        <LiveSheet page={lastLit} />
+        <LiveSheet page={lastLit} marksUntested />
       ) : (
         <figure className="live-sheet stack stack--tight">
           <figcaption>Blank until you name something.</figcaption>
@@ -144,12 +145,12 @@ function Sides({ slug }: { slug: string }) {
   const reader = useRef<HTMLIFrameElement>(null);
   const look = useQuery(api.looks.state, ticket === null ? "skip" : { ticket });
   const isRemembering = look?.state === "closed" && look.remembered === null;
-  const owner = useRef<HTMLElement>(null);
+  const sides = useRef<HTMLDivElement>(null);
 
   // On a phone the owner's page moves above the first question and stays there while it is answered.
   useEffect(() => {
     if (isRemembering && window.matchMedia("(max-width: 55.99rem)").matches) {
-      owner.current?.scrollIntoView({ block: "start" });
+      sides.current?.scrollIntoView({ block: "start" });
     }
   }, [isRemembering]);
 
@@ -167,8 +168,8 @@ function Sides({ slug }: { slug: string }) {
   }, [slug]);
 
   return (
-    <div className={isRemembering ? "split both-sides is-writing" : "split both-sides"}>
-      <section className="stack">
+    <div ref={sides} className={isRemembering ? "split both-sides is-writing" : "split both-sides"}>
+      <section className="stack both-sides__reader">
         <h2>You, the reader</h2>
         <iframe
           ref={reader}
@@ -177,7 +178,7 @@ function Sides({ slug }: { slug: string }) {
           src={`/look/${encodeURIComponent(slug)}`}
         />
       </section>
-      <section ref={owner} className="stack both-sides__owner">
+      <section className="stack both-sides__owner">
         <h2>The owner, live</h2>
         <OwnerSide key={ticket} slug={slug} ticket={ticket} />
       </section>
@@ -217,7 +218,8 @@ export default function BothSides() {
       <div className="stack">
         <h1>Both sides at once</h1>
         <p>
-          Take the look. What you name from memory lights up for the owner.
+          Take the look. What you name from memory lights up for the owner: yellow if we test it,
+          pale if it is only on the page.
         </p>
         {example === null && demos?.length === 0 && <p>There is no example to show right now.</p>}
         {example === null && demos?.length !== 0 && (

@@ -6,7 +6,7 @@ import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { litBy, lookByTicket, lookToAnswer, printedBy, printedValidator } from "./looks.ts";
 import { termsOf } from "./results.ts";
-import { boxValidator } from "./schema.ts";
+import { boxValidator, termKindValidator } from "./schema.ts";
 
 const MOST_READERS = 6; // shown at once
 const STILL_THERE_EVERY_MS = 20_000;
@@ -18,7 +18,12 @@ const litPageValidator = v.object({
   isLocked: v.boolean(), // the first answer is in, so nothing more lights up
   activeAt: v.number(), // when the look closed, or the reader last wrote
   terms: v.array(
-    v.object({ termId: v.id("terms"), label: v.string(), box: v.union(boxValidator, v.null()) }),
+    v.object({
+      termId: v.id("terms"),
+      kind: termKindValidator,
+      label: v.string(),
+      box: v.union(boxValidator, v.null()),
+    }),
   ),
   printed: v.array(printedValidator), // on a made-up page, its other words
 });
@@ -85,7 +90,7 @@ function litPage(
     pageHeight: resume.pageHeight,
     isLocked: look.remembered !== undefined,
     activeAt: look.litAt ?? look.closesAt ?? look._creationTime,
-    terms: shown.map(({ _id, label, box }) => ({ termId: _id, label, box: box ?? null })),
+    terms: shown.map(({ _id, kind, label, box }) => ({ termId: _id, kind, label, box: box ?? null })),
     printed: printedBy(resume, look.printed, shown),
   };
 }

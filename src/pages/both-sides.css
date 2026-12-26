@@ -25,14 +25,20 @@
     background: var(--desk);
   }
 
-  .is-writing .both-steps {
+  /* The text field has to fit under the owner's page. */
+  .is-writing {
+    gap: var(--space-2);
+  }
+
+  .is-writing .both-steps,
+  .is-writing > .both-sides__reader > h2 {
     display: none;
   }
 
   /* The sheet, and beside it what was named. */
   .is-writing .live-sheet {
     display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: var(--space-4);
     align-items: start;
   }

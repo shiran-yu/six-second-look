@@ -58,7 +58,12 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
   const extras = reveal.terms.filter((term) => term.kind === "extra");
   const named = [...reveal.terms.filter((term) => term.recalled), ...reveal.printed].map(({ label }) => label);
   const written = writtenWords(reveal.words);
-  const caught = caughtWords(reveal.hits, reveal.targets, notReached.length);
+  const caught = caughtWords({
+    hits: reveal.hits,
+    targets: reveal.targets,
+    onScreen: targets.filter((term) => term.reached).length,
+    hitsOnScreen: remembered.filter((term) => term.reached).length,
+  });
   const lesson =
     missedFactOf(reveal.slug, named) ?? lessonWords(labelsOf(missedAsked), labelsOf(notReached.filter((term) => term.asked)));
   const marks = [
@@ -110,7 +115,7 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
               <div aria-hidden={!isWhole}>
                 <HighlightLayer
                   boxes={shownMarks}
-                  description="Yellow marks on what you remembered, pale ones on what you named and we did not test, thin outlines on the other terms we tested. The list on this page names each one."
+                  description="Yellow marks on what you remembered, pale ones on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
                 />
               </div>
             )}

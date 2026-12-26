@@ -998,7 +998,7 @@ function deniedRanges(text: string, isKnown: (term: string) => boolean): [number
 }
 
 // What a person wrote, without the things they say were not on the page.
-function withoutDenied(text: string, terms: readonly string[]): string {
+export function withoutDenied(text: string, terms: readonly string[]): string {
   const isTested = oneOf(terms);
   // "rota plans" denies "Rota planning", as it would name it.
   const forms = new Set(terms.map(lettersOf).filter(({ length }) => length >= FEWEST_LETTERS_IN_RUN));

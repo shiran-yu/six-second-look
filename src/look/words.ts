@@ -43,10 +43,25 @@ export function writtenWords(words: { written: number; all: number } | null): st
   return `You wrote ${words.written} of the page's ${words.all} words.`;
 }
 
+export interface CaughtNumbers {
+  hits: number;
+  targets: number;
+  /** Tested terms that were on their screen, and those of them that they caught. */
+  onScreen: number;
+  hitsOnScreen: number;
+}
+
 /** The tested terms they caught, among those that were on their screen. */
-export function caughtWords(hits: number, targets: number, notReached: number): string {
-  if (notReached === 0) return `You caught ${amountOf(hits, targets)} terms we tested.`;
-  return `You caught ${amountOf(hits, targets - notReached)} tested terms that were on your screen.`;
+export function caughtWords({ hits, targets, onScreen, hitsOnScreen }: CaughtNumbers): string {
+  if (onScreen === 0 && hits === 0) return `None of the ${targets} terms we tested was on your screen.`;
+  // Somebody who names a term further down guessed it, so the screen says nothing about the count.
+  if (onScreen === targets || hits > hitsOnScreen) return `You caught ${amountOf(hits, targets)} terms we tested.`;
+  if (onScreen === 1) {
+    return hits === 1
+      ? "You caught the one tested term that was on your screen."
+      : "You did not catch the one tested term that was on your screen.";
+  }
+  return `You caught ${amountOf(hits, onScreen)} tested terms that were on your screen.`;
 }
 
 /** Their last two answers. */
@@ -86,7 +101,7 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   const { hits, targets, extras, inPart, notReached } = counts;
   if (!isWhole) {
     if (hits > 0) {
-      const named = extras === 0 ? "" : " Pale yellow: you named it, and we did not test it.";
+      const named = extras === 0 ? "" : " Pale yellow: other words you wrote.";
       return `What stuck, enlarged near its place.${named}`;
     }
     const none = `None of the ${targets} terms we tested stuck`;
@@ -95,7 +110,7 @@ export function pageWords(counts: PageCounts, isWhole: boolean): string {
   }
   const yellow =
     (hits > 0 ? "Yellow is what you remembered. " : "") +
-    (extras > 0 ? "Pale yellow is what you named and we did not test. " : "");
+    (extras > 0 ? "Pale yellow is what else you wrote. " : "");
   const outlines = [
     ...(targets - hits - inPart - notReached > 0 ? ["what you missed"] : []),
     ...(inPart > 0 ? ["what you wrote part of"] : []),

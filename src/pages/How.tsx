@@ -130,8 +130,9 @@ export default function How() {
               never its picture or anyone's words.
             </li>
             <li>
-              Answers to the made-up resumes are kept until we change that resume, but not the words. Those are compared with the
-              resume and then dropped.
+              Answers to the made-up resumes are kept until we change that resume. What you wrote is
+              compared with the resume and then dropped. Which of its printed words you named is
+              kept.
             </li>
             <li>
               From a job posting we keep the link, the title, the employer and the terms, for up to

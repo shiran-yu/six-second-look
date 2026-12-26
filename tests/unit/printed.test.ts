@@ -32,6 +32,37 @@ test("a word that is printed often is meant where the rest of the answer stands"
   assert.ok(Math.abs(at("manager") - general.y) > 0.05, "alone it is the first one on the page");
 });
 
+test("what they say was not there stays dark, and so do remarks about the look", () => {
+  const engineer = demoPrint["demo-2"]!;
+  assert.deepEqual(labels("not a nurse", nurse), []);
+  assert.deepEqual(labels("no kafka, I didn't see Kubernetes", engineer), []);
+  assert.deepEqual(labels("I had to go fast and forgot the rest", engineer), []);
+  assert.deepEqual(labels("I ran out of time, it was hard to read"), []);
+  assert.deepEqual(labels("python, go", engineer).map((label) => label.toLowerCase()), ["python", "go"]);
+});
+
+test("other ways to write a word find it", () => {
+  const engineer = demoPrint["demo-2"]!;
+  assert.deepEqual(labels("hardworking, tearooms").map((label) => label.toLowerCase()), ["hard-working", "tea rooms"]);
+  assert.deepEqual(labels("driving license, a team of twenty six"), ["driving licence", "team of 26"]);
+  assert.deepEqual(labels("REST API, on-call, back-end engineer, card authorisation", engineer), ["REST APIs", "on-call", "Backend Engineer", "Card authorization"]);
+  assert.deepEqual(labels("seven years, 2018 – 2021", nurse), ["seven years", "2018 – 2021"]);
+  assert.deepEqual(labels("Rosalind, general manager"), ["Rosalind", "General Manager"]);
+});
+
+test("a long answer is counted and shown to its end", () => {
+  const tools = "Kotlin, Java, Go, Python, SQL, TypeScript, Bash, PostgreSQL, Kafka, Redis, DynamoDB, Elasticsearch, AWS, Kubernetes, Docker, Terraform, Jenkins, Linux, Grafana, Prometheus";
+  const engineer = demoPrint["demo-2"]!;
+  assert.equal(countWritten(engineer, writtenRuns(tools, engineer)).written, 20);
+  assert.equal(labels(tools, engineer).length, 20);
+});
+
+test("a phrase around a shown term keeps its other words", () => {
+  const term = demoPages.find(({ slug }) => slug === "demo-3")!.terms.find(({ label }) => label === "First Aid")!;
+  const runs = writtenRuns("a full clean driving licence and a first aid at work certificate", restaurant);
+  assert.deepEqual(printedPlaces(restaurant, runs, [term]).map(({ label }) => label), ["full clean driving licence", "Work certificate"]);
+});
+
 test("nothing is written twice", () => {
   assert.deepEqual(labels("hotel, hotel bar, bar"), ["hotel bar"]);
   assert.deepEqual(labels("front of house, sales", restaurant, [{ label: "front of house" }]), ["sales"]);

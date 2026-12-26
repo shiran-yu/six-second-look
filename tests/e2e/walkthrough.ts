@@ -215,12 +215,12 @@ async function demo(): Promise<void> {
   const seconds = await look(page, "demo", `${tested}, life support, and something with ${untested}`, 4, { unpicked: halfNamed });
   assert.ok(seconds > 5.5 && seconds < 7.5, `the page was on screen for ${seconds} s`);
   await page.getByRole("heading", { name: /^You wrote \d+ of the page's \d+ words\.$/ }).waitFor();
-  await page.getByText(/^You caught \d of the \d/).waitFor();
+  await page.locator(".look-caught").getByText(/^You caught \d of the \d/).waitFor();
 
   const missed = page.locator(".look-result .highlight--unmarked");
   await page.locator(".look-result .results-blank").waitFor();
   const tally = page.locator(".look-tally");
-  await tally.locator("div").filter({ hasText: "On the page, not tested" }).getByText(untested, { exact: true }).waitFor();
+  await tally.locator("div").filter({ hasText: "Other words you wrote" }).getByText(untested, { exact: true }).waitFor();
   const rowOf = (term: string) => tally.locator("li").filter({ has: page.getByText(term, { exact: true }) });
   await rowOf(tested).getByText("you named it").waitFor();
   await rowOf(halfNamed).getByText("you wrote part of it").waitFor();
@@ -323,6 +323,18 @@ async function bothSides(): Promise<void> {
     console.log(`both sides: "${placed}" appeared after ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await page.waitForTimeout(700);
     await picture(page, "both-live");
+    // A phone that is turned or small: the owner's page must not cover the text field.
+    for (const [width, height] of [[320, 568], [390, 664]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.locator(".both-sides").evaluate((sides) => sides.scrollIntoView({ block: "start" }));
+      await page.waitForTimeout(300);
+      const sheet = await page.locator(".both-sides__owner").boundingBox();
+      const field = await answer.boundingBox();
+      assert.ok(sheet !== null && field !== null && field.y >= sheet.y + sheet.height, `the text field is free at ${width} px`);
+      assert.ok(field.y + 40 < height, `the text field is on the screen at ${width} px`);
+      await picture(page, `both-live-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
   };
   await Promise.all([look(page, "both", `Not much, ${placed}`, 2, { reader, whileWriting: seeItLightUp }), watchServer()]);
 
@@ -338,7 +350,7 @@ async function bothSides(): Promise<void> {
   await picture(page, "both-answered");
   // The owner's side ends with the whole answer: also what was picked from the list.
   const caught = await reader.locator(".look-tally li mark").count();
-  await page.locator(".live-sheet figcaption").getByText(`${caught} of 7 remembered`).waitFor();
+  await page.locator(".live-sheet figcaption").getByText(`${caught} of 7 tested terms remembered`).waitFor();
   assert.equal(await page.locator(".live-sheet .stuck-label").count(), await reader.locator(".look-result .stuck-label").count());
   await noSidewaysScroll(page, "both sides");
   await page.setViewportSize({ width: 320, height: 568 });

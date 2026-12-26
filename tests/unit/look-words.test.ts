@@ -62,9 +62,14 @@ test("the result starts with what they wrote, and counts only terms that were on
   assert.equal(writtenWords({ written: 8, all: 384 }), "You wrote 8 of the page's 384 words.");
   assert.equal(writtenWords({ written: 0, all: 384 }), null);
   assert.equal(writtenWords(null), null);
-  assert.equal(caughtWords(3, 7, 0), "You caught 3 of the 7 terms we tested.");
-  assert.equal(caughtWords(3, 7, 3), "You caught 3 of the 4 tested terms that were on your screen.");
-  assert.equal(caughtWords(0, 7, 3), "You caught none of the 4 tested terms that were on your screen.");
+  const caught = (hits: number, onScreen: number, hitsOnScreen = hits) => caughtWords({ hits, targets: 7, onScreen, hitsOnScreen });
+  assert.equal(caught(3, 7), "You caught 3 of the 7 terms we tested.");
+  assert.equal(caught(3, 4), "You caught 3 of the 4 tested terms that were on your screen.");
+  assert.equal(caught(0, 4), "You caught none of the 4 tested terms that were on your screen.");
+  assert.equal(caught(0, 0), "None of the 7 terms we tested was on your screen.");
+  assert.equal(caught(1, 0, 0), "You caught 1 of the 7 terms we tested.");
+  assert.equal(caught(1, 1), "You caught the one tested term that was on your screen.");
+  assert.equal(caught(0, 1), "You did not catch the one tested term that was on your screen.");
   assert.equal(
     choiceWords({ x: 0.1, y: 0.1 }, "no"),
     "Your eye went first to the top left, and you would not call this person.",
@@ -133,7 +138,7 @@ test("the line under the page is true when an untested term was named", () => {
   );
   assert.equal(
     pageWords({ ...counts, hits: 3 }, false),
-    "What stuck, enlarged near its place. Pale yellow: you named it, and we did not test it.",
+    "What stuck, enlarged near its place. Pale yellow: other words you wrote.",
   );
   assert.match(pageWords(counts, true), /^Pale yellow/);
 });
