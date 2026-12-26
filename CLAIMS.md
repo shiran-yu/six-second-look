@@ -1,6 +1,6 @@
 # Claims and how to check them
 
-30 claims: 26 measured by a test or a run, two from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
+31 claims: 27 measured by a test or a run, two from a single recorded run, one tested against stand-ins only, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
 
 | Claim | Label | Where it is checked |
 |---|---|---|

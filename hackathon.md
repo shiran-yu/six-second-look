@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-26T07:41:00Z
+- **Last updated:** 2026-12-26T10:53:19Z
 
 ## Partner evidence
 
@@ -117,7 +117,7 @@ The form accounts for every term a posting asks for (`src/pages/New.tsx`), and t
 made-up posting no longer keeps "payroll" out of the test (`tests/unit/new-example.test.ts`).
 
 ### 2026-12-26 - e70c38b: the film shows a posting read from its link
-The film (`docs/film.mp4`, 104 seconds) now has the owner paste the link of a real job at Cloudflare:
+The film of week 2 has the owner paste the link of a real job at Cloudflare:
 Firecrawl reads it, and four of the terms it asks for go into the test. The made-up posting behind
 the example link was read and tested on the live app too (`tests/data/partner-runs.json`).
 
