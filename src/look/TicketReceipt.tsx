@@ -18,7 +18,7 @@ function durationWords(openedAt: number | null, closesAt: number | null): string
   if (openedAt === null || closesAt === null || closesAt <= openedAt) return "";
   const seconds = Math.round((closesAt - openedAt) / 100) / 10;
   if (seconds <= 0) return "";
-  return ` after ${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} s`;
+  return ` after ${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} s (6 s look plus arrival buffer)`;
 }
 
 function statusWords(state: CheckState): string {

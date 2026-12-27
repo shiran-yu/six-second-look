@@ -211,14 +211,14 @@
 
 @media (min-width: 44rem) {
   .job-map {
-    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
     align-items: start;
   }
 }
 
 .job-map__frame {
   width: 100%;
-  max-width: 18rem;
+  max-width: 15rem;
   margin-inline: auto;
 }
 

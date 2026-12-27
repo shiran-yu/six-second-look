@@ -142,8 +142,8 @@ for (const rel of dataFiles) {
   }
 }
 
-// 6. No private harness filenames in public docs or Judges page
-const forbidden = ["BULLSEYE.md", "judging/", "notes/HANDOFF"];
+// 6. No local machine paths or draft placeholders in public docs or Judges page
+const localPathRe = /(?:^|[\s(`"'])(?:\/(?:home|Users)\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\Users\\)/;
 const publicFiles = [
   "README.md",
   "hackathon.md",
@@ -154,12 +154,8 @@ const publicFiles = [
 for (const rel of publicFiles) {
   const text = read(rel);
   if (text === null) continue;
-  const lower = text.toLowerCase();
-  for (const token of forbidden) {
-    if (lower.includes(token.toLowerCase())) {
-      fail(`${rel} contains private filename reference: ${token}`);
-    }
-  }
+  if (localPathRe.test(text)) fail(`${rel} contains a local machine path`);
+  if (/\bworking tree\b/i.test(text)) fail(`${rel} contains "working tree" placeholder`);
 }
 
 if (errors.length > 0) {

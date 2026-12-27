@@ -276,6 +276,7 @@ export function MarkedPage({
           <div
             className={`results-fold${foldPlacement.below ? " results-fold--below" : ""}${foldPlacement.alignLeft ? " results-fold--left" : ""}`}
             style={{ top: `${shownFold.medianBottom * 100}%` }}
+            aria-hidden="true"
           >
             <span className="results-fold__label">Half stopped here (6s)</span>
           </div>

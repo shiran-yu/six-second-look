@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-27T00:36:00Z
+- **Last updated:** 2026-12-27T02:10:00Z
 
 ## Partner evidence
 
@@ -103,20 +103,29 @@ and WebKit, removed the unused `/api/page?ticket=` path (`convex/http.ts`), ende
 the visitor's own result, captioned room yellow marks, and linked `/new?example=link` from `/judges`
 for one-press Firecrawl (`src/pages/Room.tsx`, `src/pages/Judges.tsx`).
 
-### 2026-12-26 - 124090e: cold recall vs list picks, spent-ticket receipt, spatial fold and claim guard
+### 2026-12-26 - 124090e: cold recall vs list picks, landing replay and cleanup
 Separated unprompted memory from list-only picks across the blank page, whole page, tally, `/both`
 and saved PNG: solid yellow marks terms named from memory, a pale warm tint with a dashed outline
-marks list-only picks, and results add a "Named from memory only" switch (`src/look/types.ts`,
-`src/results/BlankPaper.tsx`, `src/results/MarkedPage.tsx`, `src/results/picture.ts`,
-`src/ui/HighlightLayer.tsx`, `src/ui/Mark.tsx`). Added "Play back what came to mind" and a live
-spent-ticket `410 Gone` server receipt ("Try to fetch it again") to solo demo reveals
-(`src/look/DemoReveal.tsx`, `src/look/TicketReceipt.tsx`, `convex/looks.ts`), a visibility-gated
-"Replay" button on the landing illustration (`src/look/StuckExample.tsx`), a covered-page job-match
-spatial map on `/new` step 3 (`src/new/JobMatchMap.tsx`), and a median 6-second scroll-reach fold
-line on results from 3+ real answers (`shared/fold.ts`, `convex/results.ts`, `src/results/words.ts`).
-Removed the inactive video stub and unused `convex-helpers` dependency while keeping browser
-read-aloud (`src/results/HearIt.tsx`), guarded voice token JSON parsing and quota refunds
-(`convex/limits.ts`, `convex/assemblyai.ts`), and added an automated claim-and-link drift check to
-CI (`scripts/check-claims.mjs`, `.github/workflows/check.yml`). Has not been tried with job seekers
-or recruiters (`LIMITS.md`); unit tests, Convex function tests, claim checks and browser walks run
-on push (`tests/`, `.github/workflows/check.yml`).
+marks terms picked from the list only, and results add a "Named from memory only" switch
+(`src/look/types.ts`, `src/results/BlankPaper.tsx`, `src/results/MarkedPage.tsx`,
+`src/results/picture.ts`, `src/ui/HighlightLayer.tsx`, `src/ui/Mark.tsx`). Added "Play back what
+came to mind" to solo demo reveals (`src/look/Questions.tsx`, `src/look/DemoReveal.tsx`,
+`src/results/Replay.tsx`), a visibility-gated "Replay" button on the landing illustration
+(`src/look/StuckExample.tsx`), 720p stopwatch visibility, a locked Q2 Back/Skip guard, keyboard
+focus sync in `GlancePicker`, and staggered new cover boxes in `CoverEditor`. Removed the inactive
+video-generation stub and unused `convex-helpers` dependency while keeping browser read-aloud
+(`src/results/HearIt.tsx`), fixed voice rate-limit refunds (`convex/limits.ts`,
+`convex/assemblyai.ts`), and aligned `/judges` and docs (`src/pages/Judges.tsx`,
+`src/pages/How.tsx`, `docs/privacy.md`).
+
+### 2026-12-27 - 65edb07: spent-ticket receipt, job-match spatial map, fold line and claim guard
+Added a live spent-ticket `410 Gone` server receipt ("Try to fetch it again") to solo demo reveals
+(`src/look/TicketReceipt.tsx`, `src/look/DemoReveal.tsx`, `convex/looks.ts`), a covered-page
+job-match spatial map on `/new` step 3 using teal outlines so yellow stays reserved for human memory
+(`src/new/JobMatchMap.tsx`, `src/pages/New.tsx`), and a median six-second scroll-reach fold line on
+results from three real answers on, ignoring sample answers (`shared/fold.ts`, `convex/results.ts`,
+`src/results/MarkedPage.tsx`, `src/results/words.ts`). Guarded voice token JSON parsing to refund
+voice quota on malformed responses (`convex/assemblyai.ts`) and added an automated claim-and-link
+drift check to CI (`scripts/check-claims.mjs`, `.github/workflows/check.yml`). Has not been tried
+with job seekers or recruiters (`LIMITS.md`); unit tests, Convex function tests, claim checks and
+browser walks run on push (`tests/`, `.github/workflows/check.yml`).

@@ -70,13 +70,23 @@
   outline-offset: 1px;
 }
 
+/* Keep hovered highlights and count pills above the fold line. */
+.results-page .sheet__box:has(.is-linked),
+.results-page .stuck-label:has(.is-linked) {
+  z-index: 2;
+}
+
+.results-page .highlight__label {
+  z-index: 3;
+}
+
 /* Measured 6-second scroll-reach fold line */
 
 .results-fold {
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 2;
+  z-index: 1;
   height: 0;
   border-top: 2px dashed var(--paper-ink);
   box-shadow:

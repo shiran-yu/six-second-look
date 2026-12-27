@@ -95,7 +95,6 @@ export function JobMatchMap({ picture, covers, terms }: JobMatchMapProps) {
                   width: `${term.box.width * 100}%`,
                   height: `${term.box.height * 100}%`,
                 }}
-                title={term.label}
               />
             ))}
           </div>
