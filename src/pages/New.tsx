@@ -8,6 +8,7 @@ import { CoverEditor, newCover } from "../new/CoverEditor.tsx";
 import type { Cover } from "../new/CoverEditor.tsx";
 import { EXAMPLE_POSTING, fetchExampleResume } from "../new/example.ts";
 import { FileStep } from "../new/FileStep.tsx";
+import { JobMatchMap } from "../new/JobMatchMap.tsx";
 import { LinksStep } from "../new/LinksStep.tsx";
 import { pageText } from "../new/pageText.ts";
 import { PostingStep } from "../new/PostingStep.tsx";
@@ -622,13 +623,18 @@ export default function New() {
                     </p>
                   )}
                   {built?.ok ? (
-                    <PostingEffect
-                      tested={terms.filter((term) => term.kind === "target" && term.asked)}
-                      untested={terms.filter((term) => term.kind === "extra" && term.asked)}
-                      lacking={lacking}
-                      close={built.closeTerms}
-                      unjudgedDegrees={built.unjudgedDegrees}
-                    />
+                    <>
+                      <PostingEffect
+                        tested={terms.filter((term) => term.kind === "target" && term.asked)}
+                        untested={terms.filter((term) => term.kind === "extra" && term.asked)}
+                        lacking={lacking}
+                        close={built.closeTerms}
+                        unjudgedDegrees={built.unjudgedDegrees}
+                      />
+                      {read.lines !== null && (
+                        <JobMatchMap picture={read.picture} covers={covers} terms={terms} />
+                      )}
+                    </>
                   ) : (
                     <p>
                       <strong>It asks for:</strong> {readyPosting.terms.join(", ")}.

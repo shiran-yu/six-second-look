@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { FOLD_HIDE_AT, FOLD_MIN_ANSWERS } from "../../shared/fold.ts";
 import { FEWEST_ANSWERS_FOR_REVEAL } from "../look/words.ts";
 import { Button, GlanceDots, HighlightLayer, Mark, Sheet, SheetBox } from "../ui/index.ts";
 import type { GlancePoint, HighlightBox } from "../ui/index.ts";
@@ -7,7 +8,15 @@ import { BlankPaper } from "./BlankPaper.tsx";
 import { SavePicture } from "./SavePicture.tsx";
 import { Switch } from "./Switch.tsx";
 import type { Results, TermResult } from "./types.ts";
-import { answerers, memoryReadout, namedExtras, sampleReadout, stuckTerms, termRecallTone } from "./words.ts";
+import {
+  answerers,
+  foldSentence,
+  memoryReadout,
+  namedExtras,
+  sampleReadout,
+  stuckTerms,
+  termRecallTone,
+} from "./words.ts";
 
 export interface MarkedPageProps {
   results: Results;
@@ -151,6 +160,53 @@ export function MarkedPage({
   const pictureHasPicked =
     !activeMemoryOnly && inPicture.some(({ term }) => termRecallTone(term) === "picked");
   const glancesVisible = isWhole && showGlances && glances.length > 0;
+  const onPageTerms = results.terms.filter((term) => term.kind !== "decoy");
+  const shownFold =
+    results.fold !== null &&
+    results.fold.measuredCount >= FOLD_MIN_ANSWERS &&
+    results.fold.medianBottom < FOLD_HIDE_AT
+      ? results.fold
+      : null;
+  const foldWords = foldSentence(shownFold, onPageTerms, results.kind);
+  const foldPlacement = (() => {
+    if (shownFold === null) return { below: false, alignLeft: false };
+    const y = shownFold.medianBottom;
+    const visibleBoxes = [...inView, ...linkedBlanks].map((spot) => spot.box);
+    const overlaps = (top: number, bottom: number, left: number, right: number) =>
+      visibleBoxes.some((box) => {
+        const markRight = isWhole
+          ? box.x + box.width
+          : Math.min(1, Math.max(box.x + box.width, box.x + 0.35));
+        const markBottom = isWhole
+          ? box.y + box.height
+          : Math.min(1, Math.max(box.y + box.height, box.y + 0.06));
+        return box.y < bottom && markBottom > top && box.x < right && markRight > left;
+      });
+    const canAbove = y >= 0.1;
+    const canBelow = y <= 0.9;
+    const candidates = [
+      ...(canAbove
+        ? [
+            { below: false, alignLeft: false },
+            { below: false, alignLeft: true },
+          ]
+        : []),
+      ...(canBelow
+        ? [
+            { below: true, alignLeft: false },
+            { below: true, alignLeft: true },
+          ]
+        : []),
+    ];
+    for (const candidate of candidates) {
+      const top = candidate.below ? y : y - 0.07;
+      const bottom = candidate.below ? y + 0.07 : y;
+      const left = candidate.alignLeft ? 0 : 0.52;
+      const right = candidate.alignLeft ? 0.48 : 1;
+      if (!overlaps(top, bottom, left, right)) return candidate;
+    }
+    return { below: !canAbove, alignLeft: false };
+  })();
   const highlightDescription = activeMemoryOnly
     ? "Yellow marks on terms named from memory. The list of terms gives each count."
     : hasPickedOnly
@@ -216,6 +272,14 @@ export function MarkedPage({
             {termButton(term, "results-spot")}
           </SheetBox>
         ))}
+        {shownFold !== null && (
+          <div
+            className={`results-fold${foldPlacement.below ? " results-fold--below" : ""}${foldPlacement.alignLeft ? " results-fold--left" : ""}`}
+            style={{ top: `${shownFold.medianBottom * 100}%` }}
+          >
+            <span className="results-fold__label">Half stopped here (6s)</span>
+          </div>
+        )}
         {glancesVisible && <GlanceDots points={glances} description={glanceWords} />}
       </Sheet>
 
@@ -330,6 +394,7 @@ export function MarkedPage({
           </p>
         )}
         {glancesVisible && <p>{glanceWords}</p>}
+        {foldWords !== null && <p className="results-fold-note">{foldWords}</p>}
         {unplacedCount > 0 && (
           <p>
             {unplacedCount === 1

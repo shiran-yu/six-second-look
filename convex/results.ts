@@ -9,6 +9,7 @@ import { isNobody } from "../shared/robot.ts";
 import { boxValidator, callValidator, termKindValidator } from "./schema.ts";
 import { isSameJob, pairTerms } from "../shared/compare.ts";
 import { demoPages } from "../shared/demo/pages.ts";
+import { medianFold } from "../shared/fold.ts";
 import { scoreAnswer, summarise } from "../shared/score.ts";
 import { MOST_EXTRAS } from "../shared/terms.ts";
 
@@ -87,6 +88,12 @@ const comparisonValidator = v.object({
   ),
 });
 
+const foldValidator = v.object({
+  medianBottom: v.number(),
+  reachedEndCount: v.number(),
+  measuredCount: v.number(),
+});
+
 const resultsValidator = v.object({
   kind: v.union(v.literal("demo"), v.literal("user")),
   slug: v.string(),
@@ -145,6 +152,7 @@ const resultsValidator = v.object({
     callMaybeCount: v.number(),
     score: v.union(v.number(), v.null()),
   }),
+  fold: v.union(foldValidator, v.null()),
   // Null when this is the first version, "deleted" when the version before is gone.
   comparison: v.union(comparisonValidator, v.literal("deleted"), v.null()),
 });
@@ -296,6 +304,9 @@ async function resultsOf(
   });
   const real = answers.filter((answer) => !answer.isSample);
   const samples = answers.filter((answer) => answer.isSample);
+  const stretches = real.flatMap((answer) =>
+    answer.onScreen === undefined ? [] : [answer.onScreen],
+  );
 
   return {
     kind: resume.kind,
@@ -328,6 +339,7 @@ async function resultsOf(
     })),
     answers: rows,
     summary: summarise(rows),
+    fold: medianFold(stretches),
     comparison: await comparisonOf(ctx, resume, terms, real),
   };
 }

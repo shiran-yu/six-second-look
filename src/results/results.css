@@ -70,6 +70,48 @@
   outline-offset: 1px;
 }
 
+/* Measured 6-second scroll-reach fold line */
+
+.results-fold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 0;
+  border-top: 2px dashed var(--paper-ink);
+  box-shadow:
+    0 -1px 0 rgb(255 255 255 / 0.85),
+    0 1px 0 rgb(255 255 255 / 0.85);
+  pointer-events: none;
+}
+
+.results-fold__label {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 4px;
+  max-width: calc(100% - 0.7rem);
+  padding: 0 0.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--paper-ink);
+  color: var(--paper);
+  font-family: var(--font-figure);
+  font-size: clamp(0.6875rem, 2.5cqw, 0.8125rem);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.results-fold--below .results-fold__label {
+  top: 4px;
+  bottom: auto;
+}
+
+.results-fold--left .results-fold__label {
+  left: 0.35rem;
+  right: auto;
+}
+
 /* Lists of terms */
 
 .results-terms {

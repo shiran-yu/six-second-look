@@ -1199,3 +1199,79 @@ test("looks left unanswered for a day are cleared, without giving anyone a secon
   });
   expect(await t.query(api.looks.state, { ticket: retry })).toMatchObject({ state: "ready" });
 });
+
+test("reveal returns opening and closing times on demos only, and never leaks them on user pages", async () => {
+  const t = startBackend();
+  const demo = await createDemoPage(t);
+  const user = await createUserPage(t);
+
+  const demoTicket = await seePage(t, demo.slug, "demo-reviewer");
+  await t.mutation(api.looks.answer, answerWith(demoTicket, []));
+  const demoReveal = await t.query(api.looks.reveal, { ticket: demoTicket });
+  expect(demoReveal?.openedAt).toEqual(expect.any(Number));
+  expect(demoReveal?.closesAt).toEqual(expect.any(Number));
+  expect((demoReveal?.closesAt ?? 0) - (demoReveal?.openedAt ?? 0)).toBeGreaterThanOrEqual(6_000);
+  expect(JSON.stringify(demoReveal)).not.toContain(demoTicket);
+
+  const userTicket = await seePage(t, user.slug, "user-reviewer");
+  await t.mutation(api.looks.answer, answerWith(userTicket, []));
+  const userReveal = await t.query(api.looks.reveal, { ticket: userTicket });
+  expect(userReveal).toMatchObject({ kind: "user", openedAt: null, closesAt: null });
+  expect(JSON.stringify(userReveal)).not.toContain(userTicket);
+});
+
+test("results fold uses real non-sample answers with scroll data and ignores samples and robot runs", async () => {
+  const t = startBackend();
+  const demo = await createDemoPage(t);
+  const user = await createUserPage(t);
+
+  // Sample answers with onScreen data must never affect fold.
+  await t.run(async (ctx) => {
+    const resume = await ctx.db
+      .query("resumes")
+      .withIndex("by_slug", (q) => q.eq("slug", demo.slug))
+      .unique();
+    if (resume === null) throw new Error("The example is missing.");
+    for (const bottom of [0.2, 0.3, 0.4]) {
+      await ctx.db.insert("answers", {
+        resumeId: resume._id,
+        isSample: true,
+        roleChoice: 0,
+        recalledTermIds: [],
+        tappedTermIds: [],
+        glance: { x: 0.5, y: 0.5 },
+        call: "no",
+        score: 0,
+        onScreen: { top: 0, bottom },
+      });
+    }
+  });
+  expect((await t.query(api.results.forDemo, { slug: demo.slug }))?.fold).toBeNull();
+
+  // A robot answer with onScreen must also stay excluded from demo fold.
+  const robotTicket = await seePage(t, demo.slug, ROBOT_REVIEWER_KEY);
+  await t.mutation(api.looks.answer, { ...answerWith(robotTicket, []), onScreen: { top: 0, bottom: 0.25 } });
+  expect((await t.query(api.results.forDemo, { slug: demo.slug }))?.fold).toBeNull();
+
+  // Real answers with and without onScreen on both demo and user pages.
+  for (const [slug, ownerKey] of [
+    [demo.slug, null],
+    [user.slug, user.ownerKey],
+  ] as const) {
+    const withoutScroll = await seePage(t, slug, "reviewer-no-scroll");
+    await t.mutation(api.looks.answer, answerWith(withoutScroll, []));
+    for (const [index, bottom] of [0.55, 0.72, 0.99].entries()) {
+      const ticket = await seePage(t, slug, `reviewer-scroll-${index}`);
+      await t.mutation(api.looks.answer, { ...answerWith(ticket, []), onScreen: { top: 0, bottom } });
+    }
+    const results =
+      ownerKey === null
+        ? await t.query(api.results.forDemo, { slug })
+        : await t.query(api.results.forOwner, { ownerKey });
+    expect(results?.fold).toEqual({
+      medianBottom: 0.72,
+      reachedEndCount: 1,
+      measuredCount: 3,
+    });
+  }
+});

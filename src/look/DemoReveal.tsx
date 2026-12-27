@@ -13,6 +13,7 @@ import { siteUrl } from "../session.ts";
 import { Button, GlanceDots, HighlightLayer, Link, Sheet, Skeleton } from "../ui/index.ts";
 import { missedFactOf } from "./demos.ts";
 import { Tally } from "./Tally.tsx";
+import { TicketReceipt } from "./TicketReceipt.tsx";
 import { cameUp, isNotReached, revealTone, wasPickedOnly } from "./types.ts";
 import type { Reveal } from "./types.ts";
 import {
@@ -32,11 +33,12 @@ const ResultsView = lazy(() => import("../results/ResultsView.tsx"));
 
 export interface DemoRevealProps {
   reveal: Reveal;
+  ticket: string;
   onAnother: (() => void) | undefined;
 }
 
 /** What stuck from the made-up resume, with options to play it back, show the whole page, or open everyone's results. */
-export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
+export function DemoReveal({ reveal, ticket, onAnother }: DemoRevealProps) {
   // The marks wait for the image, so the highlighter is seen drawing on the page.
   const [image, setImage] = useState<"loading" | "ready" | "failed">("loading");
   // At first the page is blank, with only what stuck written near its place.
@@ -134,8 +136,8 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
           {(written !== null || notReached.length > 0) && <p className="look-caught">{caught}</p>}
           {lesson !== null && <p className="lede">{lesson}</p>}
         </div>
-        {isReplaying ? (
-          <div className="look-result__page stack stack--tight">
+        <div className="look-result__page stack stack--tight">
+          {isReplaying ? (
             <Replay
               page={{
                 terms: [...remembered, ...extras],
@@ -172,96 +174,103 @@ export function DemoReveal({ reveal, onAnother }: DemoRevealProps) {
                 </>
               }
             />
-          </div>
-        ) : (
-          <figure className="look-result__page stack stack--tight">
-            <Sheet
-              pageWidth={reveal.pageWidth}
-              pageHeight={reveal.pageHeight}
-              imageUrl={imageUrl}
-              imageAlt="The resume you looked at"
-              fit="viewport"
-              onImageLoad={() => setImage("ready")}
-              onImageError={() => setImage("failed")}
-            >
-              {/* On the blank page these lie under the paper. */}
-              {image !== "loading" && shownMarks.length > 0 && (
-                <div aria-hidden={!isWhole}>
-                  <HighlightLayer
-                    boxes={shownMarks}
-                    description={
-                      pickedCount > 0
-                        ? "Yellow marks on what you named from memory, dashed tints on what you picked from the list, pale marks on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
-                        : "Yellow marks on what you remembered, pale ones on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
-                    }
+          ) : (
+            <figure className="stack stack--tight">
+              <Sheet
+                pageWidth={reveal.pageWidth}
+                pageHeight={reveal.pageHeight}
+                imageUrl={imageUrl}
+                imageAlt="The resume you looked at"
+                fit="viewport"
+                onImageLoad={() => setImage("ready")}
+                onImageError={() => setImage("failed")}
+              >
+                {/* On the blank page these lie under the paper. */}
+                {image !== "loading" && shownMarks.length > 0 && (
+                  <div aria-hidden={!isWhole}>
+                    <HighlightLayer
+                      boxes={shownMarks}
+                      description={
+                        pickedCount > 0
+                          ? "Yellow marks on what you named from memory, dashed tints on what you picked from the list, pale marks on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
+                          : "Yellow marks on what you remembered, pale ones on other words you wrote, thin outlines on the other terms we tested. The list on this page names each one."
+                      }
+                    />
+                  </div>
+                )}
+                {image === "ready" && canBlank && (
+                  <BlankPaper
+                    terms={stuck}
+                    pageWidth={reveal.pageWidth}
+                    pageHeight={reveal.pageHeight}
+                    isOff={isWhole}
+                    skipSweep={hasSwept.current}
                   />
+                )}
+                {image !== "loading" && isWhole && (
+                  <GlanceDots
+                    points={[{ id: "own", ...reveal.glance, tone: "own" }]}
+                    description={`You said your eye went first to the ${placeOnPage(reveal.glance)} of the page`}
+                  />
+                )}
+              </Sheet>
+              {(canBlank || hasReplay) && (
+                <div ref={controls} className="cluster sheet-controls">
+                  {canBlank && (
+                    <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
+                  )}
+                  {hasReplay && (
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        hasSwept.current = true;
+                        setIsReplaying(true);
+                      }}
+                    >
+                      Play back what came to mind
+                    </Button>
+                  )}
+                  {canBlank && stuck.length > 0 && (
+                    <SavePicture
+                      picture={{
+                        heading: "I saw a resume for six seconds. This is what stuck.",
+                        foot: "The resume is made up.",
+                        terms: stuck,
+                        pageWidth: reveal.pageWidth,
+                        pageHeight: reveal.pageHeight,
+                      }}
+                    />
+                  )}
                 </div>
               )}
-              {image === "ready" && canBlank && (
-                <BlankPaper
-                  terms={stuck}
-                  pageWidth={reveal.pageWidth}
-                  pageHeight={reveal.pageHeight}
-                  isOff={isWhole}
-                  skipSweep={hasSwept.current}
-                />
-              )}
-              {image !== "loading" && isWhole && (
-                <GlanceDots
-                  points={[{ id: "own", ...reveal.glance, tone: "own" }]}
-                  description={`You said your eye went first to the ${placeOnPage(reveal.glance)} of the page`}
-                />
-              )}
-            </Sheet>
-            {(canBlank || hasReplay) && (
-              <div ref={controls} className="cluster sheet-controls">
-                {canBlank && (
-                  <Switch label="Show the whole page" checked={showsWhole} onChange={setShowsWhole} />
-                )}
-                {hasReplay && (
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      hasSwept.current = true;
-                      setIsReplaying(true);
-                    }}
-                  >
-                    Play back what came to mind
-                  </Button>
-                )}
-                {canBlank && stuck.length > 0 && (
-                  <SavePicture
-                    picture={{
-                      heading: "I saw a resume for six seconds. This is what stuck.",
-                      foot: "The resume is made up.",
-                      terms: stuck,
-                      pageWidth: reveal.pageWidth,
-                      pageHeight: reveal.pageHeight,
-                    }}
-                  />
-                )}
-              </div>
-            )}
-            <figcaption className="muted look-result__caption">
-              {image === "failed"
-                ? "The page image did not load. The marks still show where each thing was."
-                : pageWords(
-                    {
-                      hits: reveal.hits,
-                      targets: reveal.targets,
-                      picked: pickedCount,
-                      extras: extras.length + reveal.printed.length,
-                      inPart: inPart.length,
-                      notReached: notReached.length,
-                    },
-                    isWhole,
-                  )}
-              {/* Beside an empty page it answers the first question. */}
-              {stuck.length === 0 && ` ${NOT_SCORED}`}
-              {isWhole && " The ringed dot is where you said your eye went first."}
-            </figcaption>
-          </figure>
-        )}
+              <figcaption className="muted look-result__caption">
+                {image === "failed"
+                  ? "The page image did not load. The marks still show where each thing was."
+                  : pageWords(
+                      {
+                        hits: reveal.hits,
+                        targets: reveal.targets,
+                        picked: pickedCount,
+                        extras: extras.length + reveal.printed.length,
+                        inPart: inPart.length,
+                        notReached: notReached.length,
+                      },
+                      isWhole,
+                    )}
+                {/* Beside an empty page it answers the first question. */}
+                {stuck.length === 0 && ` ${NOT_SCORED}`}
+                {isWhole && " The ringed dot is where you said your eye went first."}
+              </figcaption>
+            </figure>
+          )}
+          {reveal.kind === "demo" && (
+            <TicketReceipt
+              ticket={ticket}
+              openedAt={reveal.openedAt}
+              closesAt={reveal.closesAt}
+            />
+          )}
+        </div>
         <div className="look-result__details stack">
           <p>
             {reveal.roleCorrect

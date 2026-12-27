@@ -319,6 +319,8 @@ export const reveal = query({
       glance: v.object({ x: v.number(), y: v.number() }),
       call: callValidator,
       words: v.union(v.null(), v.object({ written: v.number(), all: v.number() })), // null on a real page
+      openedAt: v.union(v.number(), v.null()), // null on a real page
+      closesAt: v.union(v.number(), v.null()), // null on a real page
       pageWidth: v.number(),
       pageHeight: v.number(),
     }),
@@ -382,6 +384,8 @@ export const reveal = query({
       glance: given.glance,
       call: given.call,
       words: print === undefined ? null : countWritten(print, given.printed ?? []),
+      openedAt: resume.kind === "demo" ? (look.openedAt ?? null) : null,
+      closesAt: resume.kind === "demo" ? (look.closesAt ?? null) : null,
       pageWidth: resume.pageWidth,
       pageHeight: resume.pageHeight,
     };

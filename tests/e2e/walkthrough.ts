@@ -330,6 +330,16 @@ async function demo(): Promise<void> {
   await page.getByRole("button", { name: "Back to the page" }).click();
   await page.locator(".look-result .results-blank--instant").waitFor();
 
+  // Live server receipt proves the spent ticket returns 410 Gone from Convex.
+  const receipt = page.locator('aside.ticket-receipt[aria-label="Server receipt"]');
+  await receipt.getByText(/Server receipt: page served once, closed by Convex/).waitFor();
+  await receipt.getByRole("button", { name: "Try to fetch it again" }).click();
+  await receipt.locator('[role="status"]').getByText("410 Gone. Ticket spent.").waitFor();
+  assert.equal(
+    await receipt.getByRole("link", { name: "Race 20 at once" }).getAttribute("href"),
+    "/judges",
+  );
+
   await page.setViewportSize({ width: 360, height: 740 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await picture(page, "demo-reveal-phone");
@@ -492,7 +502,32 @@ async function ownPage(): Promise<void> {
   // error if Firecrawl is down/402/503 (without accepting an idle paste form that would mask a broken localhost paste).
   await owner.goto(`${site}/new?example=link`);
   await owner.getByText("3 boxes on the page").waitFor();
-  await owner.getByText(/We found \d+ terms it asks for/).or(owner.getByText("The posting could not be read")).waitFor({ timeout: 60_000 });
+  const foundTerms = owner.getByText(/We found \d+ terms it asks for/);
+  await foundTerms.or(owner.getByText("The posting could not be read")).waitFor({ timeout: 60_000 });
+  if (await foundTerms.isVisible()) {
+    const jobMap = owner.locator(".job-map");
+    await jobMap.waitFor();
+    await jobMap.getByRole("heading", { name: "Job-match map" }).waitFor();
+    await jobMap
+      .getByText(/Where the job's terms sit on page one: \d+ in the top third, \d+ in the middle, \d+ in the bottom third\./)
+      .waitFor();
+    const canvasBox = await jobMap.locator(".job-map__canvas").boundingBox();
+    assert.ok(canvasBox !== null && canvasBox.width > 0 && canvasBox.height > 0, "job-match map canvas renders");
+    const markers = jobMap.locator(".job-map__marker");
+    assert.ok((await markers.count()) >= 1, "job-match map marks at least one job term");
+    const hasYellow = await markers.evaluateAll((nodes) =>
+      nodes.some((node) => {
+        const style = getComputedStyle(node);
+        return style.outlineColor === "rgb(255, 229, 0)" || style.backgroundColor === "rgb(255, 229, 0)";
+      }),
+    );
+    assert.equal(hasYellow, false, "job-match map never uses yellow before a human looks");
+    await noSidewaysScroll(owner, "job-match map at 1440 px");
+    await owner.setViewportSize({ width: 360, height: 740 });
+    await noSidewaysScroll(owner, "job-match map at 360 px");
+    await picture(owner, "example-job-map-360");
+    await owner.setViewportSize({ width: 1440, height: 900 });
+  }
   await owner.goto(`${site}/new`);
 
   // Without a file of one's own: the made-up resume comes ready to be created.
@@ -504,6 +539,7 @@ async function ownPage(): Promise<void> {
   await owner.getByText("3 boxes on the page").waitFor();
   assert.ok(await checkedBox.isChecked(), "nothing on the example is private");
   await builtTest.waitFor();
+  await owner.locator(".job-map").waitFor();
   await owner.getByText("Asked for and not found on your page").waitFor();
   assert.equal(await owner.getByRole("button", { name: "Create the test" }).count(), 2, "above the steps and below them");
   assert.equal(await owner.locator(".split .test-terms__row").count(), 12, "7 terms on the page, 5 not");
@@ -595,6 +631,7 @@ async function ownPage(): Promise<void> {
   await look(friend, "friend", words, 4, { mustPick: "ACCA", unpicked: "month-end close", whileWriting: seeItLive });
   await friend.getByRole("link", { name: /Test your own/ }).first().waitFor();
   await friend.getByText("named without help:").waitFor();
+  assert.equal(await friend.locator(".ticket-receipt").count(), 0, "user pages never show a server receipt");
   await picture(friend, "friend-thanks", true);
 
   // No reload: the answer has to arrive by itself.

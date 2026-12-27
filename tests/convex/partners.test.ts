@@ -344,6 +344,26 @@ describe("speech, with a stubbed AssemblyAI", () => {
     expect(await start()).toEqual({ token: "stub-token" });
   });
 
+  test("when the stubbed AssemblyAI returns invalid or empty JSON, quota is refunded and retry works", async () => {
+    await insertLook("closed");
+    const badReplies: Array<() => Response> = [
+      () => new Response("{not valid json", { status: 200 }),
+      () => new Response("", { status: 200 }),
+      () => json({ token: "" }, 200),
+      () => json({}, 200),
+    ];
+    let step = 0;
+    stubFetch(() => {
+      const reply = badReplies[step++];
+      return reply === undefined ? token() : reply();
+    });
+    for (let attempt = 0; attempt < badReplies.length; attempt++) {
+      await expect(start()).rejects.toThrow("Type what you remember instead.");
+    }
+    // Without giveBack, both look.spoken and recordVoiceOverall (capacity 2) would reject this retry.
+    expect(await start()).toEqual({ token: "stub-token" });
+  });
+
   test("without a key speech is off", async () => {
     expect(await t.query(api.assemblyai.enabled, {})).toBe(true);
     vi.stubEnv("ASSEMBLYAI_API_KEY", undefined);

@@ -1,6 +1,8 @@
 // Turns the counts of a results query into rankings and sentences. No React, no Convex.
 
 import type { TermPair } from "../../shared/compare.ts";
+import { FOLD_HIDE_AT, FOLD_MIN_ANSWERS, termsBelowFold } from "../../shared/fold.ts";
+import type { FoldSummary, FoldTerm } from "../../shared/fold.ts";
 import type { Summary, TermKind } from "../../shared/score.ts";
 import type { FractionalBox } from "../ui/index.ts";
 
@@ -404,4 +406,32 @@ export function termNote(term: TermCounts): string | undefined {
   if (term.partly > 0) notes.push(partlyWords(term));
   if (term.notReached > 0) notes.push(`${term.notReached} of ${term.shown} never scrolled this far`);
   return notes.length === 0 ? undefined : notes.join(", ");
+}
+
+/** Where half of real reviewers stopped in six seconds, and which job-asked terms sit below it. */
+export function foldSentence(
+  fold: FoldSummary | null,
+  terms: readonly FoldTerm[],
+  kind: PageKind,
+): string | null {
+  if (fold === null || fold.measuredCount < FOLD_MIN_ANSWERS || fold.medianBottom >= FOLD_HIDE_AT) {
+    return null;
+  }
+  const percent = Math.round(fold.medianBottom * 100);
+  const opening = `Half stopped at ${percent}% down the page (${answerers(fold.measuredCount, kind)}).`;
+  const placedAsked = terms.filter(
+    (term) => term.asked && term.box !== null && term.box !== undefined,
+  );
+  const below = termsBelowFold(placedAsked, fold.medianBottom);
+  const [first, second, ...others] = below.map((term) => term.label);
+  if (first === undefined) {
+    return placedAsked.length > 0 ? `${opening} No job-asked terms sit below that line.` : opening;
+  }
+  if (second === undefined) {
+    return `${opening} 1 job-asked term sits below that line: ${first}.`;
+  }
+  if (others.length === 0) {
+    return `${opening} 2 job-asked terms sit below that line: ${first} and ${second}.`;
+  }
+  return `${opening} ${below.length} job-asked terms sit below that line: ${first}, ${second} and ${others.length} more.`;
 }

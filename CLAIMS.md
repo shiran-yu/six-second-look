@@ -1,11 +1,12 @@
 # Claims and how to check them
 
-30 claims: 27 measured by a test or a run, two from a single recorded run, one about invented examples. Unit and Convex tests: `npm test`. Browser walkthrough: `npm run test:e2e -- <address>`. Both run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
+33 claims: 30 measured by a test or a run, two from a single recorded run, one about invented examples. Unit and Convex tests: `npm test`. Claim and path drift check: `npm run check:claims` (`scripts/check-claims.mjs`). Browser walkthrough: `npm run test:e2e -- <address>`. All run on every push to `main` ([`check.yml`](.github/workflows/check.yml)).
 
 | Claim | Label | Where it is checked |
 |---|---|---|
 | A ticket gets the page image once. Every later request gets `410 Gone` | MEASURED | "two requests with one ticket: one gets the page, the other gets nothing" in `tests/convex/core.test.ts` |
 | Of 20 requests sent at the same moment with one ticket, one gets the page and 19 get `410 Gone` | MEASURED in a browser on the test deployment: six races by hand on 2026-12-26, whose output is not in this repository, and one in every walkthrough of a deployment since | "bothSides" in `tests/e2e/walkthrough.ts`, "the race is told as it went" in `tests/unit/race.test.ts` |
+| After a look on an example page, "Try to fetch it again" requests the spent ticket live and displays the server's HTTP status (`410 Gone`). User pages never expose the ticket or its opening and closing times | MEASURED | `src/look/TicketReceipt.tsx`, `convex/looks.ts`, `tests/convex/core.test.ts`, `tests/e2e/walkthrough.ts` |
 | On a made-up resume every printed word that a reader wrote lights up, not only the tested terms. In a room up to 18 tested terms and other printed words in all are written on the page, and a list beside it has the rest (up to 100 runs). Common resume words alone, and what they say was not there, do not | MEASURED on answers written for the test. The 18 and the list are read from `src/pages/Room.tsx`, and the 100 from `shared/printed.ts`. Other ways to say a thing can stay dark | `tests/unit/printed.test.ts`, `tests/convex/live.test.ts`, "a room sees the other words of a made-up page too" in `tests/convex/rooms.test.ts` |
 | Questions are not sent before the server has closed the look | MEASURED | "nothing about the questions leaks before the look is closed" in `tests/convex/core.test.ts` |
 | The page is on screen for six seconds | MEASURED, 5.6 to 6.5 s in 77 browser walkthroughs up to 2026-12-26, all on the machines of GitHub Actions. The test accepts 5.5 to 7.5 s | `tests/e2e/walkthrough.ts`, the single times in `tests/data/viewing-times.json` |
@@ -33,6 +34,8 @@
 | "Save as a picture" draws the remembered terms (marking terms named from memory apart from list-only picks), their counts on results and room pages, a heading, a foot line and the address, in the browser, and never the page | MEASURED: a PNG of 1080 by 1350 arrives. What is on it is read from the code | "savedPicture" in `tests/e2e/walkthrough.ts`, `src/results/picture.ts` |
 | Without the speaker's agreement no token is asked for, and a look gets one | MEASURED | "without agreement nothing is asked for, and agreeing afterwards still works" and "a closed look gets one token, for the EU servers, and our key stays here" in `tests/convex/partners.test.ts` |
 | Firecrawl reads postings from their links on the live app | MEASURED once, on 2026-12-25: 11 of 12 real postings in 1.4 to 4.5 s, and one page was gone | `tests/data/partner-runs.json`, `tests/e2e/partners.ts` (run by hand) |
+| Before anyone looks, the job-match map in setup paints the owner's black covers into the miniature page and marks where the job's terms sit by vertical third without yellow | MEASURED | `src/new/JobMatchMap.tsx`, `shared/fold.ts`, `tests/e2e/walkthrough.ts` |
+| From three real answers on, when half of reviewers stop above 96% of page one, results draw the median six-second fold line across the page and name the job-asked terms below it, ignoring made-up sample answers | MEASURED | `shared/fold.ts`, `convex/results.ts`, `src/results/MarkedPage.tsx`, `src/results/words.ts`, `tests/convex/core.test.ts` |
 | Example resumes, postings and sample answers | ILLUSTRATIVE: all invented, labelled in the app, never counted | `scripts/demo/`, `tests/unit/demo-pages.test.ts` |
 
 No claim is made about how recruiters read, or that a better score gets anyone an interview. See [`LIMITS.md`](LIMITS.md).

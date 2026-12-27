@@ -233,10 +233,11 @@ export function LookFlow({
     return (
       <Page title={title} width={isDemo ? "wide" : "text"}>
         {reveal == null && <Skeleton />}
-        {reveal != null && isDemo && (
+        {reveal != null && isDemo && ticket !== null && (
           <DemoReveal
             key={ticket}
             reveal={reveal}
+            ticket={ticket}
             onAnother={offersAnother ? startOver : undefined}
           />
         )}
