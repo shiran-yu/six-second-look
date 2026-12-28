@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** no language model; assemblyai-stt-3-7-realtime (AssemblyAI streaming speech to text)
 - **Started:** 2026-12-22T12:19:28Z
-- **Last updated:** 2026-12-27T02:10:00Z
+- **Last updated:** 2026-12-28T10:15:00Z
 
 ## Partner evidence
 
@@ -126,6 +126,14 @@ job-match spatial map on `/new` step 3 using teal outlines so yellow stays reser
 results from three real answers on, ignoring sample answers (`shared/fold.ts`, `convex/results.ts`,
 `src/results/MarkedPage.tsx`, `src/results/words.ts`). Guarded voice token JSON parsing to refund
 voice quota on malformed responses (`convex/assemblyai.ts`) and added an automated claim-and-link
-drift check to CI (`scripts/check-claims.mjs`, `.github/workflows/check.yml`). Has not been tried
-with job seekers or recruiters (`LIMITS.md`); unit tests, Convex function tests, claim checks and
-browser walks run on push (`tests/`, `.github/workflows/check.yml`).
+drift check to CI (`scripts/check-claims.mjs`, `.github/workflows/check.yml`).
+
+### 2026-12-28 - 00bd9a1: week 3 production release and narrated film
+Released the week 3 build to production (`canny-snail-500`) after week 2 closed; browser walks
+passed against production in Chromium, Firefox and WebKit (including live AssemblyAI streaming voice
+and live Firecrawl job reading). Recorded the fresh 109-second narrated walkthrough (`docs/film.mp4`,
+`docs/film.srt`, `docs/look.gif`) on production with an uncut silent six-second look, cold-recall vs
+list-pick highlights, a live Firecrawl read of a public job posting, live AssemblyAI transcription,
+synchronized rooms and the 20-request `410 Gone` ticket race. Has not been tried with job seekers or
+recruiters (`LIMITS.md`); unit tests, Convex function tests, claim checks and browser walks run on
+push (`tests/`, `.github/workflows/check.yml`).

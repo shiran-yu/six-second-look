@@ -1,75 +1,105 @@
 1
-00:00:08,910 --> 00:00:15,686
-You saw it too. Answer along with us.
+00:00:00,250 --> 00:00:04,254
+Show your resume for six seconds, and
+find out what people actually remember.
 
 2
-00:00:15,686 --> 00:00:22,249
-Some of these are not on the page.
+00:00:04,900 --> 00:00:06,217
+You get six seconds.
 
 3
-00:00:23,849 --> 00:00:27,849
-This is all that stuck.
+00:00:12,783 --> 00:00:17,437
+Time is up. Write down whatever stayed in
+your head, or follow along with our answers.
 
 4
-00:00:27,849 --> 00:00:30,849
-The outlined terms were missed.
+00:00:19,667 --> 00:00:24,827
+Next, pick the terms you saw. A few decoys
+were never on the page, to catch guesswork.
 
 5
-00:00:30,849 --> 00:00:35,849
-General Manager, team of 26. Two thirds down.
+00:00:26,033 --> 00:00:30,318
+The page fades to blank: yellow from
+memory, dashed boxes from the list.
 
 6
-00:00:35,849 --> 00:00:38,349
-Now your own resume.
+00:00:31,033 --> 00:00:33,810
+On the whole page, thin
+outlines show what was missed.
 
 7
-00:00:38,349 --> 00:00:42,549
-Contact details it recognises are covered first.
+00:00:34,583 --> 00:00:38,261
+She is the General Manager,
+team of 26, two thirds down.
 
 8
-00:00:42,549 --> 00:00:46,709
-What the job posting asks for is tested first.
+00:00:39,533 --> 00:00:40,897
+Now try your own resume.
 
 9
-00:00:46,709 --> 00:00:54,350
-Or paste the link. Firecrawl reads the job.
+00:00:42,033 --> 00:00:45,212
+Contact details are covered
+first, right in your browser.
 
 10
-00:00:54,350 --> 00:00:59,311
-You send a link. Someone takes the look.
+00:00:45,933 --> 00:00:48,994
+Paste the job posting, and
+its terms are tested first.
 
 11
-00:00:59,311 --> 00:01:05,466
-AssemblyAI writes as they speak. The terms light up.
+00:00:49,950 --> 00:00:52,464
+Or paste a job link, and Firecrawl reads it.
 
 12
-00:01:05,466 --> 00:01:12,266
-Convex pushes the answer. Nobody reloads.
+00:00:53,183 --> 00:00:55,982
+And pulls out the exact
+terms the role asks for.
 
 13
-00:01:12,266 --> 00:01:19,066
-ACCA moved up, Power BI added. Before, and now.
+00:00:57,683 --> 00:01:01,758
+Send the review link to someone. You
+see right away when they open the page.
 
 14
-00:01:19,066 --> 00:01:22,966
-Or a whole room looks at the same moment.
+00:01:02,483 --> 00:01:07,023
+If they answer aloud, AssemblyAI writes as
+they speak, and each term lights up live.
 
 15
-00:01:22,966 --> 00:01:26,761
-Each answer marks the big screen.
+00:01:08,667 --> 00:01:13,318
+When they finish, Convex pushes the result
+straight to your screen. Nobody reloads.
 
 16
-00:01:26,761 --> 00:01:30,861
-Then the room sees what stuck.
+00:01:15,467 --> 00:01:20,918
+Edit the page and test again. ACCA moved
+up, Power BI added: before, and now.
 
 17
-00:01:30,861 --> 00:01:36,454
-Convex hands the page out once, then refuses.
+00:01:23,367 --> 00:01:25,247
+Or a whole room looks at the same moment.
 
 18
-00:01:36,454 --> 00:01:39,854
-What would they remember of yours?
+00:01:26,067 --> 00:01:28,698
+Each answer places yellow
+marks on the big screen.
 
 19
-00:01:39,854 --> 00:01:44,454
-Six Second Look: canny-snail-500.convex.site
+00:01:29,800 --> 00:01:32,284
+Once everyone finishes,
+the room sees what stuck.
+
+20
+00:01:33,900 --> 00:01:37,880
+Every word printed on the page lights
+up live for its owner as they type.
+
+21
+00:01:38,500 --> 00:01:42,683
+One ticket, 20 requests: one
+wins, and 19 get 410 Gone.
+
+22
+00:01:43,083 --> 00:01:47,873
+What would people remember of yours? Try Six
+Second Look, live now, with no account needed.

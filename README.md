@@ -2,11 +2,11 @@
 
 **Show your resume to a real person for six seconds. Then see what stuck.**
 
-![Somebody presses "Show me the resume" and reads for six seconds. The page is gone, and they write what they remember: waitress, tea rooms, friendly. The page comes back blank except for Waitress, which they wrote, and two terms they picked from a list, and says that she runs the whole restaurant, with a team of 26](docs/look.gif)
+![Somebody presses "Show me the resume" and reads for six seconds. The page is gone, and they write what they remember: waitress, tea rooms, friendly. The page comes back blank except for Waitress in solid yellow, tea rooms and friendly from memory, and two terms picked from a list in dashed boxes, and says that she runs the whole restaurant, with a team of 26](docs/look.gif)
 
 *Recorded on the live app, with the six seconds uncut and only the first of five questions shown. The resume is made up and we chose the answers. The same holds for the film, where the spoken answer is a synthetic voice.*
 
-**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 104 seconds, no sound](docs/film.mp4?raw=true), downloads 7 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
+**[Try it live](https://canny-snail-500.convex.site)**, no account · [Film, 109 seconds, with narration](docs/film.mp4?raw=true), downloads 8 MB ([captions](docs/film.srt)) · [Build log](hackathon.md) · [Claims and their tests](CLAIMS.md) · [Limits](LIMITS.md)
 
 - **One look, kept by the server.** Each reader gets the page once. A Convex scheduled function closes the look, and every later request with their ticket gets `410 Gone`. After an example look, a server receipt lets you press "Try to fetch it again" to verify the live `410 Gone` response on your spent ticket.
 - **You watch it land.** While the reader writes or speaks, each term they name lights up on your page, which has lost its print. A Convex live query brings it, without a reload. If you were not there (or after your own solo look on an example), play the answer back: each term lands again, in the order it came to mind.
