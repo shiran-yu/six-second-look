@@ -17,9 +17,9 @@
 
 ## Partner evidence
 
-- **Convex:** one transaction opens a look, a scheduled function closes it, live queries fill the owner's page and carry the start to a whole room, HTTP actions serve the page image, crons delete old pages, four components (`convex/schema.ts`, `convex/looks.ts`, `convex/live.ts`, `convex/rooms.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
-- **Firecrawl:** reads a job posting from its link into the terms that are tested first, through a workpool with retries; on in the live app since 2026-12-25, when it read 11 of 12 real postings (`convex/postings.ts`, `shared/posting.ts`, `tests/data/partner-runs.json`)
-- **AssemblyAI:** optional, turns a spoken answer into text after the speaker agrees; on in the live app since 2026-12-22, with recorded runs (`convex/assemblyai.ts`, `src/look/VoiceNote.tsx`, `src/look/liveWords.ts`, `tests/data/partner-runs.json`)
+- **Convex:** one transaction opens a look, a scheduled function closes it, live queries fill the owner's page and carry the start to a whole room, HTTP actions serve the page image, crons delete old pages, and four components handle static hosting, rate limits, finished-look counts and posting retries (`convex/schema.ts`, `convex/looks.ts`, `convex/live.ts`, `convex/rooms.ts`, `convex/results.ts`, `convex/limits.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
+- **Firecrawl:** reads job links via `/v2/scrape` (`rawHtml` and `markdown`) through a workpool with retries, 7-day canonical URL caching with stale fallback and SSRF/LinkedIn guards, feeding our deterministic parser and pre-look job-match map; on in the live app since 2026-12-25, reading 11 of 12 real postings (`convex/postings.ts`, `shared/posting.ts`, `src/new/JobMatchMap.tsx`, `tests/data/partner-runs.json`)
+- **AssemblyAI:** streams 16-bit PCM from a browser AudioWorklet directly to EU v3 WebSocket (`assemblyai-stt-3-7-realtime`) with pre-connect buffering and no resume-term keyterm boosting (preventing hallucinated recall), authorized by 15 s server tokens with consent gate, 3-tier rate limits and malformed-JSON quota refund, pushing matched terms live via `convex/live.ts`; on since 2026-12-22, 1.2 s to first words in a recorded synthetic-voice run on production, verified in Chromium, Firefox and WebKit (`convex/assemblyai.ts`, `convex/limits.ts`, `src/look/micWorklet.js`, `src/look/liveWords.ts`, `src/look/VoiceNote.tsx`, `tests/data/partner-runs.json`)
 
 ## Log
 
