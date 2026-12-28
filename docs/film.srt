@@ -13,9 +13,9 @@ Time is up. Write down whatever stayed in
 your head, or follow along with our answers.
 
 4
-00:00:19,667 --> 00:00:24,827
-Next, pick the terms you saw. A few decoys
-were never on the page, to catch guesswork.
+00:00:19,667 --> 00:00:25,149
+Next, pick the terms you saw. A few decoys were
+never on the page, to catch careless tapping.
 
 5
 00:00:26,033 --> 00:00:30,318
@@ -37,9 +37,9 @@ team of 26, two thirds down.
 Now try your own resume.
 
 9
-00:00:42,033 --> 00:00:45,212
-Contact details are covered
-first, right in your browser.
+00:00:42,033 --> 00:00:45,683
+Recognised contact details are
+covered first, right in your browser.
 
 10
 00:00:45,933 --> 00:00:48,994
@@ -51,9 +51,8 @@ its terms are tested first.
 Or paste a job link, and Firecrawl reads it.
 
 12
-00:00:53,183 --> 00:00:55,982
-And pulls out the exact
-terms the role asks for.
+00:00:53,183 --> 00:00:55,580
+And pulls out key terms the role asks for.
 
 13
 00:00:57,683 --> 00:01:01,758
@@ -76,7 +75,7 @@ Edit the page and test again. ACCA moved
 up, Power BI added: before, and now.
 
 17
-00:01:23,367 --> 00:01:25,247
+00:01:23,367 --> 00:01:25,248
 Or a whole room looks at the same moment.
 
 18
@@ -90,9 +89,9 @@ Once everyone finishes,
 the room sees what stuck.
 
 20
-00:01:33,900 --> 00:01:37,880
-Every word printed on the page lights
-up live for its owner as they type.
+00:01:33,900 --> 00:01:37,783
+On the examples, printed words light
+up live for the owner as you type.
 
 21
 00:01:38,500 --> 00:01:42,683
